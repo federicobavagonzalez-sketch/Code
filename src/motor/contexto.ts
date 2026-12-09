@@ -1,0 +1,116 @@
+// Ayudas para leer datos y convertir montos según el país y la inflación.
+
+import { PAISES } from '../datos/paises';
+import { RUBRO_CLIMATIZACION } from '../datos/rubros/climatizacion';
+import { RUBRO_RESTAURANTE } from '../datos/rubros/restaurante';
+import { RUBRO_SAAS } from '../datos/rubros/saas';
+import type { DatosCiudad, DatosPais, DatosRubroBase, PuestoId, RubroId } from '../datos/tipos';
+import { elegir, type EstadoAzar } from './nucleo/azar';
+import { fecha, type Fecha } from './nucleo/calendario';
+import { centavos, type Centavos, type MonedaId } from './nucleo/dinero';
+import { NOMBRES, PARTES_EMPRESA } from '../datos/nombres';
+import type { Empresa, EstadoPais, EstadoPartida, PaisId } from './tipos';
+
+export const RUBROS: Record<RubroId, DatosRubroBase> = {
+  saas: RUBRO_SAAS,
+  climatizacion: RUBRO_CLIMATIZACION,
+  restaurante: RUBRO_RESTAURANTE,
+};
+
+export function datosPais(id: PaisId): DatosPais {
+  return PAISES[id];
+}
+
+export function ciudad(pais: PaisId, ciudadId: string): DatosCiudad {
+  const c = PAISES[pais].ciudades.find((x) => x.id === ciudadId);
+  if (!c) throw new Error(`Ciudad desconocida: ${ciudadId}`);
+  return c;
+}
+
+export function fechaDe(p: EstadoPartida): Fecha {
+  return fecha(p.semana, p.anioInicio);
+}
+
+export function paisDe(p: EstadoPartida, id: PaisId): EstadoPais {
+  return p.mundo.paises[id];
+}
+
+export function monedaDe(id: PaisId): MonedaId {
+  return PAISES[id].moneda;
+}
+
+export function nuevoId(p: EstadoPartida, prefijo: string): string {
+  p.contador++;
+  return `${prefijo}${p.contador}`;
+}
+
+/** Monto en moneda local de hoy a partir de un monto en moneda local del año base. */
+export function localHoy(p: EstadoPartida, pais: PaisId, montoBase: number): Centavos {
+  return centavos(montoBase * p.mundo.paises[pais].indicePrecios);
+}
+
+/** Un monto guardado en centavos del año base, llevado a centavos de hoy (por la inflación). */
+export function centavosHoy(p: EstadoPartida, pais: PaisId, centavosBase: Centavos): Centavos {
+  return Math.round(centavosBase * p.mundo.paises[pais].indicePrecios);
+}
+
+export type TipoPrecio = 'servicios' | 'gastronomia' | 'software' | 'alquileres' | 'obras';
+
+/**
+ * Convierte un valor de referencia en dólares de EE. UU. (año base) a moneda local de hoy.
+ * Los servicios, la comida, el software y los alquileres siguen los precios locales:
+ * en Argentina cuestan menos dólares que en EE. UU.
+ */
+export function desdeUSD(p: EstadoPartida, pais: PaisId, usd: number, tipo: TipoPrecio): Centavos {
+  const d = PAISES[pais];
+  const ep = p.mundo.paises[pais];
+  // Precio local = dólares × nivel de precios del país × tipo de cambio inicial × inflación acumulada.
+  return centavos(usd * d.nivelPrecios[tipo] * d.tipoDeCambio * ep.indicePrecios);
+}
+
+/** Un bien importado (por ejemplo, un equipo de aire): se paga al dólar de hoy, con recargos. */
+export function importadoUSD(p: EstadoPartida, pais: PaisId, usd: number): Centavos {
+  const d = PAISES[pais];
+  const ep = p.mundo.paises[pais];
+  // Los precios en dólares también tienen algo de inflación propia (la de EE. UU.).
+  const inflUSD = p.mundo.paises.US.indicePrecios;
+  return centavos(usd * d.recargoImportados * ep.tipoDeCambio * inflUSD);
+}
+
+/** Pasa centavos de moneda local a dólares (para comparar y valuar). */
+export function aUSD(p: EstadoPartida, pais: PaisId, monto: Centavos): number {
+  return monto / 100 / p.mundo.paises[pais].tipoDeCambio;
+}
+
+/** Sueldo mensual de mercado de un puesto en el país, hoy. */
+export function sueldoMercado(p: EstadoPartida, pais: PaisId, puesto: PuestoId): Centavos {
+  return localHoy(p, pais, PAISES[pais].sueldos[puesto]);
+}
+
+export function empresaPorId(p: EstadoPartida, id: string): Empresa {
+  const e = p.empresas.find((x) => x.id === id);
+  if (!e) throw new Error(`Empresa desconocida: ${id}`);
+  return e;
+}
+
+export function empresasActivas(p: EstadoPartida): Empresa[] {
+  return p.empresas.filter((e) => e.estado === 'operando');
+}
+
+export function nombrePersona(az: EstadoAzar, pais: PaisId): string {
+  const n = NOMBRES[pais];
+  return `${elegir(az, n.nombres)} ${elegir(az, n.apellidos)}`;
+}
+
+export function nombreEmpresaCliente(az: EstadoAzar): string {
+  return `${elegir(az, PARTES_EMPRESA.prefijos)} ${elegir(az, PARTES_EMPRESA.nucleos)}`;
+}
+
+export function limitar(x: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, x));
+}
+
+/** Semanas operando desde la fundación. */
+export function antiguedad(p: EstadoPartida, e: Empresa): number {
+  return p.semana - e.semanaFundacion;
+}

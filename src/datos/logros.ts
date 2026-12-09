@@ -1,0 +1,21 @@
+// Logros: hitos que se festejan una sola vez. Solo datos.
+
+import type { DatosLogro } from './tipos';
+
+export const LOGROS: DatosLogro[] = [
+  { id: 'primeraVenta', nombre: 'Primera venta', descripcion: 'Alguien te pagó por lo que hacés.', variable: 'vendio', min: 1 },
+  { id: 'primerEmpleo', nombre: 'Primer empleo', descripcion: 'Contrataste a la primera persona.', variable: 'empleados', min: 1 },
+  { id: 'diezPersonas', nombre: 'Diez personas', descripcion: 'Ya son diez personas trabajando en tu empresa.', variable: 'empleados', min: 10 },
+  { id: 'cincuentaPersonas', nombre: 'Cincuenta personas', descripcion: 'Tu empresa da trabajo a cincuenta personas.', variable: 'empleados', min: 50 },
+  { id: 'primerAnio', nombre: 'Sobreviviste el primer año', descripcion: 'La mayoría de las empresas nuevas no llega a cumplir un año.', variable: 'antiguedad', min: 52 },
+  { id: 'cincoAnios', nombre: 'Cinco años', descripcion: 'Tu empresa cumplió cinco años.', variable: 'antiguedad', min: 260 },
+  { id: 'rentable', nombre: 'Números en verde', descripcion: 'Tres meses seguidos ganando plata.', variable: 'mesesGanando', min: 3 },
+  { id: 'ventasMillon', nombre: 'Un millón de dólares', descripcion: 'Vendiste el equivalente a un millón de dólares en un año.', variable: 'ventasAnioUSD', min: 1_000_000 },
+  { id: 'ventasDiezMillones', nombre: 'Diez millones de dólares', descripcion: 'Vendiste el equivalente a diez millones de dólares en un año.', variable: 'ventasAnioUSD', min: 10_000_000 },
+  { id: 'segundoLocal', nombre: 'Segundo local', descripcion: 'Abriste tu segundo restaurante.', variable: 'locales', min: 2 },
+  { id: 'cadena', nombre: 'Una cadena', descripcion: 'Cinco locales abiertos con tu marca.', variable: 'locales', min: 5 },
+  { id: 'segundaCiudad', nombre: 'Otra ciudad', descripcion: 'Tu empresa de climatización llegó a otra ciudad.', variable: 'sucursales', min: 2 },
+  { id: 'cienClientes', nombre: 'Cien clientes', descripcion: 'Cien empresas pagan por tu software.', variable: 'clientes', min: 100 },
+  { id: 'milClientes', nombre: 'Mil clientes', descripcion: 'Mil empresas pagan por tu software.', variable: 'clientes', min: 1000 },
+  { id: 'millonarioUSD', nombre: 'Tu primer millón', descripcion: 'Tu patrimonio personal pasó el millón de dólares.', variable: 'patrimonioFundadorUSD', min: 1_000_000 },
+];

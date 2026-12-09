@@ -1,0 +1,666 @@
+// La simulación: crear una partida, fundar una empresa, aplicar tus decisiones y avanzar el
+// tiempo. Todo es determinista: con la misma semilla y las mismas decisiones, pasa lo mismo.
+
+import { LOGROS } from '../datos/logros';
+import { PAISES } from '../datos/paises';
+import { TRASFONDOS } from '../datos/trasfondos';
+import type { RubroId, Segmento } from '../datos/tipos';
+import { cerrarMes, crearLibro, estadoResultados, mover, registrar, sumarMovimientos, totalPatrimonio } from './contabilidad/libro';
+import { aUSD, ciudad, empresasActivas, fechaDe, limitar, localHoy, monedaDe, nuevoId, RUBROS } from './contexto';
+import {
+  ACCIONES_INICIALES,
+  ampliarPool,
+  aporteFundador as hacerAporteFundador,
+  cerrarAmigosFamilia,
+  evaluarAmigosFamilia,
+  porcentajeFundador,
+  totalAcciones,
+} from './empresa/accionistas';
+import { area, buscarCandidatos, crearEquipo, ofrecerPuesto, salidaEjecutivo, semanaEquipo } from './empresa/equipo';
+import {
+  cancelarPrestamo,
+  cierreAnualFinanzas,
+  cierreMensualFinanzas,
+  evaluarPrestamo,
+  gananciasDistribuibles,
+  gastar,
+  liquidar,
+  otorgarPrestamo,
+  repartoEntreAccionistas,
+  tesoreriaSemanal,
+} from './empresa/finanzas';
+import { crearMarketing, semanaMarketing } from './empresa/marketing';
+import { responderEvento, semanaEventos, variablesEmpresa, vencerEventos } from './eventos/eventos';
+import { familiaDe } from './familias';
+import { cierreMesFundador, crearFundador, movimientosVacios, trabajoPosible } from './fundador';
+import { avanzarClima, avanzarEconomia, crearMundo } from './mundo/economia';
+import { crearFlujos } from './nucleo/azar';
+import { textoFecha } from './nucleo/calendario';
+import { formatoMoneda, formatoNumero, formatoPorcentaje, redondear, type Centavos } from './nucleo/dinero';
+import type { ValorExplicado } from './nucleo/explicacion';
+import { VERSION_FORMATO, type Empresa, type EstadoOperacion, type EstadoPartida, type Logo, type PaisId, type Suceso } from './tipos';
+
+export const ANIO_INICIO = 2026;
+const MAX_NOTICIAS = 300;
+const MAX_HISTORIAL = 720;
+
+// ---------------- Partida ----------------
+
+export interface ConfigPartida {
+  semilla: string;
+  nombre: string;
+  pais: PaisId;
+  trasfondo: string;
+  edad?: number;
+}
+
+export function nuevaPartida(c: ConfigPartida): EstadoPartida {
+  if (!PAISES[c.pais]) throw new Error('País desconocido');
+  if (!TRASFONDOS.some((t) => t.id === c.trasfondo)) throw new Error('Trasfondo desconocido');
+  const azar = crearFlujos(c.semilla);
+  const fundador = crearFundador(c.nombre, c.pais, c.trasfondo, c.edad);
+  const p: EstadoPartida = {
+    formato: 'capitalist',
+    version: VERSION_FORMATO,
+    semilla: c.semilla,
+    anioInicio: ANIO_INICIO,
+    semana: 0,
+    azar,
+    mundo: crearMundo(azar.mundo),
+    fundador,
+    empresas: [],
+    noticias: [],
+    pendientes: [],
+    logros: [],
+    ultimosEventos: {},
+    contador: 0,
+    ajustes: [],
+  };
+  agregarNoticias(p, [
+    {
+      tipo: 'empresa',
+      titulo: `Empieza tu historia en ${PAISES[c.pais].nombre}`,
+      texto: `Tenés ${formatoMoneda(fundador.caja, monedaDe(c.pais))} ahorrados${fundador.deuda > 0 ? ` y ${formatoMoneda(fundador.deuda, monedaDe(c.pais))} de deudas` : ''}. Tu costo de vida es de ${formatoMoneda(fundador.costoDeVidaMensual, monedaDe(c.pais))} por mes. El primer paso: fundar tu empresa.`,
+      frena: false,
+    },
+  ]);
+  return p;
+}
+
+// ---------------- Fundar una empresa ----------------
+
+export interface ConfigEmpresa {
+  nombre: string;
+  logo: Logo;
+  rubro: RubroId;
+  modelo: string;
+  cliente: string;
+  segmento: Segmento;
+  ciudad: string;
+  nicho?: string;
+  ubicacion?: string;
+  sociedad: string;
+  /** Plata tuya que ponés como capital. */
+  aporte: Centavos;
+  sueldoFundador?: Centavos;
+  /** Plata de amigos y familia al arrancar, a cambio de una parte de la empresa. */
+  amigos?: { monto: Centavos; fraccion: number };
+  /** Préstamo bancario al arrancar (sin historia, el banco pide tu garantía personal). */
+  prestamo?: { monto: Centavos; plazoMeses: number; garantiaPersonal: boolean };
+}
+
+/** Valor que se le reconoce a una empresa que recién arranca: tu aporte más tu idea y tu trabajo. */
+export function valuacionInicial(p: EstadoPartida, aporte: Centavos): Centavos {
+  const f = p.fundador;
+  return redondear(aporte + localHoy(p, f.pais, PAISES[f.pais].sueldos.administrativo * 6 * (0.5 + f.reputacion / 100)));
+}
+
+export function validarEmpresa(p: EstadoPartida, c: ConfigEmpresa): string | null {
+  const f = p.fundador;
+  const rubro = RUBROS[c.rubro];
+  if (!rubro) return 'Elegí un rubro.';
+  if (empresasActivas(p).length >= 1) return 'Por ahora manejás una empresa a la vez: cerrá o vendé la actual para fundar otra.';
+  const nombre = (c.nombre ?? '').trim();
+  if (nombre.length < 2 || nombre.length > 40) return 'El nombre tiene que tener entre 2 y 40 letras.';
+  if (p.empresas.some((e) => e.nombre.toLowerCase() === nombre.toLowerCase())) return 'Ya usaste ese nombre en otra empresa.';
+  if (!rubro.modelos.some((m) => m.id === c.modelo)) return 'Elegí un modelo de negocio.';
+  if (!rubro.clientes.some((m) => m.id === c.cliente)) return 'Elegí a quién le vendés.';
+  if (!['barato', 'intermedio', 'premium'].includes(c.segmento)) return 'Elegí un segmento.';
+  if (!PAISES[f.pais].ciudades.some((x) => x.id === c.ciudad)) return 'Elegí una ciudad.';
+  if (!PAISES[f.pais].sociedades.some((s) => s.id === c.sociedad)) return 'Elegí un tipo de sociedad.';
+  if (!Number.isFinite(c.aporte) || c.aporte <= 0) return 'Tenés que poner algo de plata como capital inicial.';
+  if (c.aporte > f.caja) return `No tenés tanta plata: tus ahorros son ${formatoMoneda(f.caja, monedaDe(f.pais))}.`;
+  return null;
+}
+
+export interface PrevisionFundacion {
+  ok: boolean;
+  motivo: string;
+  /** Lo que se gasta al fundar (alta, equipos, obra, depósitos). */
+  inversion: Centavos;
+  /** Pagos ya comprometidos en las próximas 8 semanas (cuotas de obra, etc.). */
+  compromisos: Centavos;
+  cajaInicial: Centavos;
+  /** Gastos fijos mensuales estimados al arrancar (sin personal). */
+  pasos: string[];
+}
+
+/** Prueba la fundación en una copia, para mostrar cuánto se gasta antes de confirmar. */
+export function preverFundacion(p0: EstadoPartida, c: ConfigEmpresa): PrevisionFundacion {
+  const motivo = validarEmpresa(p0, c);
+  if (motivo) return { ok: false, motivo, inversion: 0, compromisos: 0, cajaInicial: 0, pasos: [] };
+  const p = structuredClone(p0);
+  let fundada: { empresa: Empresa; diario: string[] };
+  try {
+    fundada = fundarEmpresa(p, c);
+  } catch (err) {
+    return { ok: false, motivo: err instanceof Error ? err.message : String(err), inversion: 0, compromisos: 0, cajaInicial: 0, pasos: [] };
+  }
+  const { empresa: e, diario } = fundada;
+  const moneda = monedaDe(e.pais);
+  const caja = e.libro.saldos.caja;
+  const financiado = (c.amigos?.monto ?? 0) + (c.prestamo?.monto ?? 0);
+  const inversion = c.aporte + financiado - caja;
+  const compromisos = e.tesoreria.aPagar.filter((x) => x.semana <= p.semana + 8).reduce((s, x) => s + x.monto, 0);
+  const pasos = [
+    `Ponés ${formatoMoneda(c.aporte, moneda)} de tus ahorros como capital.`,
+    ...(c.amigos && c.amigos.monto > 0 ? [`Amigos y familia ponen ${formatoMoneda(c.amigos.monto, moneda)} por el ${formatoPorcentaje(c.amigos.fraccion)} de la empresa.`] : []),
+    ...(c.prestamo && c.prestamo.monto > 0 ? [`El banco presta ${formatoMoneda(c.prestamo.monto, moneda)} a ${c.prestamo.plazoMeses} meses.`] : []),
+    `Al fundar se gastan ${formatoMoneda(inversion, moneda)} (alta de la sociedad, equipos, obra, depósitos).`,
+    ...diario,
+    compromisos > 0 ? `Además quedan ${formatoMoneda(compromisos, moneda)} por pagar en las próximas 8 semanas (cuotas).` : 'No quedan pagos comprometidos para las próximas semanas.',
+    `Caja inicial de la empresa: ${formatoMoneda(caja, moneda)}.`,
+  ];
+  const ok = caja - compromisos > 0;
+  return { ok, motivo: ok ? '' : 'Con ese capital no alcanza ni para pagar lo comprometido. Poné más plata, conseguí socios o elegí algo más chico.', inversion, compromisos, cajaInicial: caja, pasos };
+}
+
+export function fundarEmpresa(p: EstadoPartida, c: ConfigEmpresa): { empresa: Empresa; diario: string[] } {
+  const motivo = validarEmpresa(p, c);
+  if (motivo) throw new Error(motivo);
+  const f = p.fundador;
+  const rubro = RUBROS[c.rubro];
+  const e: Empresa = {
+    id: nuevoId(p, 'e'),
+    nombre: c.nombre.trim(),
+    logo: c.logo,
+    familia: rubro.familia,
+    rubro: c.rubro,
+    nicho: c.nicho ?? rubro.nicho,
+    modelo: c.modelo,
+    cliente: c.cliente,
+    segmento: c.segmento,
+    pais: f.pais,
+    ciudad: c.ciudad,
+    sociedad: c.sociedad,
+    semanaFundacion: p.semana,
+    estado: 'operando',
+    libro: crearLibro(),
+    historial: [],
+    equipo: crearEquipo({ rubro: c.rubro }),
+    marketing: crearMarketing({ rubro: c.rubro }),
+    financiamiento: {
+      prestamos: [],
+      accionistas: [{ id: nuevoId(p, 'acc'), nombre: f.nombre, tipo: 'fundador', acciones: ACCIONES_INICIALES, aportado: 0 }],
+      rondas: [],
+      cuotasPagadas: 0,
+      atrasos: 0,
+      ultimoRechazo: -999,
+    },
+    mercados: [],
+    politicas: { sueldoFundador: Math.max(0, redondear(c.sueldoFundador ?? 0)), indexarPrecios: true, fundadorEnOperacion: true },
+    mora: { vencido: 0, semanas: 0 },
+    tesoreria: { aPagar: [], aCobrar: [] },
+    bienes: [],
+    quebrantos: 0,
+    primeraVenta: null,
+    operacion: undefined as unknown as EstadoOperacion,
+  };
+  const fam = familiaDe(e);
+  e.operacion = fam.crearOperacion(p, e, p.azar.operacion, { ciudadId: c.ciudad, nicho: c.nicho, ubicacion: c.ubicacion });
+  p.empresas.push(e);
+  // Capital.
+  const aporte = redondear(c.aporte);
+  f.caja -= aporte;
+  f.mes.otros -= aporte;
+  e.financiamiento.accionistas[0].aportado = aporte;
+  mover(e.libro, p.semana, 'Aporte de capital inicial', 'caja', 'capital', aporte, 'financiacion');
+  if (c.amigos && c.amigos.monto > 0) {
+    const oferta = evaluarAmigosFamilia(p, e, redondear(c.amigos.monto), c.amigos.fraccion, valuacionInicial(p, aporte));
+    if (!oferta.aceptan) throw new Error(`Amigos y familia: ${oferta.motivo}`);
+    cerrarAmigosFamilia(p, e, redondear(c.amigos.monto), oferta);
+  }
+  if (c.prestamo && c.prestamo.monto > 0) {
+    const ev = evaluarPrestamo(p, e, redondear(c.prestamo.monto), c.prestamo.plazoMeses, c.prestamo.garantiaPersonal);
+    if (!ev.aprobado) throw new Error(`Banco: ${ev.motivo}`);
+    otorgarPrestamo(p, e, redondear(c.prestamo.monto), c.prestamo.plazoMeses, c.prestamo.garantiaPersonal, p.azar.nombres);
+  }
+  // Alta de la sociedad e inversiones iniciales.
+  const soc = PAISES[e.pais].sociedades.find((s) => s.id === c.sociedad)!;
+  gastar(p, e, 'gastosGenerales', localHoy(p, e.pais, soc.costoAlta), `Alta de la sociedad (${soc.nombre})`, { iva: true });
+  const antes = e.libro.diario.length;
+  fam.inversionInicial(p, e);
+  const diario = e.libro.diario.slice(antes).map((a) => `· ${a.concepto}`);
+  f.empresasFundadas++;
+  f.trabajo = null;
+  agregarNoticias(p, [
+    {
+      tipo: 'empresa',
+      titulo: `Fundaste ${e.nombre}`,
+      texto: `${rubro.nombre} en ${ciudad(e.pais, c.ciudad).nombre}. Caja inicial: ${formatoMoneda(e.libro.saldos.caja, monedaDe(e.pais))}. ${soc.semanasAlta > 1 ? `El alta de la sociedad tarda unas ${soc.semanasAlta} semanas, pero ya podés ir armando el equipo.` : ''}`,
+      frena: false,
+    },
+  ]);
+  return { empresa: e, diario };
+}
+
+// ---------------- Acciones ----------------
+
+export type Accion =
+  | { tipo: 'fundarEmpresa'; config: ConfigEmpresa }
+  | { tipo: 'sueldoFundador'; empresaId: string; monto: number }
+  | { tipo: 'politicas'; empresaId: string; indexarPrecios?: boolean; fundadorEnOperacion?: boolean }
+  | { tipo: 'presupuestoMarketing'; empresaId: string; canal: string; monto: number }
+  | { tipo: 'area'; empresaId: string; area: string; objetivo?: number; nivelSueldo?: number; capacitacion?: boolean }
+  | { tipo: 'horasExtra'; empresaId: string; semanas: number }
+  | { tipo: 'buscarCandidatos'; empresaId: string; cargo: string }
+  | { tipo: 'ofrecerPuesto'; empresaId: string; candidatoId: string; sueldo: number; opciones: number }
+  | { tipo: 'despedirEjecutivo'; empresaId: string; ejecutivoId: string }
+  | { tipo: 'sueldoEjecutivo'; empresaId: string; ejecutivoId: string; sueldo: number }
+  | { tipo: 'pedirPrestamo'; empresaId: string; monto: number; plazoMeses: number; garantiaPersonal: boolean }
+  | { tipo: 'cancelarPrestamo'; empresaId: string; prestamoId: string }
+  | { tipo: 'amigosFamilia'; empresaId: string; monto: number; fraccion: number }
+  | { tipo: 'aporteFundador'; empresaId: string; monto: number }
+  | { tipo: 'poolOpciones'; empresaId: string; fraccion: number }
+  | { tipo: 'dividendos'; empresaId: string; monto: number }
+  | { tipo: 'cerrarEmpresa'; empresaId: string }
+  | { tipo: 'responderEvento'; eventoId: string; opcionId: string }
+  | { tipo: 'buscarTrabajo' }
+  | { tipo: 'dejarTrabajo' }
+  | { tipo: 'familia'; empresaId: string; accion: Record<string, unknown> };
+
+export interface ResultadoAccion {
+  ok: boolean;
+  mensaje: string;
+  pasos?: string[];
+}
+
+function esNumero(x: unknown): x is number {
+  return typeof x === 'number' && Number.isFinite(x);
+}
+
+/** Valuación de referencia para rondas y aportes: lo que vale por su negocio o, como mínimo, su patrimonio. */
+export function valuacion(p: EstadoPartida, e: Empresa): ValorExplicado {
+  const v = familiaDe(e).valuar(p, e);
+  const patrimonio = Math.max(0, totalPatrimonio(e.libro));
+  if (patrimonio > v.valor) {
+    return { valor: patrimonio, pasos: [...v.pasos, `Pero como mínimo vale su patrimonio contable (lo aportado menos lo perdido): ${formatoMoneda(patrimonio, monedaDe(e.pais))}.`] };
+  }
+  return v;
+}
+
+/** Aplica una decisión sobre el estado (lo modifica). Usada por aplicarAccion y por los bots. */
+export function aplicarEnEstado(p: EstadoPartida, a: Accion): ResultadoAccion {
+  if (a.tipo === 'fundarEmpresa') {
+    const prev = preverFundacion(p, a.config);
+    if (!prev.ok) return { ok: false, mensaje: prev.motivo, pasos: prev.pasos };
+    const { empresa } = fundarEmpresa(p, a.config);
+    return { ok: true, mensaje: `¡Fundaste ${empresa.nombre}!`, pasos: prev.pasos };
+  }
+  if (a.tipo === 'responderEvento') return responderEvento(p, a.eventoId, a.opcionId, p.azar.eventos);
+  if (a.tipo === 'buscarTrabajo') {
+    if (empresasActivas(p).length > 0) return { ok: false, mensaje: 'Mientras manejás tu empresa no podés tener otro trabajo de tiempo completo.' };
+    if (p.fundador.trabajo) return { ok: false, mensaje: 'Ya tenés trabajo.' };
+    p.fundador.trabajo = trabajoPosible(p);
+    return { ok: true, mensaje: `Conseguiste trabajo en ${p.fundador.trabajo.puesto.toLowerCase()}. Cobrás a fin de mes.` };
+  }
+  if (a.tipo === 'dejarTrabajo') {
+    p.fundador.trabajo = null;
+    return { ok: true, mensaje: 'Dejaste tu trabajo.' };
+  }
+  const e = p.empresas.find((x) => x.id === a.empresaId);
+  if (!e) return { ok: false, mensaje: 'Empresa desconocida.' };
+  if (e.estado !== 'operando') return { ok: false, mensaje: 'Esa empresa ya no opera.' };
+  const moneda = monedaDe(e.pais);
+  switch (a.tipo) {
+    case 'sueldoFundador':
+      if (!esNumero(a.monto) || a.monto < 0) return { ok: false, mensaje: 'Monto inválido.' };
+      e.politicas.sueldoFundador = redondear(a.monto);
+      return { ok: true, mensaje: `Tu sueldo bruto pasa a ser ${formatoMoneda(e.politicas.sueldoFundador, moneda)} por mes.` };
+    case 'politicas':
+      if (typeof a.indexarPrecios === 'boolean') e.politicas.indexarPrecios = a.indexarPrecios;
+      if (typeof a.fundadorEnOperacion === 'boolean') e.politicas.fundadorEnOperacion = a.fundadorEnOperacion;
+      return { ok: true, mensaje: 'Listo.' };
+    case 'presupuestoMarketing': {
+      if (!(a.canal in e.marketing.presupuestos)) return { ok: false, mensaje: 'Canal desconocido.' };
+      if (!esNumero(a.monto) || a.monto < 0) return { ok: false, mensaje: 'Monto inválido.' };
+      e.marketing.presupuestos[a.canal] = redondear(a.monto);
+      return { ok: true, mensaje: 'Presupuesto actualizado.' };
+    }
+    case 'area': {
+      const ar = e.equipo.areas.find((x) => x.id === a.area);
+      if (!ar) return { ok: false, mensaje: 'Área desconocida.' };
+      if (esNumero(a.objetivo)) ar.objetivo = Math.round(limitar(a.objetivo, 0, 2000));
+      if (esNumero(a.nivelSueldo)) ar.nivelSueldo = limitar(a.nivelSueldo, 0.7, 1.6);
+      if (typeof a.capacitacion === 'boolean') ar.capacitacion = a.capacitacion;
+      return { ok: true, mensaje: 'Área actualizada.' };
+    }
+    case 'horasExtra':
+      e.equipo.horasExtra = Math.round(limitar(esNumero(a.semanas) ? a.semanas : 0, 0, 8));
+      return { ok: true, mensaje: e.equipo.horasExtra > 0 ? `Horas extra por ${e.equipo.horasExtra} semanas: más capacidad, sueldos +25% y la moral baja.` : 'Sin horas extra.' };
+    case 'buscarCandidatos': {
+      if (!RUBROS[e.rubro].cargos.some((c) => c.id === a.cargo)) return { ok: false, mensaje: 'Cargo desconocido.' };
+      const costo = localHoy(p, e.pais, PAISES[e.pais].sueldos.administrativo * 0.5);
+      if (e.libro.saldos.caja < costo) return { ok: false, mensaje: 'No hay caja para pagar la búsqueda.' };
+      gastar(p, e, 'gastosGenerales', costo, 'Búsqueda de personal (consultora)', { iva: true });
+      const nuevos = buscarCandidatos(p, e, a.cargo, p.azar.nombres);
+      return { ok: true, mensaje: `Aparecieron ${nuevos.length} candidatos. La búsqueda costó ${formatoMoneda(costo, moneda)}.` };
+    }
+    case 'ofrecerPuesto': {
+      if (!esNumero(a.sueldo) || a.sueldo <= 0) return { ok: false, mensaje: 'Sueldo inválido.' };
+      const r = ofrecerPuesto(p, e, a.candidatoId, redondear(a.sueldo), esNumero(a.opciones) ? limitar(a.opciones, 0, 0.1) : 0, p.azar.equipo);
+      return { ok: r.acepta, mensaje: r.texto };
+    }
+    case 'despedirEjecutivo': {
+      const x = e.equipo.ejecutivos.find((y) => y.id === a.ejecutivoId);
+      if (!x) return { ok: false, mensaje: 'No existe.' };
+      const costo = salidaEjecutivo(p, e, x, true);
+      return { ok: true, mensaje: `${x.nombre} deja la empresa. Indemnización: ${formatoMoneda(costo, moneda)}.` };
+    }
+    case 'sueldoEjecutivo': {
+      const x = e.equipo.ejecutivos.find((y) => y.id === a.ejecutivoId);
+      if (!x || !esNumero(a.sueldo) || a.sueldo <= 0) return { ok: false, mensaje: 'Datos inválidos.' };
+      if (a.sueldo < x.sueldo) {
+        x.moral = limitar(x.moral - 25, 0, 100);
+        x.lealtad = limitar(x.lealtad - 15, 0, 100);
+      }
+      x.sueldo = redondear(a.sueldo);
+      return { ok: true, mensaje: `Nuevo sueldo de ${x.nombre}: ${formatoMoneda(x.sueldo, moneda)}.` };
+    }
+    case 'pedirPrestamo': {
+      if (!esNumero(a.monto) || !esNumero(a.plazoMeses)) return { ok: false, mensaje: 'Datos inválidos.' };
+      const ev = evaluarPrestamo(p, e, redondear(a.monto), a.plazoMeses, !!a.garantiaPersonal);
+      if (!ev.aprobado) {
+        e.financiamiento.ultimoRechazo = p.semana;
+        return { ok: false, mensaje: ev.motivo, pasos: ev.pasos };
+      }
+      const pr = otorgarPrestamo(p, e, redondear(a.monto), a.plazoMeses, !!a.garantiaPersonal, p.azar.nombres);
+      return { ok: true, mensaje: `${pr.banco} te prestó ${formatoMoneda(pr.capitalInicial, moneda)} al ${formatoPorcentaje(pr.tasaAnual)} anual. Cuota: ${formatoMoneda(pr.cuotaMensual, moneda)} por mes.`, pasos: ev.pasos };
+    }
+    case 'cancelarPrestamo': {
+      const err = cancelarPrestamo(p, e, a.prestamoId);
+      return err ? { ok: false, mensaje: err } : { ok: true, mensaje: 'Préstamo cancelado.' };
+    }
+    case 'amigosFamilia': {
+      if (!esNumero(a.monto) || !esNumero(a.fraccion)) return { ok: false, mensaje: 'Datos inválidos.' };
+      const ref = valuacion(p, e).valor;
+      const oferta = evaluarAmigosFamilia(p, e, redondear(a.monto), a.fraccion, ref);
+      if (!oferta.aceptan) return { ok: false, mensaje: oferta.motivo, pasos: oferta.pasos };
+      cerrarAmigosFamilia(p, e, redondear(a.monto), oferta);
+      return { ok: true, mensaje: `Tus amigos y familia pusieron ${formatoMoneda(redondear(a.monto), moneda)}. Ahora tenés el ${formatoPorcentaje(porcentajeFundador(e))} de la empresa.`, pasos: oferta.pasos };
+    }
+    case 'aporteFundador': {
+      if (!esNumero(a.monto) || a.monto <= 0) return { ok: false, mensaje: 'Monto inválido.' };
+      if (a.monto > p.fundador.caja) return { ok: false, mensaje: 'No tenés tanta plata personal.' };
+      const ref = valuacion(p, e).valor;
+      const r = hacerAporteFundador(p, e, redondear(a.monto), ref);
+      return { ok: true, mensaje: `Pusiste ${formatoMoneda(r.monto, moneda)} y recibiste ${formatoNumero(r.accionesNuevas)} acciones nuevas. Tenés el ${formatoPorcentaje(porcentajeFundador(e))}.` };
+    }
+    case 'poolOpciones': {
+      if (!esNumero(a.fraccion) || a.fraccion <= 0 || a.fraccion > 0.25) return { ok: false, mensaje: 'El pool tiene que ser entre 1% y 25%.' };
+      const r = ampliarPool(p, e, a.fraccion);
+      return { ok: r.nuevas > 0, mensaje: r.texto };
+    }
+    case 'dividendos': {
+      if (!esNumero(a.monto) || a.monto <= 0) return { ok: false, mensaje: 'Monto inválido.' };
+      const monto = redondear(a.monto);
+      const max = Math.min(gananciasDistribuibles(e), Math.max(0, e.libro.saldos.caja));
+      if (e.mora.vencido > 0) return { ok: false, mensaje: 'No se pueden repartir dividendos con pagos atrasados.' };
+      if (monto > max) return { ok: false, mensaje: `Como máximo podés repartir ${formatoMoneda(max, moneda)}: las ganancias acumuladas (sin contar el capital) y la caja disponible.` };
+      return repartirDividendos(p, e, monto);
+    }
+    case 'cerrarEmpresa': {
+      const sucesos = cerrarOQuebrar(p, e, false);
+      return { ok: true, mensaje: sucesos.map((s) => s.texto).join(' ') };
+    }
+    case 'familia': {
+      const r = familiaDe(e).accion(p, e, a.accion ?? {}, p.azar.operacion);
+      return r;
+    }
+  }
+  return { ok: false, mensaje: 'Acción desconocida.' };
+}
+
+function repartirDividendos(p: EstadoPartida, e: Empresa, monto: Centavos): ResultadoAccion {
+  const moneda = monedaDe(e.pais);
+  const tasa = PAISES[e.pais].impuestos.dividendos;
+  const reparto = repartoEntreAccionistas(e, monto);
+  registrar(e.libro, p.semana, 'Dividendos', [
+    { cuenta: 'resultadosAcumulados', monto },
+    { cuenta: 'caja', monto: -monto },
+  ], 'financiacion');
+  let tuyo = 0;
+  for (const r of reparto) {
+    if (r.tipo !== 'fundador') continue;
+    tuyo = redondear(r.monto * (1 - tasa));
+    p.fundador.caja += tuyo;
+    p.fundador.mes.dividendosNetos += tuyo;
+    p.fundador.ingresosAcumulados += tuyo;
+  }
+  const otros = reparto.filter((r) => r.tipo === 'amigosFamilia').reduce((s, r) => s + r.monto, 0);
+  if (otros > 0) p.fundador.relacionAmigos = limitar(p.fundador.relacionAmigos + 5, 0, 100);
+  return {
+    ok: true,
+    mensaje: `Se repartieron ${formatoMoneda(monto, moneda)}. Te tocan ${formatoMoneda(tuyo, moneda)} después del ${formatoPorcentaje(tasa, 0)} de impuesto a los dividendos.`,
+  };
+}
+
+/** Aplica una decisión sobre una copia del estado (no toca el original). */
+export function aplicarAccion(p0: EstadoPartida, a: Accion): { estado: EstadoPartida; resultado: ResultadoAccion } {
+  const p = structuredClone(p0);
+  const resultado = aplicarEnEstado(p, a);
+  if (!resultado.ok) return { estado: p0, resultado };
+  return { estado: p, resultado };
+}
+
+// ---------------- Cierre y quiebra ----------------
+
+function cerrarOQuebrar(p: EstadoPartida, e: Empresa, quiebra: boolean): Suceso[] {
+  const f = p.fundador;
+  const moneda = monedaDe(e.pais);
+  const amigos = e.financiamiento.accionistas.some((x) => x.tipo === 'amigosFamilia' && x.acciones > 0);
+  const r = liquidar(p, e, quiebra, familiaDe(e).costoCierre(p, e));
+  for (const a of e.equipo.areas) {
+    a.personas = [];
+    a.vacantes = [];
+    a.objetivo = 0;
+  }
+  e.equipo.ejecutivos = [];
+  e.equipo.candidatos = [];
+  e.estado = quiebra ? 'quebrada' : 'cerrada';
+  e.semanaFin = p.semana;
+  e.motivoFin = quiebra ? 'Quiebra' : 'Cierre voluntario';
+  p.pendientes = p.pendientes.filter((x) => x.empresaId !== e.id);
+  if (quiebra) {
+    f.quiebras++;
+    f.reputacion = limitar(f.reputacion - 15, 0, 100);
+    if (amigos) f.relacionAmigos = limitar(f.relacionAmigos - 30, 0, 100);
+  } else if (amigos && r.alFundador <= 0) {
+    f.relacionAmigos = limitar(f.relacionAmigos - 10, 0, 100);
+  }
+  return [
+    {
+      tipo: 'alerta',
+      titulo: quiebra ? `${e.nombre} quebró` : `Cerraste ${e.nombre}`,
+      texto: `${quiebra ? 'La empresa no pudo pagar sus deudas y un juez ordenó liquidarla.' : 'Se vendió todo lo que tenía la empresa y se pagaron las deudas.'} ${r.pasos.join(' ')} ${r.cobradoAlFundador > 0 ? `Por tu garantía personal te reclamaron ${formatoMoneda(r.cobradoAlFundador, moneda)}.` : ''} La partida sigue: podés fundar otra empresa o buscar trabajo.`,
+      frena: true,
+    },
+  ];
+}
+
+function debeQuebrar(e: Empresa): string | null {
+  if (e.mora.semanas >= 10 && e.mora.vencido > 0) return 'Más de dos meses sin poder pagar sus deudas.';
+  if (e.financiamiento.prestamos.some((x) => x.cuotasImpagas >= 3)) return 'El banco pidió la quiebra por tres cuotas impagas.';
+  return null;
+}
+
+// ---------------- Avanzar el tiempo ----------------
+
+function agregarNoticias(p: EstadoPartida, sucesos: Suceso[], empresaId?: string): void {
+  for (const s of sucesos) {
+    p.contador++;
+    p.noticias.push({ id: `n${p.contador}`, semana: p.semana, titulo: s.titulo, texto: s.texto, tipo: s.tipo, empresaId });
+  }
+  if (p.noticias.length > MAX_NOTICIAS) p.noticias.splice(0, p.noticias.length - MAX_NOTICIAS);
+}
+
+export function patrimonioEnEmpresas(p: EstadoPartida): Centavos {
+  let total = 0;
+  for (const e of empresasActivas(p)) total += redondear(valuacion(p, e).valor * porcentajeFundador(e));
+  return total;
+}
+
+/** Variables para los logros: las de la empresa, más algunas de toda la partida. */
+function variablesLogros(p: EstadoPartida, e: Empresa): Record<string, number> {
+  const v: Record<string, number> = { ...variablesEmpresa(p, e), ...familiaDe(e).indicadores(p, e) };
+  const ult = e.historial.slice(-12);
+  v.ventasAnioUSD = aUSD(p, e.pais, estadoResultados(sumarMovimientos(ult)).ventas) * (ult.length > 0 ? 12 / ult.length : 0);
+  if (ult.length < 12) v.ventasAnioUSD = aUSD(p, e.pais, estadoResultados(sumarMovimientos(ult)).ventas);
+  let racha = 0;
+  for (let i = e.historial.length - 1; i >= 0; i--) {
+    if (estadoResultados(e.historial[i].movimientos).resultadoNeto > 0) racha++;
+    else break;
+  }
+  v.mesesGanando = racha;
+  v.sucursales = e.operacion.tipo === 'hogar' ? e.operacion.sucursales.filter((s) => s.estado === 'operando').length : 0;
+  v.locales = e.operacion.tipo === 'gastronomia' ? e.operacion.locales.filter((l) => l.estado === 'abierto').length : 0;
+  const f = p.fundador;
+  v.patrimonioFundadorUSD = aUSD(p, f.pais, f.caja - f.deuda + patrimonioEnEmpresas(p));
+  return v;
+}
+
+function revisarLogros(p: EstadoPartida): Suceso[] {
+  const sucesos: Suceso[] = [];
+  for (const e of empresasActivas(p)) {
+    const v = variablesLogros(p, e);
+    for (const l of LOGROS) {
+      if (p.logros.some((x) => x.id === l.id)) continue;
+      if ((v[l.variable] ?? 0) >= l.min) {
+        p.logros.push({ id: l.id, semana: p.semana });
+        sucesos.push({ tipo: 'logro', titulo: `Logro: ${l.nombre}`, texto: l.descripcion, frena: false });
+      }
+    }
+  }
+  return sucesos;
+}
+
+/** Meses de caja que quedan al ritmo de los últimos tres meses (Infinity si no se pierde plata). */
+export function mesesDeCaja(e: Empresa): { meses: number; consumoMensual: Centavos } {
+  const ult = e.historial.slice(-3);
+  if (ult.length === 0) return { meses: Infinity, consumoMensual: 0 };
+  const variacion = (ult[ult.length - 1].cajaFinal - ult[0].cajaInicial) / ult.length;
+  if (variacion >= 0) return { meses: Infinity, consumoMensual: 0 };
+  return { meses: Math.max(0, e.libro.saldos.caja) / -variacion, consumoMensual: redondear(-variacion) };
+}
+
+function alertasMensuales(e: Empresa): Suceso[] {
+  const { meses, consumoMensual } = mesesDeCaja(e);
+  if (meses < 3 && consumoMensual > 0) {
+    return [
+      {
+        tipo: 'alerta',
+        titulo: `${e.nombre}: quedan ${formatoNumero(meses, 1)} meses de caja`,
+        texto: `La empresa consume ${formatoMoneda(consumoMensual, monedaDe(e.pais))} por mes. Opciones: bajar gastos, subir precios, pedir un préstamo, sumar socios o poner plata propia.`,
+        frena: meses < 1.5,
+      },
+    ];
+  }
+  return [];
+}
+
+/** Una semana de simulación sobre el estado (lo modifica). */
+export function semanaEnEstado(p: EstadoPartida): Suceso[] {
+  const todos: Suceso[] = [];
+  const f = fechaDe(p);
+  const mundo = [...avanzarEconomia(p.mundo, f, p.azar.mundo), ...avanzarClima(p.mundo, f, p.azar.mundo)];
+  agregarNoticias(p, mundo);
+  todos.push(...mundo);
+
+  for (const e of empresasActivas(p)) {
+    const s: Suceso[] = [];
+    const fam = familiaDe(e);
+    const carga = fam.sobrecarga(p, e);
+    s.push(...semanaEquipo(p, e, p.azar.equipo, carga));
+    semanaMarketing(p, e);
+    s.push(...fam.semana(p, e, p.azar.operacion));
+    tesoreriaSemanal(p, e);
+    s.push(...semanaEventos(p, e, p.azar.eventos));
+    if (f.esFinDeMes) {
+      s.push(...fam.cierreMes(p, e, p.azar.competidores));
+      s.push(...cierreMensualFinanzas(p, e));
+      if (f.esFinDeAnio) {
+        s.push(...cierreAnualFinanzas(p, e));
+        for (const a of e.equipo.areas) {
+          a.altasAnio = 0;
+          a.bajasAnio = 0;
+          a.despidosAnio = 0;
+        }
+      }
+      e.historial.push(cerrarMes(e.libro, p.semana, f.anio, f.mes, fam.indicadores(p, e)));
+      if (e.historial.length > MAX_HISTORIAL) e.historial.splice(0, e.historial.length - MAX_HISTORIAL);
+      s.push(...alertasMensuales(e));
+    }
+    if (debeQuebrar(e)) s.push(...cerrarOQuebrar(p, e, true));
+    agregarNoticias(p, s, e.id);
+    todos.push(...s);
+  }
+
+  const vencidos = vencerEventos(p, p.azar.eventos);
+  agregarNoticias(p, vencidos);
+  todos.push(...vencidos);
+
+  if (f.esFinDeMes) {
+    const personales = [...cierreMesFundador(p, patrimonioEnEmpresas(p)), ...revisarLogros(p)];
+    agregarNoticias(p, personales);
+    todos.push(...personales);
+  }
+  p.semana++;
+  return todos;
+}
+
+/** Avanza una semana sobre una copia del estado, aplicando antes tus decisiones. */
+export function avanzarSemana(p0: EstadoPartida, acciones: Accion[] = []): { estado: EstadoPartida; sucesos: Suceso[]; resultados: ResultadoAccion[] } {
+  const p = structuredClone(p0);
+  const resultados = acciones.map((a) => aplicarEnEstado(p, a));
+  const sucesos = semanaEnEstado(p);
+  return { estado: p, sucesos, resultados };
+}
+
+/**
+ * Avanza varias semanas seguidas. Frena antes si pasa algo que requiere tu decisión
+ * (un evento urgente, una alerta grave) y devuelve cuántas semanas avanzó.
+ */
+export function avanzar(p0: EstadoPartida, semanas: number, frenar = true): { estado: EstadoPartida; sucesos: Suceso[]; semanas: number } {
+  const p = structuredClone(p0);
+  const sucesos: Suceso[] = [];
+  let n = 0;
+  while (n < semanas) {
+    const s = semanaEnEstado(p);
+    sucesos.push(...s);
+    n++;
+    if (frenar && (s.some((x) => x.frena) || p.pendientes.some((x) => x.urgente))) break;
+  }
+  return { estado: p, sucesos, semanas: n };
+}
+
+export function textoSemana(p: EstadoPartida): string {
+  return textoFecha(fechaDe(p));
+}
+
+/** Resumen de los movimientos de tu bolsillo (para el control de "plata que no sale de la nada"). */
+export function controlFundador(p: EstadoPartida): Centavos {
+  const m = p.fundador.mes;
+  return m.cajaInicial + m.sueldoNeto + m.dividendosNetos - m.costoDeVida - m.intereses + m.otros - p.fundador.caja;
+}
+
+export { area, movimientosVacios, totalAcciones };
