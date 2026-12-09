@@ -99,6 +99,8 @@ export interface ConfigEmpresa {
   ciudad: string;
   nicho?: string;
   ubicacion?: string;
+  /** Mesas del primer local (solo restaurantes). */
+  mesas?: number;
   sociedad: string;
   /** Plata tuya que ponés como capital. */
   aporte: Centavos;
@@ -141,8 +143,11 @@ export interface PrevisionFundacion {
   /** Pagos ya comprometidos en las próximas 8 semanas (cuotas de obra, etc.). */
   compromisos: Centavos;
   cajaInicial: Centavos;
-  /** Gastos fijos mensuales estimados al arrancar (sin personal). */
   pasos: string[];
+  /** Si amigos y familia piden más porcentaje: lo mínimo que aceptarían. */
+  fraccionMinimaAmigos?: number;
+  /** Si el banco no presta tanto: lo máximo que ofrece. */
+  montoMaximoPrestamo?: Centavos;
 }
 
 /** Prueba la fundación en una copia, para mostrar cuánto se gasta antes de confirmar. */
@@ -154,7 +159,17 @@ export function preverFundacion(p0: EstadoPartida, c: ConfigEmpresa): PrevisionF
   try {
     fundada = fundarEmpresa(p, c);
   } catch (err) {
-    return { ok: false, motivo: err instanceof Error ? err.message : String(err), inversion: 0, compromisos: 0, cajaInicial: 0, pasos: [] };
+    const extra = err as { fraccionMinimaAmigos?: number; montoMaximoPrestamo?: number };
+    return {
+      ok: false,
+      motivo: err instanceof Error ? err.message : String(err),
+      inversion: 0,
+      compromisos: 0,
+      cajaInicial: 0,
+      pasos: [],
+      ...(extra.fraccionMinimaAmigos != null ? { fraccionMinimaAmigos: extra.fraccionMinimaAmigos } : {}),
+      ...(extra.montoMaximoPrestamo != null ? { montoMaximoPrestamo: extra.montoMaximoPrestamo } : {}),
+    };
   }
   const { empresa: e, diario } = fundada;
   const moneda = monedaDe(e.pais);
@@ -172,7 +187,17 @@ export function preverFundacion(p0: EstadoPartida, c: ConfigEmpresa): PrevisionF
     `Caja inicial de la empresa: ${formatoMoneda(caja, moneda)}.`,
   ];
   const ok = caja - compromisos > 0;
-  return { ok, motivo: ok ? '' : 'Con ese capital no alcanza ni para pagar lo comprometido. Poné más plata, conseguí socios o elegí algo más chico.', inversion, compromisos, cajaInicial: caja, pasos };
+  const faltan = compromisos - caja;
+  return {
+    ok,
+    motivo: ok
+      ? ''
+      : `Con esa plata no alcanza ni para pagar lo comprometido: te faltan al menos ${formatoMoneda(faltan, moneda)}, y conviene sumar un colchón para los primeros meses (sueldos, alquiler, mercadería). Poné más plata, conseguí socios o un préstamo, o elegí algo más chico.`,
+    inversion,
+    compromisos,
+    cajaInicial: caja,
+    pasos,
+  };
 }
 
 export function fundarEmpresa(p: EstadoPartida, c: ConfigEmpresa): { empresa: Empresa; diario: string[] } {
@@ -217,7 +242,7 @@ export function fundarEmpresa(p: EstadoPartida, c: ConfigEmpresa): { empresa: Em
     operacion: undefined as unknown as EstadoOperacion,
   };
   const fam = familiaDe(e);
-  e.operacion = fam.crearOperacion(p, e, p.azar.operacion, { ciudadId: c.ciudad, nicho: c.nicho, ubicacion: c.ubicacion });
+  e.operacion = fam.crearOperacion(p, e, p.azar.operacion, { ciudadId: c.ciudad, nicho: c.nicho, ubicacion: c.ubicacion, mesas: c.mesas });
   p.empresas.push(e);
   // Capital.
   const aporte = redondear(c.aporte);
@@ -227,12 +252,12 @@ export function fundarEmpresa(p: EstadoPartida, c: ConfigEmpresa): { empresa: Em
   mover(e.libro, p.semana, 'Aporte de capital inicial', 'caja', 'capital', aporte, 'financiacion');
   if (c.amigos && c.amigos.monto > 0) {
     const oferta = evaluarAmigosFamilia(p, e, redondear(c.amigos.monto), c.amigos.fraccion, valuacionInicial(p, aporte));
-    if (!oferta.aceptan) throw new Error(`Amigos y familia: ${oferta.motivo}`);
+    if (!oferta.aceptan) throw Object.assign(new Error(`Amigos y familia: ${oferta.motivo}`), { fraccionMinimaAmigos: oferta.fraccionMinima });
     cerrarAmigosFamilia(p, e, redondear(c.amigos.monto), oferta);
   }
   if (c.prestamo && c.prestamo.monto > 0) {
     const ev = evaluarPrestamo(p, e, redondear(c.prestamo.monto), c.prestamo.plazoMeses, c.prestamo.garantiaPersonal);
-    if (!ev.aprobado) throw new Error(`Banco: ${ev.motivo}`);
+    if (!ev.aprobado) throw Object.assign(new Error(`Banco: ${ev.motivo}`), { montoMaximoPrestamo: ev.montoMaximo });
     otorgarPrestamo(p, e, redondear(c.prestamo.monto), c.prestamo.plazoMeses, c.prestamo.garantiaPersonal, p.azar.nombres);
   }
   // Alta de la sociedad e inversiones iniciales.
@@ -240,7 +265,14 @@ export function fundarEmpresa(p: EstadoPartida, c: ConfigEmpresa): { empresa: Em
   gastar(p, e, 'gastosGenerales', localHoy(p, e.pais, soc.costoAlta), `Alta de la sociedad (${soc.nombre})`, { iva: true });
   const antes = e.libro.diario.length;
   fam.inversionInicial(p, e);
-  const diario = e.libro.diario.slice(antes).map((a) => `· ${a.concepto}`);
+  const moneda = monedaDe(e.pais);
+  const diario = e.libro.diario.slice(antes).map((a) => {
+    const monto = a.lineas.reduce((t, l) => t + Math.max(0, l.monto), 0);
+    const contado = -a.lineas.filter((l) => l.cuenta === 'caja').reduce((t, l) => t + l.monto, 0);
+    return monto > contado && contado >= 0
+      ? `${a.concepto}: ${formatoMoneda(monto, moneda)} en total; ahora se pagan ${formatoMoneda(contado, moneda)} y el resto en cuotas.`
+      : `${a.concepto}: ${formatoMoneda(monto, moneda)}.`;
+  });
   f.empresasFundadas++;
   f.trabajo = null;
   agregarNoticias(p, [
@@ -492,8 +524,9 @@ function cerrarOQuebrar(p: EstadoPartida, e: Empresa, quiebra: boolean): Suceso[
     {
       tipo: 'alerta',
       titulo: quiebra ? `${e.nombre} quebró` : `Cerraste ${e.nombre}`,
-      texto: `${quiebra ? 'La empresa no pudo pagar sus deudas y un juez ordenó liquidarla.' : 'Se vendió todo lo que tenía la empresa y se pagaron las deudas.'} ${r.pasos.join(' ')} ${r.cobradoAlFundador > 0 ? `Por tu garantía personal te reclamaron ${formatoMoneda(r.cobradoAlFundador, moneda)}.` : ''} La partida sigue: podés fundar otra empresa o buscar trabajo.`,
+      texto: `${quiebra ? 'La empresa no pudo pagar sus deudas y un juez ordenó liquidarla.' : 'Se vendió todo lo que tenía la empresa y se pagaron las deudas.'}${r.cobradoAlFundador > 0 ? ` Por tu garantía personal te reclamaron ${formatoMoneda(r.cobradoAlFundador, moneda)}.` : ''} La partida sigue: podés fundar otra empresa o buscar trabajo.`,
       frena: true,
+      pasos: r.pasos,
     },
   ];
 }
@@ -509,7 +542,7 @@ function debeQuebrar(e: Empresa): string | null {
 function agregarNoticias(p: EstadoPartida, sucesos: Suceso[], empresaId?: string): void {
   for (const s of sucesos) {
     p.contador++;
-    p.noticias.push({ id: `n${p.contador}`, semana: p.semana, titulo: s.titulo, texto: s.texto, tipo: s.tipo, empresaId });
+    p.noticias.push({ id: `n${p.contador}`, semana: p.semana, titulo: s.titulo, texto: s.texto, tipo: s.tipo, empresaId, ...(s.pasos ? { pasos: s.pasos } : {}) });
   }
   if (p.noticias.length > MAX_NOTICIAS) p.noticias.splice(0, p.noticias.length - MAX_NOTICIAS);
 }
@@ -582,7 +615,15 @@ function alertasMensuales(e: Empresa): Suceso[] {
 export function semanaEnEstado(p: EstadoPartida): Suceso[] {
   const todos: Suceso[] = [];
   const f = fechaDe(p);
-  const mundo = [...avanzarEconomia(p.mundo, f, p.azar.mundo), ...avanzarClima(p.mundo, f, p.azar.mundo)];
+  // El clima de cada ciudad se simula siempre; la noticia solo aparece donde operás un negocio que lo siente.
+  const tuyas = new Set<string>();
+  for (const e of empresasActivas(p)) {
+    if (e.familia === 'software') continue;
+    tuyas.add(e.ciudad);
+    for (const m of e.mercados) if (m.ciudadId) tuyas.add(m.ciudadId);
+  }
+  const clima = avanzarClima(p.mundo, f, p.azar.mundo).filter((s) => !s.ciudadId || tuyas.has(s.ciudadId));
+  const mundo = [...avanzarEconomia(p.mundo, f, p.azar.mundo), ...clima];
   agregarNoticias(p, mundo);
   todos.push(...mundo);
 

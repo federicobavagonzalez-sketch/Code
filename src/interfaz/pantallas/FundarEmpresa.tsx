@@ -1,0 +1,388 @@
+// Asistente para fundar una empresa: rubro, modelo, ciudad, nombre y logo, plata inicial.
+// Antes de confirmar se prueba la fundación en una copia y se muestra cuánto se gasta.
+
+import { useMemo, useState } from 'react';
+import { PAISES } from '../../datos/paises';
+import type { DatosRubroGastronomia, RubroId, Segmento } from '../../datos/tipos';
+import { monedaDe, RUBROS } from '../../motor/contexto';
+import { costoDeVidaHoy } from '../../motor/fundador';
+import { formatoMoneda, formatoPorcentaje } from '../../motor/nucleo/dinero';
+import { preverFundacion, type ConfigEmpresa } from '../../motor/simulacion';
+import type { Logo } from '../../motor/tipos';
+import { CampoMoneda, Interruptor, LogoEmpresa, Segmentado, Termino } from '../componentes/basicos';
+import { useJuego } from '../juego';
+
+const PASOS = ['Rubro', 'Modelo', 'Ciudad', 'Nombre', 'Plata', 'Confirmar'];
+const FORMAS: Logo['forma'][] = ['circulo', 'cuadrado', 'triangulo', 'hexagono', 'rombo', 'hoja'];
+const COLORES = ['#e4572e', '#f2a541', '#2a9d8f', '#3a86ff', '#8338ec', '#ef476f', '#06a77d', '#ffbe0b'];
+const FONDOS = ['#1d3557', '#2b2d42', '#264653', '#3d405b', '#432818', '#14213d'];
+
+const QUE_TIENE: Record<RubroId, string> = {
+  saas: 'Sin local ni stock: tu costo son los ingenieros. La plata entra de a poco cada mes y se acumula. Clave: que los clientes no se vayan (churn) y que conseguirlos no cueste más de lo que dejan.',
+  climatizacion: 'Técnicos, camionetas y equipos importados. Muy de temporada: en verano no das abasto y en invierno sobra gente. Clave: la agenda, el stock y los contratos de mantenimiento.',
+  restaurante: 'Un local con obra, alquiler, cocina y salón. Margen finito: comida más personal tienen que quedar abajo de dos tercios de las ventas. Clave: la carta, la ocupación y las reseñas.',
+};
+
+const FAMILIA_CONOCIMIENTO: Record<RubroId, 'software' | 'hogar' | 'gastronomia'> = { saas: 'software', climatizacion: 'hogar', restaurante: 'gastronomia' };
+
+const TAMANIOS = [
+  { mesas: 32, nombre: 'Chico', descripcion: 'Un bodegón de barrio, unas 8 mesas. Lo más barato para arrancar; poco margen para crecer en ese local.' },
+  { mesas: 56, nombre: 'Mediano', descripcion: 'Unas 14 mesas: el tamaño típico de un restaurante de barrio.' },
+  { mesas: 96, nombre: 'Grande', descripcion: 'Unas 24 mesas. Mucha inversión y mucho personal: necesita llenarse para dar ganancia.' },
+];
+
+export function FundarEmpresa() {
+  const { partida: p, hacer, ir } = useJuego();
+  const f = p.fundador;
+  const moneda = monedaDe(f.pais);
+  const dp = PAISES[f.pais];
+  const [paso, setPaso] = useState(0);
+  const [rubro, setRubro] = useState<RubroId>('saas');
+  const r = RUBROS[rubro];
+  const [modelo, setModelo] = useState(r.modelos[0].id);
+  const [cliente, setCliente] = useState(r.clientes[0].id);
+  const [segmento, setSegmento] = useState<Segmento>('intermedio');
+  const [ciudad, setCiudad] = useState(dp.ciudades[0].id);
+  const [nicho, setNicho] = useState('parrilla');
+  const [ubicacion, setUbicacion] = useState('barrio');
+  const [mesas, setMesas] = useState(56);
+  const [nombre, setNombre] = useState('');
+  const [logo, setLogo] = useState<Logo>({ forma: 'circulo', color: COLORES[0], colorFondo: FONDOS[0], inicial: 'A' });
+  const [sociedad, setSociedad] = useState(dp.sociedades[0].id);
+  const [aporte, setAporte] = useState(Math.round(f.caja * 0.7));
+  const [sueldo, setSueldo] = useState(0);
+  const [conAmigos, setConAmigos] = useState(false);
+  const [montoAmigos, setMontoAmigos] = useState(Math.round(f.amigosFamiliaDisponible * 0.5 * p.mundo.paises[f.pais].indicePrecios));
+  const [fraccionAmigos, setFraccionAmigos] = useState(0.15);
+  const [conPrestamo, setConPrestamo] = useState(false);
+  const [montoPrestamo, setMontoPrestamo] = useState(Math.round(f.caja * 0.5));
+  const [plazo, setPlazo] = useState(36);
+
+  const elegirRubro = (id: RubroId) => {
+    setRubro(id);
+    setModelo(RUBROS[id].modelos[0].id);
+    setCliente(RUBROS[id].clientes[0].id);
+  };
+
+  const config: ConfigEmpresa = {
+    nombre,
+    logo: { ...logo, inicial: (nombre.trim()[0] ?? 'A').toUpperCase() },
+    rubro,
+    modelo,
+    cliente,
+    segmento,
+    ciudad,
+    nicho: rubro === 'restaurante' ? nicho : undefined,
+    ubicacion: rubro === 'restaurante' ? ubicacion : undefined,
+    mesas: rubro === 'restaurante' ? mesas : undefined,
+    sociedad,
+    aporte,
+    sueldoFundador: sueldo,
+    amigos: conAmigos && montoAmigos > 0 ? { monto: montoAmigos, fraccion: fraccionAmigos } : undefined,
+    prestamo: conPrestamo && montoPrestamo > 0 ? { monto: montoPrestamo, plazoMeses: plazo, garantiaPersonal: true } : undefined,
+  };
+
+  const prevision = useMemo(() => (paso >= 4 ? preverFundacion(p, config) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [paso, p, JSON.stringify(config)]);
+
+  const gastro = RUBROS.restaurante as DatosRubroGastronomia;
+  const puedeSeguir = paso !== 3 || (nombre.trim().length >= 2 && nombre.trim().length <= 40);
+  const fundar = () => {
+    const res = hacer({ tipo: 'fundarEmpresa', config });
+    if (res.ok) ir('resumen');
+  };
+
+  return (
+    <div>
+      <div className="titulo-pantalla">
+        <div>
+          <h1>Fundá tu empresa</h1>
+          <p className="secundario">Tenés {formatoMoneda(f.caja, moneda)} ahorrados. Tu costo de vida es de {formatoMoneda(costoDeVidaHoy(p), moneda)} por mes y sale de tu bolsillo, no de la empresa.</p>
+        </div>
+      </div>
+      <div className="pasos-asistente" aria-label="Pasos">
+        {PASOS.map((x, i) => (
+          <span key={x} className={i === paso ? 'activo' : i < paso ? 'hecho' : ''}>{i + 1}. {x}</span>
+        ))}
+      </div>
+
+      {paso === 0 && (
+        <div className="tarjeta">
+          <h2>¿De qué es tu empresa?</h2>
+          <p className="secundario chico" style={{ marginBottom: 10 }}>Cada rubro se juega distinto: otras pantallas, otros costos, otros riesgos y otra forma de valer.</p>
+          <div className="opciones">
+            {(Object.keys(RUBROS) as RubroId[]).map((id) => (
+              <button key={id} className={`opcion ${rubro === id ? 'activo' : ''}`} onClick={() => elegirRubro(id)}>
+                <span className="t">{RUBROS[id].nombre}</span>
+                <span className="d">{RUBROS[id].nicho}</span>
+                <span className="d">{RUBROS[id].descripcion}</span>
+                <span className="d">Lo que sabés del rubro: <b>{f.conocimiento[FAMILIA_CONOCIMIENTO[id]]}/100</b></span>
+              </button>
+            ))}
+          </div>
+          <p className="nota" style={{ marginTop: 12 }}>{QUE_TIENE[rubro]}</p>
+        </div>
+      )}
+
+      {paso === 1 && (
+        <div className="tarjeta pila">
+          <div>
+            <h2>¿Cómo vas a ganar plata?</h2>
+            <div className="opciones" style={{ marginTop: 8 }}>
+              {r.modelos.map((m) => (
+                <button key={m.id} className={`opcion ${modelo === m.id ? 'activo' : ''}`} onClick={() => setModelo(m.id)}>
+                  <span className="t">{m.nombre}</span>
+                  <span className="d">{m.descripcion}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <h2>¿A quién le vendés?</h2>
+            <div className="opciones" style={{ marginTop: 8 }}>
+              {r.clientes.map((m) => (
+                <button key={m.id} className={`opcion ${cliente === m.id ? 'activo' : ''}`} onClick={() => setCliente(m.id)}>
+                  <span className="t">{m.nombre}</span>
+                  <span className="d">{m.descripcion}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <h2>¿Barato, intermedio o premium?</h2>
+            <p className="secundario chico" style={{ margin: '4px 0 8px' }}>Lo barato vende más volumen pero con menos margen y clientes que se van por un peso. Lo premium vende menos, a clientes más fieles, y exige más calidad.</p>
+            <Segmentado
+              etiqueta="Segmento"
+              opciones={[{ id: 'barato', nombre: 'Barato' }, { id: 'intermedio', nombre: 'Intermedio' }, { id: 'premium', nombre: 'Premium' }]}
+              valor={segmento}
+              onCambio={setSegmento}
+            />
+          </div>
+          {rubro === 'restaurante' && (
+            <>
+              <div>
+                <h2>¿Qué cocina?</h2>
+                <div className="opciones" style={{ marginTop: 8 }}>
+                  {gastro.nichos.map((n) => (
+                    <button key={n.id} className={`opcion ${nicho === n.id ? 'activo' : ''}`} onClick={() => setNicho(n.id)}>
+                      <span className="t">{n.nombre}</span>
+                      <span className="d">{n.descripcion}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <h2>¿Dónde está el local?</h2>
+                <div className="opciones" style={{ marginTop: 8 }}>
+                  {gastro.ubicaciones.map((u) => (
+                    <button key={u.id} className={`opcion ${ubicacion === u.id ? 'activo' : ''}`} onClick={() => setUbicacion(u.id)}>
+                      <span className="t">{u.nombre}</span>
+                      <span className="d">{u.descripcion}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <h2>¿De qué tamaño?</h2>
+                <p className="secundario chico">Más lugares: más ventas posibles, pero la obra, el alquiler y el equipo cuestan más. El primer local es un local reciclado (ya fue restaurante), que sale más barato.</p>
+                <div className="opciones" style={{ marginTop: 8 }}>
+                  {TAMANIOS.map((t) => (
+                    <button key={t.mesas} className={`opcion ${mesas === t.mesas ? 'activo' : ''}`} onClick={() => setMesas(t.mesas)}>
+                      <span className="t">{t.nombre} · {t.mesas} lugares</span>
+                      <span className="d">{t.descripcion}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {paso === 2 && (
+        <div className="tarjeta">
+          <h2>¿En qué ciudad?</h2>
+          <p className="secundario chico" style={{ marginBottom: 10 }}>
+            {rubro === 'climatizacion'
+              ? 'Importan el calor y cuántas casas tienen aire. Más calor, más trabajo (y más temporada).'
+              : rubro === 'restaurante'
+                ? 'Importan los alquileres y cuánto gasta la gente al salir a comer.'
+                : 'Para el software la ciudad pesa poco: vendés en todo el país. Cambian los sueldos y los alquileres.'}
+          </p>
+          <div className="opciones">
+            {dp.ciudades.map((c) => (
+              <button key={c.id} className={`opcion ${ciudad === c.id ? 'activo' : ''}`} onClick={() => setCiudad(c.id)}>
+                <span className="t">{c.nombre}</span>
+                <span className="d">{(c.poblacion / 1e6).toLocaleString('es-AR', { maximumFractionDigits: 1 })} millones de habitantes</span>
+                <span className="d">
+                  Alquileres {c.alquilerRelativo >= 1.1 ? 'caros' : c.alquilerRelativo <= 0.85 ? 'baratos' : 'promedio'} · poder de compra {c.ingresoRelativo >= 1.1 ? 'alto' : c.ingresoRelativo <= 0.9 ? 'bajo' : 'medio'}
+                  {rubro === 'climatizacion' ? ` · calor ${c.calor >= 1.3 ? 'extremo' : c.calor >= 1.05 ? 'fuerte' : 'moderado'} · ${Math.round(c.penetracionAires * 100)}% de casas con aire` : ''}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {paso === 3 && (
+        <div className="tarjeta pila">
+          <div className="fila" style={{ alignItems: 'flex-start', gap: 16 }}>
+            <LogoEmpresa logo={config.logo} tam={84} />
+            <label className="campo" style={{ flex: 1, minWidth: 220 }}>
+              <span>Nombre de la empresa</span>
+              <input type="text" value={nombre} maxLength={40} onChange={(e) => setNombre(e.target.value)} placeholder="Inventá un nombre" />
+              <span className="muychico">Entre 2 y 40 letras. Tiene que ser inventado.</span>
+            </label>
+          </div>
+          <div>
+            <h3>Forma del logo</h3>
+            <div className="fila" style={{ marginTop: 6 }}>
+              {FORMAS.map((x) => (
+                <button key={x} className={`opcion ${logo.forma === x ? 'activo' : ''}`} style={{ padding: 6 }} onClick={() => setLogo({ ...logo, forma: x })} aria-label={x}>
+                  <LogoEmpresa logo={{ ...config.logo, forma: x }} tam={38} />
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="grilla dos">
+            <div>
+              <h3>Color</h3>
+              <div className="fila" style={{ marginTop: 6 }}>
+                {COLORES.map((c) => (
+                  <button key={c} aria-label={`Color ${c}`} onClick={() => setLogo({ ...logo, color: c })} style={{ width: 30, height: 30, borderRadius: 8, background: c, border: logo.color === c ? '3px solid var(--tinta)' : '1px solid var(--borde)', cursor: 'pointer' }} />
+                ))}
+              </div>
+            </div>
+            <div>
+              <h3>Fondo</h3>
+              <div className="fila" style={{ marginTop: 6 }}>
+                {FONDOS.map((c) => (
+                  <button key={c} aria-label={`Fondo ${c}`} onClick={() => setLogo({ ...logo, colorFondo: c })} style={{ width: 30, height: 30, borderRadius: 8, background: c, border: logo.colorFondo === c ? '3px solid var(--acento)' : '1px solid var(--borde)', cursor: 'pointer' }} />
+                ))}
+              </div>
+            </div>
+          </div>
+          <div>
+            <h3>Tipo de <Termino id="sociedad">sociedad</Termino></h3>
+            <div className="opciones" style={{ marginTop: 8 }}>
+              {dp.sociedades.map((s) => (
+                <button key={s.id} className={`opcion ${sociedad === s.id ? 'activo' : ''}`} onClick={() => setSociedad(s.id)}>
+                  <span className="t">{s.nombre}</span>
+                  <span className="d">{s.descripcion}</span>
+                  <span className="d">Alta: {formatoMoneda(s.costoAlta * 100 * p.mundo.paises[f.pais].indicePrecios, moneda)} · mantenimiento: {formatoMoneda(s.costoMensual * 100 * p.mundo.paises[f.pais].indicePrecios, moneda)}/mes · tarda {s.semanasAlta} {s.semanasAlta === 1 ? 'semana' : 'semanas'}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {paso === 4 && (
+        <div className="grilla dos">
+          <div className="tarjeta pila">
+            <h2>La plata para arrancar</h2>
+            <label className="campo">
+              <span>Cuánto ponés de tus ahorros</span>
+              <CampoMoneda valor={aporte} moneda={moneda} onCambio={(c) => setAporte(Math.min(c, f.caja))} etiqueta="Aporte" />
+              <span className="muychico">Tenés {formatoMoneda(f.caja, moneda)}. Lo que no pongas te queda para vivir: tu costo de vida es de {formatoMoneda(costoDeVidaHoy(p), moneda)} por mes.</span>
+            </label>
+            <label className="campo">
+              <span>Tu sueldo bruto como fundador (por mes)</span>
+              <CampoMoneda valor={sueldo} moneda={moneda} onCambio={setSueldo} etiqueta="Sueldo" />
+              <span className="muychico">Sale de la caja de la empresa. Si no te pagás, vivís de tus ahorros. Lo podés cambiar cuando quieras.</span>
+            </label>
+            <hr className="separador" />
+            <Interruptor valor={conAmigos} onCambio={setConAmigos}>Pedirles plata a amigos y familia</Interruptor>
+            {conAmigos && (
+              <div className="pila">
+                <label className="campo">
+                  <span>Cuánto les pedís</span>
+                  <CampoMoneda valor={montoAmigos} moneda={moneda} onCambio={setMontoAmigos} etiqueta="Monto amigos" />
+                </label>
+                <label className="campo">
+                  <span>A cambio de qué parte de la empresa: {formatoPorcentaje(fraccionAmigos, 0)}</span>
+                  <input type="range" min={0.02} max={0.4} step={0.01} value={fraccionAmigos} onChange={(e) => setFraccionAmigos(Number(e.target.value))} />
+                </label>
+                <p className="secundario muychico">Se convierten en socios. Si les va mal, la relación sufre. <Termino id="dilucion">¿Qué es la dilución?</Termino></p>
+              </div>
+            )}
+            <hr className="separador" />
+            <Interruptor valor={conPrestamo} onCambio={setConPrestamo}>Pedir un préstamo al banco</Interruptor>
+            {conPrestamo && (
+              <div className="pila">
+                <label className="campo">
+                  <span>Monto</span>
+                  <CampoMoneda valor={montoPrestamo} moneda={moneda} onCambio={setMontoPrestamo} etiqueta="Monto préstamo" />
+                </label>
+                <label className="campo">
+                  <span>Plazo</span>
+                  <Segmentado opciones={[12, 24, 36, 48, 60].map((x) => ({ id: x, nombre: `${x} meses` }))} valor={plazo} onCambio={setPlazo} />
+                </label>
+                <p className="nota aviso chico">Una empresa sin historia solo consigue crédito con tu <Termino id="garantia">garantía personal</Termino>: si la empresa no paga, te lo cobran a vos.</p>
+              </div>
+            )}
+          </div>
+          <div className="tarjeta">
+            <h2>Cómo quedaría</h2>
+            {prevision && !prevision.ok && (
+              <div className="nota peligro" style={{ margin: '8px 0' }}>
+                {prevision.motivo}
+                {prevision.fraccionMinimaAmigos != null && prevision.fraccionMinimaAmigos <= 0.4 && (
+                  <div style={{ marginTop: 8 }}>
+                    <button className="boton chico" onClick={() => setFraccionAmigos(prevision.fraccionMinimaAmigos!)}>
+                      Ofrecerles el {formatoPorcentaje(prevision.fraccionMinimaAmigos, 0)}
+                    </button>
+                  </div>
+                )}
+                {prevision.montoMaximoPrestamo != null && prevision.montoMaximoPrestamo > 0 && (
+                  <div style={{ marginTop: 8 }}>
+                    <button className="boton chico" onClick={() => setMontoPrestamo(prevision.montoMaximoPrestamo!)}>
+                      Pedir {formatoMoneda(prevision.montoMaximoPrestamo, moneda)}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+            {prevision && prevision.pasos.length > 0 && (
+              <ol className="pasos" style={{ paddingLeft: 20 }}>
+                {prevision.pasos.map((x, i) => (
+                  <li key={i} className="chico" style={{ margin: '4px 0' }}>{x}</li>
+                ))}
+              </ol>
+            )}
+          </div>
+        </div>
+      )}
+
+      {paso === 5 && prevision && (
+        <div className="tarjeta">
+          <div className="fila" style={{ gap: 14 }}>
+            <LogoEmpresa logo={config.logo} tam={64} />
+            <div>
+              <h2>{nombre}</h2>
+              <p className="secundario">{r.nombre} · {dp.ciudades.find((c) => c.id === ciudad)?.nombre} · {segmento}</p>
+            </div>
+          </div>
+          <hr className="separador" />
+          {!prevision.ok && <p className="nota peligro">{prevision.motivo} Volvé al paso "Plata" para cambiarlo.</p>}
+          <ol className="pasos" style={{ paddingLeft: 20 }}>
+            {prevision.pasos.map((x, i) => (
+              <li key={i} style={{ margin: '4px 0' }}>{x}</li>
+            ))}
+          </ol>
+          <p className="nota" style={{ marginTop: 12 }}>Después de fundar: contratá gente en "Equipo", poné presupuesto en "Marketing" y revisá tus precios. El tiempo avanza solo cuando tocás "+1 semana".</p>
+        </div>
+      )}
+
+      <div className="botonera">
+        <button className="boton" disabled={paso === 0} onClick={() => setPaso(paso - 1)}>Atrás</button>
+        {paso < PASOS.length - 1 ? (
+          <button className="boton primario" disabled={!puedeSeguir} onClick={() => setPaso(paso + 1)}>Siguiente</button>
+        ) : (
+          <button className="boton primario grande" disabled={!prevision?.ok} onClick={fundar}>Fundar {nombre || 'la empresa'}</button>
+        )}
+      </div>
+    </div>
+  );
+}

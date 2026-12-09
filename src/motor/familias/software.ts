@@ -706,7 +706,7 @@ function metricas(p: EstadoPartida, e: Empresa): Metrica[] {
       'De cada 100 de ingresos de hace un año, cuánto queda hoy contando bajas y ampliaciones de los mismos clientes.',
       ult12.length >= 3 ? `Calculado con los últimos ${ult12.length} meses y llevado a 12 meses.` : 'Hacen falta al menos 3 meses.',
       'Más de 100% = tus clientes actuales te pagan cada vez más aunque algunos se vayan.',
-    ], { termino: 'nrr', tono: nrr >= 1 ? 'bien' : nrr > 0 && nrr < 0.85 ? 'alerta' : 'neutro', decimales: 0 }),
+    ], { termino: 'nrr', tono: nrr >= 1 ? 'bien' : nrr > 0 && nrr < 0.85 ? 'alerta' : 'neutro', decimales: 0, ...(nrr <= 0 ? { textoValor: '—' } : {}) }),
     metrica('cac', 'Costo de conseguir un cliente (CAC)', cac, 'dinero', [
       `Marketing + sueldos de vendedores de los últimos 3 meses: ${formatoMoneda(gastoAdq, moneda)}`,
       `÷ clientes nuevos en esos meses: ${formatoNumero(nuevos3)}`,
@@ -716,9 +716,9 @@ function metricas(p: EstadoPartida, e: Empresa): Metrica[] {
       `Ingreso mensual promedio por cliente ${formatoMoneda(redondear(arpaProm), moneda)} × margen bruto ${formatoPorcentaje(margenBruto, 0)}`,
       `÷ churn mensual ${formatoPorcentaje(churnLogo, 2)} = ${formatoMoneda(redondear(ltv), moneda)}`,
       cac > 0 ? `LTV ÷ CAC = ${formatoNumero(ltv / cac, 1)} (lo sano es 3 o más)` : 'Sin CAC todavía.',
-    ], { moneda, termino: 'ltv', tono: cac > 0 && ltv / cac >= 3 ? 'bien' : cac > 0 && ltv / cac < 1 ? 'alerta' : 'neutro' }),
-    metrica('payback', 'Meses para recuperar el CAC', payback, 'meses', [`CAC ${formatoMoneda(redondear(cac), moneda)} ÷ (ingreso por cliente × margen bruto) = ${formatoNumero(payback, 1)} meses`], { termino: 'payback', tono: payback > 0 && payback < 12 ? 'bien' : payback > 24 ? 'alerta' : 'neutro' }),
-    metrica('regla40', 'Regla del 40', regla40, 'porcentaje', [`Crecimiento anualizado ${formatoPorcentaje(crecAnual, 0)} + margen EBITDA ${formatoPorcentaje(margenEbitda, 0)} = ${formatoPorcentaje(regla40, 0)}`, 'Los inversores consideran sana una empresa de software si da 40% o más.'], { termino: 'regla40', tono: regla40 >= 0.4 ? 'bien' : 'neutro', decimales: 0 }),
+    ], { moneda, termino: 'ltv', tono: cac > 0 && ltv / cac >= 3 ? 'bien' : cac > 0 && ltv / cac < 1 ? 'alerta' : 'neutro', ...(margenBruto <= 0 || churnLogo <= 0 ? { textoValor: '—' } : {}) }),
+    metrica('payback', 'Meses para recuperar el CAC', payback, 'meses', [`CAC ${formatoMoneda(redondear(cac), moneda)} ÷ (ingreso por cliente × margen bruto) = ${formatoNumero(payback, 1)} meses`], { termino: 'payback', tono: payback > 0 && payback < 12 ? 'bien' : payback > 24 ? 'alerta' : 'neutro', ...(margenBruto <= 0 || cac <= 0 ? { textoValor: '—' } : {}) }),
+    metrica('regla40', 'Regla del 40', regla40, 'porcentaje', [`Crecimiento anualizado ${formatoPorcentaje(crecAnual, 0)} + margen EBITDA ${formatoPorcentaje(margenEbitda, 0)} = ${formatoPorcentaje(regla40, 0)}`, 'Los inversores consideran sana una empresa de software si da 40% o más.', ...(er12.ventas <= 0 || margenEbitda < -1 ? ['Todavía no tiene sentido: las ventas son muy chicas comparadas con los gastos.'] : [])], { termino: 'regla40', tono: regla40 >= 0.4 ? 'bien' : 'neutro', decimales: 0, ...(er12.ventas <= 0 || margenEbitda < -1 ? { textoValor: '—' } : {}) }),
     metrica('disponibilidad', 'Disponibilidad del servicio', disp, 'porcentaje', [`Promedio de las últimas ${o.disponibilidad.length} semanas.`, `Deuda técnica: ${formatoNumero(o.deudaTecnica, 0)}/100 (más deuda = más caídas).`], { tono: disp < 0.995 ? 'alerta' : 'bien', decimales: 2 }),
     metrica('deudaTecnica', 'Deuda técnica', o.deudaTecnica, 'numero', [
       'Atajos en el código que hay que arreglar algún día. Frena a los ingenieros y provoca caídas.',

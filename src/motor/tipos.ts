@@ -532,6 +532,8 @@ export interface Noticia {
   texto: string;
   tipo: TipoNoticia;
   empresaId?: string;
+  /** Detalle paso a paso (por ejemplo, cómo se repartió la plata en un cierre). */
+  pasos?: string[];
 }
 
 export interface EstadoPartida {
@@ -560,4 +562,8 @@ export interface Suceso {
   texto: string;
   /** Si frena el avance del tiempo hasta que decidas. */
   frena: boolean;
+  /** Detalle paso a paso, opcional. */
+  pasos?: string[];
+  /** Ciudad a la que se refiere (para mostrar solo lo que te toca). */
+  ciudadId?: string;
 }

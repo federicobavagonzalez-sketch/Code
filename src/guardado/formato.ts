@@ -1,0 +1,101 @@
+// Formato de las partidas guardadas. Una partida es un objeto JSON; se guarda con un número de
+// versión y, si el juego cambia, las migraciones llevan las partidas viejas a la versión nueva.
+// Sin dependencias del navegador más allá de CompressionStream (también existe en Node 18+).
+
+import { VERSION_FORMATO, type EstadoPartida } from '../motor/tipos';
+
+export class ErrorGuardado extends Error {}
+
+/**
+ * Migraciones: la clave es la versión de origen; cada función devuelve el objeto en la versión
+ * siguiente. Hoy no hay versiones viejas (la 1 es la primera), pero el mecanismo queda listo.
+ */
+export const MIGRACIONES: Record<number, (x: Record<string, unknown>) => Record<string, unknown>> = {};
+
+export function migrar(datos: Record<string, unknown>, hasta = VERSION_FORMATO, migraciones = MIGRACIONES): Record<string, unknown> {
+  let x = datos;
+  let v = typeof x.version === 'number' ? x.version : 0;
+  if (v > hasta) throw new ErrorGuardado('Esta partida es de una versión más nueva del juego. Actualizá el juego para abrirla.');
+  while (v < hasta) {
+    const m = migraciones[v];
+    if (!m) throw new ErrorGuardado(`No se puede actualizar una partida de la versión ${v}.`);
+    x = m(x);
+    v++;
+    x.version = v;
+  }
+  return x;
+}
+
+function validar(x: Record<string, unknown>): EstadoPartida {
+  if (x.formato !== 'capitalist') throw new ErrorGuardado('El archivo no es una partida de Capitalist.');
+  const requeridos = ['semilla', 'semana', 'azar', 'mundo', 'fundador', 'empresas', 'noticias', 'pendientes', 'logros'];
+  for (const k of requeridos) if (!(k in x)) throw new ErrorGuardado(`La partida está incompleta (falta "${k}").`);
+  if (typeof x.semana !== 'number' || !Number.isFinite(x.semana)) throw new ErrorGuardado('La partida está dañada (semana inválida).');
+  return x as unknown as EstadoPartida;
+}
+
+export function serializar(p: EstadoPartida): string {
+  return JSON.stringify(p);
+}
+
+export function deserializar(texto: string): EstadoPartida {
+  let x: unknown;
+  try {
+    x = JSON.parse(texto);
+  } catch {
+    throw new ErrorGuardado('El archivo no se puede leer: no es una partida o está dañado.');
+  }
+  if (!x || typeof x !== 'object' || Array.isArray(x)) throw new ErrorGuardado('El archivo no es una partida de Capitalist.');
+  return validar(migrar(x as Record<string, unknown>));
+}
+
+// ---------------- Compresión (para archivos y para copiar como texto) ----------------
+
+const PREFIJO = 'CAPITALIST1:';
+
+function aBase64(bytes: Uint8Array): string {
+  let s = '';
+  const paso = 0x8000;
+  for (let i = 0; i < bytes.length; i += paso) s += String.fromCharCode(...bytes.subarray(i, i + paso));
+  return btoa(s);
+}
+
+function deBase64(texto: string): Uint8Array<ArrayBuffer> {
+  const s = atob(texto.replace(/\s+/g, ''));
+  const out = new Uint8Array(new ArrayBuffer(s.length));
+  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+  return out;
+}
+
+async function pasarPor(bytes: Uint8Array<ArrayBuffer>, t: CompressionStream | DecompressionStream): Promise<Uint8Array> {
+  const salida = new Blob([bytes]).stream().pipeThrough(t);
+  return new Uint8Array(await new Response(salida).arrayBuffer());
+}
+
+export function hayCompresion(): boolean {
+  return typeof CompressionStream !== 'undefined' && typeof DecompressionStream !== 'undefined';
+}
+
+/** Partida → texto compacto (gzip + base64) que se puede guardar en un archivo o copiar. */
+export async function exportarTexto(p: EstadoPartida): Promise<string> {
+  const json = serializar(p);
+  if (!hayCompresion()) return json;
+  const bytes = new TextEncoder().encode(json);
+  const comprimido = await pasarPor(new Uint8Array(bytes), new CompressionStream('gzip'));
+  return PREFIJO + aBase64(comprimido);
+}
+
+/** Texto (comprimido o JSON plano) → partida, migrada a la versión actual. */
+export async function importarTexto(texto: string): Promise<EstadoPartida> {
+  const t = texto.trim();
+  if (t.startsWith('{')) return deserializar(t);
+  if (!t.startsWith(PREFIJO)) throw new ErrorGuardado('El texto no es una partida de Capitalist.');
+  if (!hayCompresion()) throw new ErrorGuardado('Este navegador no puede abrir partidas comprimidas. Probá con uno más nuevo.');
+  let bytes: Uint8Array;
+  try {
+    bytes = await pasarPor(deBase64(t.slice(PREFIJO.length)), new DecompressionStream('gzip'));
+  } catch {
+    throw new ErrorGuardado('El texto de la partida está incompleto o dañado.');
+  }
+  return deserializar(new TextDecoder().decode(bytes));
+}

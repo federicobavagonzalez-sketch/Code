@@ -10,6 +10,8 @@ export interface OpcionesCreacion {
   ciudadId: string;
   nicho?: string;
   ubicacion?: string;
+  /** Tamaño del primer local (restaurantes). */
+  mesas?: number;
 }
 
 export interface ResultadoAccion {

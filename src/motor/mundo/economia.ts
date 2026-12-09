@@ -186,6 +186,7 @@ export function avanzarClima(mundo: EstadoMundo, f: Fecha, az: EstadoAzar): Suce
           titulo: `Ola de calor en ${c.nombre}`,
           texto: `Se esperan ${cl.olaDeCalor} semanas de temperaturas extremas. Las ventas de aires acondicionados se disparan y los restaurantes con terraza se vacían al mediodía.`,
           frena: false,
+          ciudadId: c.id,
         });
       }
     }

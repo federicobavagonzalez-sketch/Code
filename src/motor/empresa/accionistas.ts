@@ -46,6 +46,8 @@ export interface OfertaAmigos {
   preMoney: Centavos;
   postMoney: Centavos;
   accionesNuevas: number;
+  /** Si piden más porcentaje: lo mínimo que aceptarían. */
+  fraccionMinima?: number;
 }
 
 /**
@@ -66,6 +68,7 @@ export function evaluarAmigosFamilia(p: EstadoPartida, e: Empresa, monto: Centav
   pasos.push(`Valuación de referencia de la empresa hoy: ${formatoMoneda(valuacionReferencia, moneda)}.`);
   pasos.push(`Tus amigos y familia pueden poner hasta ${formatoMoneda(disponible, moneda)}.`);
   let motivo = '';
+  let fraccionMinima: number | undefined;
   if (monto <= 0 || fraccion <= 0) motivo = 'Elegí un monto y un porcentaje.';
   else if (fraccion > 0.4) motivo = 'No te conviene ceder más del 40% en una ronda de amigos: perderías el control antes de empezar.';
   else if (monto > disponible) motivo = `No tienen tanta plata: pueden poner hasta ${formatoMoneda(disponible, moneda)}.`;
@@ -73,9 +76,13 @@ export function evaluarAmigosFamilia(p: EstadoPartida, e: Empresa, monto: Centav
   else {
     const tope = Math.max(valuacionReferencia, 1) * (1.6 + p.fundador.relacionAmigos / 200);
     pasos.push(`Aceptan valuaciones de hasta ${formatoMoneda(redondear(tope), moneda)} (te quieren, pero no son tontos).`);
-    if (preMoney > tope) motivo = `Les parece demasiado: con esa plata quieren más porcentaje. Probá con al menos ${formatoPorcentaje(monto / (tope + monto))}.`;
+    if (preMoney > tope) {
+      // Lo mínimo que aceptarían, redondeado hacia arriba al punto porcentual.
+      fraccionMinima = Math.ceil((monto / (tope + monto)) * 100 - 1e-9) / 100;
+      motivo = `Les parece demasiado: con esa plata quieren más porcentaje. Probá con al menos ${formatoPorcentaje(fraccionMinima, 0)}.`;
+    }
   }
-  return { aceptan: motivo === '', motivo, pasos, preMoney, postMoney, accionesNuevas };
+  return { aceptan: motivo === '', motivo, pasos, preMoney, postMoney, accionesNuevas, ...(fraccionMinima != null ? { fraccionMinima } : {}) };
 }
 
 export function cerrarAmigosFamilia(p: EstadoPartida, e: Empresa, monto: Centavos, oferta: OfertaAmigos): Ronda {

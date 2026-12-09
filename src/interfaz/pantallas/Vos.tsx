@@ -1,0 +1,180 @@
+// Vos: tu plata personal (separada de la empresa), tu trabajo, tus habilidades, tus logros y la
+// economía de tu país.
+
+import { LOGROS } from '../../datos/logros';
+import { PAISES } from '../../datos/paises';
+import { TRASFONDOS } from '../../datos/trasfondos';
+import { fechaDe, monedaDe, RUBROS } from '../../motor/contexto';
+import { costoDeVidaHoy, edadFundador, trabajoPosible } from '../../motor/fundador';
+import { textoFase } from '../../motor/mundo/economia';
+import { fecha, textoFecha } from '../../motor/nucleo/calendario';
+import { formatoMoneda, formatoMonedaCorto, formatoNumero, formatoPorcentaje } from '../../motor/nucleo/dinero';
+import { patrimonioEnEmpresas } from '../../motor/simulacion';
+import { Termino, Valor } from '../componentes/basicos';
+import { GraficoLineas } from '../componentes/graficos';
+import { etiquetaMes } from '../componentes/historia';
+import { useJuego } from '../juego';
+
+const HABILIDADES: Record<string, string> = { tecnica: 'Técnica', ventas: 'Ventas', gestion: 'Gestión', finanzas: 'Finanzas', liderazgo: 'Liderazgo' };
+
+export function Vos() {
+  const { partida: p, empresa: e, hacer } = useJuego();
+  const f = p.fundador;
+  const moneda = monedaDe(f.pais);
+  const enEmpresas = patrimonioEnEmpresas(p);
+  const patrimonio = f.caja - f.deuda + enEmpresas;
+  const m = f.mesAnterior;
+  const t = TRASFONDOS.find((x) => x.id === f.trasfondo);
+  const pais = p.mundo.paises[f.pais];
+  const dp = PAISES[f.pais];
+  const hist = f.historial.slice(-60);
+  const posible = !e && !f.trabajo ? trabajoPosible(p) : null;
+  const cajaFinal = m.cajaInicial + m.sueldoNeto + m.dividendosNetos - m.costoDeVida - m.intereses + m.otros;
+
+  return (
+    <div className="pila">
+      <div className="titulo-pantalla">
+        <div>
+          <h1>{f.nombre}</h1>
+          <p className="secundario">{edadFundador(p)} años · {dp.nombre} · {t?.nombre} · {f.empresasFundadas} {f.empresasFundadas === 1 ? 'empresa fundada' : 'empresas fundadas'}{f.quiebras > 0 ? ` · ${f.quiebras} quiebra${f.quiebras > 1 ? 's' : ''}` : ''}</p>
+        </div>
+      </div>
+
+      <div className="tarjeta">
+        <div className="kpi-principal">
+          <div className="k"><span className="etq">Tu plata</span><span className="val">{formatoMoneda(f.caja, moneda)}</span></div>
+          <div className="k"><span className="etq">Tus deudas</span><span className={`val ${f.deuda > 0 ? 'neg' : ''}`}>{formatoMoneda(f.deuda, moneda)}</span></div>
+          <div className="k">
+            <span className="etq">Tu parte en empresas</span>
+            <span className="val">{formatoMoneda(enEmpresas, moneda)}</span>
+          </div>
+          <div className="k">
+            <span className="etq">Tu patrimonio</span>
+            <span className="val">
+              <Valor
+                texto={formatoMoneda(patrimonio, moneda)}
+                titulo="Tu patrimonio"
+                pasos={[`Plata personal ${formatoMoneda(f.caja, moneda)}`, `− deudas ${formatoMoneda(f.deuda, moneda)}`, `+ tu parte del valor de tus empresas ${formatoMoneda(enEmpresas, moneda)}`, `= ${formatoMoneda(patrimonio, moneda)}`, `En dólares: US$ ${formatoNumero(patrimonio / 100 / pais.tipoDeCambio, 0)}`]}
+              />
+            </span>
+          </div>
+          <div className="k"><span className="etq">Costo de vida por mes</span><span className="val">{formatoMoneda(costoDeVidaHoy(p), moneda)}</span></div>
+        </div>
+        <p className="secundario chico" style={{ marginTop: 10 }}>Tu plata y la de tu empresa están separadas: la empresa solo te paga con tu sueldo o con dividendos.</p>
+      </div>
+
+      <div className="grilla dos">
+        <div className="tarjeta">
+          <h2>Tu bolsillo el mes pasado</h2>
+          <div className="tabla-cont">
+            <table className="tabla">
+              <tbody>
+                <tr><td>Al empezar el mes</td><td className="n">{formatoMoneda(m.cajaInicial, moneda)}</td></tr>
+                <tr><td>+ Sueldo (después de impuestos)</td><td className="n">{formatoMoneda(m.sueldoNeto, moneda)}</td></tr>
+                <tr><td>+ Dividendos</td><td className="n">{formatoMoneda(m.dividendosNetos, moneda)}</td></tr>
+                <tr><td>− Costo de vida</td><td className="n neg">{formatoMoneda(-m.costoDeVida, moneda)}</td></tr>
+                <tr><td>− Intereses de deudas (o + rendimiento de ahorros)</td><td className={`n ${m.intereses > 0 ? 'neg' : ''}`}>{formatoMoneda(-m.intereses, moneda)}</td></tr>
+                <tr><td>± Otros (aportes, pagos de deudas, garantías)</td><td className={`n ${m.otros < 0 ? 'neg' : ''}`}>{formatoMoneda(m.otros, moneda)}</td></tr>
+                <tr className="total"><td>Al terminar el mes</td><td className="n">{formatoMoneda(cajaFinal, moneda)}</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div className="tarjeta">
+          <GraficoLineas
+            titulo="Tu patrimonio"
+            etiquetas={hist.map((h) => etiquetaMes(fecha(h.semana, p.anioInicio)))}
+            series={[{ id: 'p', nombre: 'Patrimonio', valores: hist.map((h) => h.patrimonio / 100) }]}
+            formato={(v) => formatoMonedaCorto(v * 100, moneda)}
+          />
+        </div>
+      </div>
+
+      {!e && (
+        <div className="tarjeta pila">
+          <h2>Trabajo</h2>
+          {f.trabajo ? (
+            <>
+              <p>Trabajás en <b>{f.trabajo.puesto.toLowerCase()}</b>. Sueldo bruto: {formatoMoneda(Math.round(f.trabajo.sueldoBase * pais.indicePrecios), moneda)} por mes.</p>
+              <button className="boton" onClick={() => hacer({ tipo: 'dejarTrabajo' })}>Dejar el trabajo</button>
+            </>
+          ) : (
+            <>
+              <p className="secundario">Mientras no tengas una empresa, podés trabajar en relación de dependencia para juntar plata. {posible && <>Con tus habilidades conseguís un puesto de <b>{posible.puesto.toLowerCase()}</b> por {formatoMoneda(Math.round(posible.sueldoBase * pais.indicePrecios), moneda)} brutos por mes.</>}</p>
+              <button className="boton primario" onClick={() => hacer({ tipo: 'buscarTrabajo' })}>Buscar trabajo</button>
+            </>
+          )}
+        </div>
+      )}
+
+      <div className="grilla dos">
+        <div className="tarjeta">
+          <h2>Lo que sabés</h2>
+          <div className="pila" style={{ marginTop: 6 }}>
+            {Object.entries(f.habilidades).map(([k, v]) => (
+              <div className="habilidad" key={k}>
+                <span>{HABILIDADES[k]}</span>
+                <div className="progreso"><div style={{ width: `${v}%` }} /></div>
+                <span className="num derecha">{formatoNumero(v, 0)}</span>
+              </div>
+            ))}
+          </div>
+          <p className="chico" style={{ marginTop: 10 }}>Reputación: <b>{formatoNumero(f.reputacion, 0)}/100</b> · relación con amigos y familia: <b>{formatoNumero(f.relacionAmigos, 0)}/100</b></p>
+          <p className="chico">Contactos: inversores {f.contactos.inversores}, proveedores {f.contactos.proveedores}, talento {f.contactos.talento}</p>
+        </div>
+        <div className="tarjeta">
+          <h2>La economía de {dp.nombre}</h2>
+          <div className="tabla-cont">
+            <table className="tabla">
+              <tbody>
+                <tr><td><Termino id="ciclo">Momento económico</Termino></td><td className="n">{textoFase(pais.fase)}</td></tr>
+                <tr><td><Termino id="inflacion">Inflación anual</Termino></td><td className="n">{formatoPorcentaje(pais.inflacionAnual, 1)}</td></tr>
+                {f.pais !== 'US' && <tr><td><Termino id="tipoDeCambio">Dólar</Termino></td><td className="n">{formatoMoneda(Math.round(pais.tipoDeCambio * 100), moneda)}</td></tr>}
+                <tr><td>Tasa de interés de referencia</td><td className="n">{formatoPorcentaje(pais.tasaBase, 1)}</td></tr>
+                <tr><td>Precios desde que empezaste</td><td className="n">+{formatoPorcentaje(pais.indicePrecios - 1, 0)}</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="secundario muychico" style={{ marginTop: 6 }}>Hoy es {textoFecha(fechaDe(p))}.</p>
+        </div>
+      </div>
+
+      <div className="tarjeta">
+        <h2>Logros ({p.logros.length} de {LOGROS.length})</h2>
+        <div className="grilla auto" style={{ marginTop: 8 }}>
+          {LOGROS.map((l) => {
+            const ok = p.logros.find((x) => x.id === l.id);
+            return (
+              <div key={l.id} className={`nota ${ok ? 'exito' : ''}`} style={{ opacity: ok ? 1 : 0.65 }}>
+                <div className="fuerte" style={{ color: 'var(--tinta)' }}>{ok ? '🏆' : '🔒'} {l.nombre}</div>
+                <div className="muychico">{l.descripcion}</div>
+                {ok && <div className="muychico">{textoFecha(fecha(ok.semana, p.anioInicio))}</div>}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {p.empresas.length > 0 && (
+        <div className="tarjeta">
+          <h2>Tus empresas</h2>
+          <div className="tabla-cont">
+            <table className="tabla">
+              <thead><tr><th>Empresa</th><th>Rubro</th><th>Desde</th><th>Estado</th></tr></thead>
+              <tbody>
+                {p.empresas.map((x) => (
+                  <tr key={x.id}>
+                    <td>{x.nombre}</td>
+                    <td>{RUBROS[x.rubro].nombre}</td>
+                    <td className="chico">{etiquetaMes(fecha(x.semanaFundacion, p.anioInicio))}</td>
+                    <td>{x.estado === 'operando' ? 'Operando' : x.estado === 'quebrada' ? `Quebró (${etiquetaMes(fecha(x.semanaFin ?? 0, p.anioInicio))})` : x.estado === 'cerrada' ? `Cerrada (${etiquetaMes(fecha(x.semanaFin ?? 0, p.anioInicio))})` : 'Vendida'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

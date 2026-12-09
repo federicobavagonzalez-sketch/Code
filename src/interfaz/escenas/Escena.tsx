@@ -1,0 +1,404 @@
+// Escena 2D: un dibujo simple que muestra cómo está tu empresa. El motor dice QUÉ hay
+// (cuánta gente, qué tan ocupada, camionetas, alertas); acá se decide CÓMO se dibuja.
+
+import type { DescripcionEscena } from '../../motor/familias/familia';
+import type { Logo } from '../../motor/tipos';
+
+const ANCHO = 640;
+const ALTO = 260;
+
+const COLOR_ROL: Record<string, string> = {
+  ingenieria: '#4f7cba',
+  ventas: '#d9822b',
+  soporte: '#2f9e85',
+  administracion: '#8b6fc7',
+  tecnicos: '#2f6fb3',
+  atencion: '#c9763a',
+  cocina: '#f2f2f2',
+  salon: '#2d2d2d',
+};
+
+const TEXTO_ALERTA: Record<string, string> = {
+  caida: '⚠ Servidores caídos',
+  sinStock: '⚠ Sin equipos en stock',
+  agendaColapsada: '⚠ Agenda desbordada',
+  clausura: '⛔ Clausurado',
+  obra: '🚧 En obra',
+  fila: 'Gente esperando mesa',
+};
+
+function Persona({ x, y, color, activa, esc = 1, gorro = false, delay = 0 }: { x: number; y: number; color: string; activa?: boolean; esc?: number; gorro?: boolean; delay?: number }) {
+  return (
+    <g transform={`translate(${x},${y}) scale(${esc})`}>
+      <g className={activa ? 'activa' : undefined} style={{ animationDelay: `${delay}s` }}>
+        <rect x={-5.5} y={-2} width={11} height={14} rx={4} fill={color} stroke="rgba(0,0,0,0.25)" strokeWidth={0.6} />
+        <circle cx={0} cy={-7} r={5} fill="#e9c4a0" stroke="rgba(0,0,0,0.2)" strokeWidth={0.5} />
+        {gorro && <rect x={-4.5} y={-16} width={9} height={6} rx={2} fill="#fff" stroke="#bbb" strokeWidth={0.5} />}
+      </g>
+    </g>
+  );
+}
+
+function Cartel({ x, y, texto, fondo = '#dc3c3d', tinta = '#fff' }: { x: number; y: number; texto: string; fondo?: string; tinta?: string }) {
+  const w = texto.length * 7 + 18;
+  return (
+    <g transform={`translate(${x - w / 2},${y})`} className="parpadea">
+      <rect width={w} height={22} rx={6} fill={fondo} />
+      <text x={w / 2} y={15} textAnchor="middle" fontSize={12} fontWeight={700} fill={tinta} fontFamily="system-ui, sans-serif">
+        {texto}
+      </text>
+    </g>
+  );
+}
+
+function Tablero({ x, y, items }: { x: number; y: number; items: { etiqueta: string; valor: string }[] }) {
+  const w = 150;
+  return (
+    <g transform={`translate(${x},${y})`} className="tablero-svg">
+      <rect width={w} height={18 + items.length * 16} rx={6} fill="#1f2a37" stroke="#0f1620" />
+      {items.map((it, i) => (
+        <g key={i}>
+          <text x={8} y={16 + i * 16} fontSize={10.5} fill="#9fb3c8" fontFamily="system-ui, sans-serif">{it.etiqueta}</text>
+          <text x={w - 8} y={16 + i * 16} fontSize={10.5} fill="#e8f1fb" textAnchor="end" fontWeight={700} fontFamily="system-ui, sans-serif">{it.valor}</text>
+        </g>
+      ))}
+    </g>
+  );
+}
+
+/** Expande la lista de personas por rol en una lista de figuras (con tope para no saturar). */
+function figuras(d: DescripcionEscena, tope: number): { rol: string; ocupacion: number }[] {
+  const lista: { rol: string; ocupacion: number }[] = [];
+  const total = d.personas.reduce((s, p) => s + p.cantidad, 0);
+  const factor = total > tope ? tope / total : 1;
+  for (const p of d.personas) {
+    const n = Math.round(p.cantidad * factor);
+    for (let i = 0; i < n; i++) lista.push({ rol: p.rol, ocupacion: p.ocupacion });
+  }
+  return lista;
+}
+
+// ---------------- Software: oficina ----------------
+
+function Puesto({ x, y, esc, color, activa, caida, delay }: { x: number; y: number; esc: number; color: string; activa: boolean; caida: boolean; delay: number }) {
+  return (
+    <g transform={`translate(${x},${y}) scale(${esc})`}>
+      <rect x={-9} y={-24} width={18} height={22} rx={4} fill="#3b3f46" />
+      <g className={activa ? 'activa' : undefined} style={{ animationDelay: `${delay}s` }}>
+        <rect x={-7} y={-18} width={14} height={18} rx={5} fill={color} />
+        <circle cx={0} cy={-25} r={6} fill="#e9c4a0" />
+        <path d="M-6 -26 a6 6 0 0 1 12 0 z" fill="#4a3426" />
+      </g>
+      <rect x={-11} y={-15} width={22} height={13} rx={2} fill="#2b2f36" />
+      <rect x={-2} y={-2} width={4} height={3} fill="#2b2f36" />
+      <circle cx={8} cy={-12} r={1.3} fill={caida ? '#ff4d4d' : '#3ddc84'} className={caida ? 'parpadea' : undefined} />
+      <rect x={-22} y={0} width={44} height={5} rx={1.5} fill="#a47b52" />
+      <rect x={-20} y={5} width={3} height={14} fill="#7d5c3c" />
+      <rect x={17} y={5} width={3} height={14} fill="#7d5c3c" />
+    </g>
+  );
+}
+
+function Oficina({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nombre: string }) {
+  const caida = d.alerta === 'caida';
+  const total = d.personas.reduce((s, p) => s + p.cantidad, 0);
+  const tope = [2, 6, 12, 16, 16][d.etapa];
+  const gente = figuras(d, Math.min(tope, total));
+  const extra = Math.max(0, total - gente.length);
+  const esc = [1.9, 1.6, 1.25, 1.05, 1.05][d.etapa];
+  const pared = ['#efe3cf', '#e8e2da', '#e6ebef', '#dfe6ee', '#dbe3ec'][d.etapa];
+  const porFila = Math.max(1, Math.ceil(gente.length / (gente.length > 8 ? 2 : 1)));
+  const filas = [gente.slice(0, porFila), gente.slice(porFila)].filter((f) => f.length > 0);
+  return (
+    <g>
+      <rect width={ANCHO} height={ALTO} fill={pared} />
+      {/* Decoración según la etapa */}
+      {d.etapa === 0 && (
+        <g>
+          <rect x={40} y={30} width={110} height={80} rx={4} fill={d.luces ? '#bfe0f7' : '#2b3a52'} stroke="#8a7a62" strokeWidth={3} />
+          <line x1={95} x2={95} y1={30} y2={110} stroke="#8a7a62" strokeWidth={3} />
+          <rect x={470} y={40} width={60} height={80} fill="#f6d365" stroke="#c9a640" />
+          <text x={500} y={86} textAnchor="middle" fontSize={11} fill="#5a4a10" fontFamily="system-ui, sans-serif">ideas</text>
+        </g>
+      )}
+      {d.etapa === 1 && (
+        <g>
+          {Array.from({ length: 9 }).map((_, i) => (
+            <rect key={i} x={(i % 3) * 70 + (Math.floor(i / 3) % 2) * 35} y={20 + Math.floor(i / 3) * 26} width={66} height={22} fill="#c98a6a" opacity={0.35} />
+          ))}
+          <ellipse cx={580} cy={150} rx={18} ry={26} fill="#3f8f4f" />
+          <rect x={570} y={160} width={20} height={22} fill="#8a5a3a" />
+        </g>
+      )}
+      {d.etapa >= 2 && (
+        <g>
+          {d.etapa >= 3 && (
+            <g>
+              <rect x={20} y={14} width={600} height={110} fill={d.luces ? '#a9cdea' : '#1d2b44'} />
+              {Array.from({ length: 12 }).map((_, i) => (
+                <rect key={i} x={30 + i * 50} y={124 - (30 + ((i * 37) % 70))} width={36} height={30 + ((i * 37) % 70)} fill="#7f96ad" opacity={0.8} />
+              ))}
+              {Array.from({ length: 7 }).map((_, i) => (
+                <line key={i} x1={20 + i * 100} x2={20 + i * 100} y1={14} y2={124} stroke="#6b7c8c" strokeWidth={3} />
+              ))}
+            </g>
+          )}
+          {d.etapa === 2 && (
+            <g>
+              <rect x={40} y={34} width={150} height={80} rx={4} fill="#fafafa" stroke="#9aa5b1" />
+              <path d="M55 100 L85 80 L115 88 L150 56 L175 50" fill="none" stroke="#2a9d8f" strokeWidth={3} />
+              <rect x={300} y={40} width={70} height={70} rx={10} fill={logo.colorFondo} />
+              <text x={335} y={84} textAnchor="middle" fontSize={26} fontWeight={800} fill={logo.color} fontFamily="system-ui, sans-serif">{logo.inicial}</text>
+            </g>
+          )}
+        </g>
+      )}
+      {/* Piso */}
+      <rect y={150} width={ANCHO} height={110} fill={d.etapa >= 2 ? '#c9ced4' : '#c8a882'} />
+      {/* Puestos de trabajo */}
+      {filas.map((fila, k) => {
+        const y = filas.length === 1 ? 225 : k === 0 ? 196 : 240;
+        const e2 = filas.length === 1 ? esc : esc * (k === 0 ? 0.85 : 1);
+        const ancho = Math.min(560, fila.length * 68 * e2);
+        return fila.map((g, i) => {
+          const x = ANCHO / 2 - ancho / 2 + (ancho / fila.length) * (i + 0.5) - 20;
+          return (
+            <Puesto key={`${k}-${i}`} x={x} y={y - 18 * e2} esc={e2} color={COLOR_ROL[g.rol] ?? '#777'} activa={g.ocupacion > 0.75} caida={caida} delay={(i % 5) * 0.2 + k * 0.1} />
+          );
+        });
+      })}
+      {extra > 0 && (
+        <g transform={`translate(${ANCHO - 120},${ALTO - 34})`}>
+          <rect width={100} height={24} rx={8} fill="rgba(0,0,0,0.6)" />
+          <text x={50} y={16} textAnchor="middle" fontSize={12} fill="#fff" fontWeight={700} fontFamily="system-ui, sans-serif">+{extra} personas más</text>
+        </g>
+      )}
+      {/* Servidores */}
+      {d.etapa >= 1 && (
+        <g transform={`translate(${ANCHO - 46},${86})`}>
+          <rect width={30} height={96} rx={3} fill="#2b2f36" />
+          {Array.from({ length: 8 }).map((_, i) => (
+            <circle key={i} cx={9 + (i % 2) * 12} cy={12 + Math.floor(i / 2) * 22} r={2.6} fill={caida ? '#ff4d4d' : '#3ddc84'} className={caida || i % 3 === 0 ? 'parpadea' : undefined} style={{ animationDelay: `${i * 0.13}s` }} />
+          ))}
+        </g>
+      )}
+      <Tablero x={ANCHO - 206} y={10} items={d.tablero} />
+      {d.etapa < 2 && (
+        <g transform="translate(200,40)">
+          <rect width={120} height={30} rx={6} fill={logo.colorFondo} />
+          <text x={60} y={19.5} textAnchor="middle" fontSize={12} fontWeight={800} fill="#fff" fontFamily="system-ui, sans-serif">{nombre.slice(0, 16)}</text>
+        </g>
+      )}
+      {caida && <Cartel x={ANCHO / 2} y={6} texto={TEXTO_ALERTA.caida} />}
+    </g>
+  );
+}
+
+// ---------------- Hogar: taller de climatización ----------------
+
+function Camioneta({ x, y, color, mueve, delay = 0 }: { x: number; y: number; color: string; mueve?: boolean; delay?: number }) {
+  return (
+    <g transform={`translate(${x},${y})`}>
+      <g style={mueve ? { animation: `andar 2.4s ease-in-out ${delay}s infinite alternate` } : undefined}>
+        <rect x={0} y={0} width={46} height={20} rx={4} fill="#f4f4f4" stroke="#999" strokeWidth={0.8} />
+        <path d="M46 6 H56 L62 13 V20 H46 Z" fill="#f4f4f4" stroke="#999" strokeWidth={0.8} />
+        <rect x={48} y={8} width={8} height={5} fill="#8ec7ea" />
+        <rect x={4} y={6} width={36} height={6} rx={2} fill={color} />
+        <circle cx={12} cy={21} r={5} fill="#333" />
+        <circle cx={50} cy={21} r={5} fill="#333" />
+      </g>
+    </g>
+  );
+}
+
+function Taller({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nombre: string }) {
+  const verano = d.temporada === 'alta';
+  const invierno = d.temporada === 'baja';
+  const anchoTaller = [170, 220, 280, 280, 300][d.etapa];
+  const xT = 40;
+  const tec = d.personas.find((p) => p.rol === 'tecnicos');
+  const enTaller = tec ? Math.min(8, Math.max(0, Math.round(tec.cantidad * (1 - tec.ocupacion)))) : 0;
+  const parados = Math.max(0, d.vehiculos - d.vehiculosAfuera);
+  const sucursales = d.extras.sucursales ?? 1;
+  return (
+    <g>
+      <rect width={ANCHO} height={ALTO} fill={d.luces ? 'var(--cielo-dia)' : 'var(--cielo-noche)'} />
+      {/* Sol o nubes */}
+      {!invierno ? (
+        <g>
+          <circle cx={560} cy={42} r={verano ? 26 : 18} fill="#ffcf3f" />
+          {verano && <circle cx={560} cy={42} r={36} fill="#ffcf3f" opacity={0.25} className="parpadea" />}
+        </g>
+      ) : (
+        <g fill="#ffffff" opacity={0.85}>
+          <ellipse cx={540} cy={44} rx={34} ry={14} />
+          <ellipse cx={566} cy={36} rx={22} ry={12} />
+        </g>
+      )}
+      {/* Sucursales en el fondo */}
+      {Array.from({ length: Math.min(4, sucursales - 1) }).map((_, i) => (
+        <g key={i} transform={`translate(${380 + i * 56},${118})`}>
+          <rect width={46} height={42} fill="#c9c2b4" stroke="#a59e90" />
+          <rect x={8} y={18} width={30} height={24} fill="#8d8677" />
+          <rect x={0} y={-6} width={46} height={8} fill={logo.color} />
+        </g>
+      ))}
+      {/* Suelo y calle */}
+      <rect y={160} width={ANCHO} height={100} fill="var(--suelo)" />
+      <rect y={226} width={ANCHO} height={34} fill="#5a5a5a" />
+      {Array.from({ length: 10 }).map((_, i) => (
+        <rect key={i} x={i * 70 + 10} y={241} width={34} height={4} fill="#e8e8e8" />
+      ))}
+      {/* Taller */}
+      <rect x={xT} y={72} width={anchoTaller} height={92} fill="#e6dfd2" stroke="#a89f8e" />
+      <rect x={xT} y={60} width={anchoTaller} height={18} fill={logo.color} />
+      <text x={xT + anchoTaller / 2} y={73} textAnchor="middle" fontSize={12} fontWeight={800} fill="#fff" fontFamily="system-ui, sans-serif">{nombre.slice(0, 26)}</text>
+      <rect x={xT + 14} y={96} width={anchoTaller * 0.55} height={68} fill={d.luces ? '#c9c0ad' : '#6b6456'} stroke="#8d8677" />
+      {Array.from({ length: 6 }).map((_, i) => (
+        <line key={i} x1={xT + 14} x2={xT + 14 + anchoTaller * 0.55} y1={104 + i * 10} y2={104 + i * 10} stroke="#a89f8e" strokeWidth={1} />
+      ))}
+      {/* Ventana de atención */}
+      <rect x={xT + anchoTaller * 0.66} y={98} width={anchoTaller * 0.28} height={34} fill={d.luces ? '#fff3c4' : '#3e4a5e'} stroke="#8d8677" />
+      {(d.personas.find((p) => p.rol === 'atencion')?.cantidad ?? 0) > 0 && <Persona x={xT + anchoTaller * 0.8} y={120} color={COLOR_ROL.atencion} esc={0.8} />}
+      {/* Equipos en stock */}
+      {Array.from({ length: Math.min(6, Math.ceil((d.extras.stock ?? 0) / 4)) }).map((_, i) => (
+        <rect key={i} x={xT + anchoTaller - 30 - (i % 3) * 14} y={150 - Math.floor(i / 3) * 10} width={12} height={9} fill="#f8f8f8" stroke="#aaa" strokeWidth={0.6} />
+      ))}
+      {/* Técnicos en el taller */}
+      {Array.from({ length: enTaller }).map((_, i) => (
+        <Persona key={i} x={xT + 30 + i * 18} y={176} color={COLOR_ROL.tecnicos} esc={0.9} />
+      ))}
+      {/* Camionetas estacionadas */}
+      {Array.from({ length: Math.min(5, parados) }).map((_, i) => (
+        <Camioneta key={i} x={xT + anchoTaller + 20 + i * 72} y={176} color={logo.color} />
+      ))}
+      {/* Camionetas trabajando (en la calle) */}
+      {Array.from({ length: Math.min(6, d.vehiculosAfuera) }).map((_, i) => (
+        <Camioneta key={i} x={20 + i * 100} y={222} color={logo.color} mueve delay={i * 0.4} />
+      ))}
+      <Tablero x={ANCHO - 170} y={84} items={d.tablero} />
+      {d.alerta && TEXTO_ALERTA[d.alerta] && <Cartel x={ANCHO / 2} y={8} texto={TEXTO_ALERTA[d.alerta]} />}
+      {verano && <text x={470} y={22} fontSize={12} fill="#7a3d00" fontWeight={700} fontFamily="system-ui, sans-serif">Temporada alta ☀</text>}
+      {invierno && <text x={470} y={22} fontSize={12} fill="var(--tinta-2)" fontWeight={700} fontFamily="system-ui, sans-serif">Temporada baja</text>}
+    </g>
+  );
+}
+
+// ---------------- Gastronomía: restaurante ----------------
+
+function Restaurante({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nombre: string }) {
+  const obra = (d.extras.obra ?? 0) > 0;
+  const clausura = d.alerta === 'clausura';
+  const abierto = d.luces;
+  const mesas = Math.max(4, Math.min(12, Math.round((d.extras.mesas ?? 48) / 6)));
+  const ocup = Math.max(0, Math.min(1, d.extras.ocupacion ?? 0));
+  const ocupadas = Math.round(mesas * ocup);
+  const coc = d.personas.find((p) => p.rol === 'cocina')?.cantidad ?? 0;
+  const sal = d.personas.find((p) => p.rol === 'salon')?.cantidad ?? 0;
+  const locales = d.extras.locales ?? 1;
+  const xV = 110;
+  const wV = 400;
+  return (
+    <g>
+      <rect width={ANCHO} height={ALTO} fill={abierto ? 'var(--cielo-noche)' : 'var(--cielo-dia)'} />
+      {abierto && Array.from({ length: 14 }).map((_, i) => <circle key={i} cx={(i * 47) % ANCHO + 12} cy={10 + ((i * 29) % 40)} r={1.2} fill="#fff" opacity={0.7} />)}
+      {/* Edificio */}
+      <rect x={70} y={22} width={480} height={190} fill="#b9876a" stroke="#8b5e45" />
+      {Array.from({ length: 5 }).map((_, i) => (
+        <rect key={i} x={96 + i * 92} y={32} width={48} height={30} fill={abierto ? '#ffd98a' : '#7f8fa3'} opacity={0.9} />
+      ))}
+      {/* Toldo */}
+      <path d={`M${xV - 16} 72 H${xV + wV + 16} L${xV + wV + 4} 96 H${xV - 4} Z`} fill={logo.color} />
+      {Array.from({ length: 12 }).map((_, i) => (
+        <rect key={i} x={xV - 10 + i * 36} y={72} width={18} height={24} fill="#fff" opacity={0.25} />
+      ))}
+      <text x={ANCHO / 2} y={89} textAnchor="middle" fontSize={14} fontWeight={800} fill="#fff" fontFamily="system-ui, sans-serif">{nombre.slice(0, 30)}</text>
+      {/* Vidriera: el salón por dentro */}
+      <rect x={xV} y={100} width={wV} height={104} fill={abierto ? '#ffe7b8' : '#56606e'} stroke="#5b3b2a" strokeWidth={3} />
+      {/* Cocina al fondo */}
+      <rect x={xV + 6} y={106} width={wV - 12} height={22} fill={abierto ? '#f3d7a2' : '#4b5462'} />
+      {Array.from({ length: Math.min(6, coc) }).map((_, i) => (
+        <Persona key={i} x={xV + 24 + i * 22} y={118} color={COLOR_ROL.cocina} gorro esc={0.75} activa={abierto && ocup > 0.5} delay={i * 0.15} />
+      ))}
+      {/* Mesas */}
+      {Array.from({ length: mesas }).map((_, i) => {
+        const col = i % 6;
+        const fil = Math.floor(i / 6);
+        const cx = xV + 40 + col * 64;
+        const cy = 160 + fil * 30;
+        const llena = i < ocupadas && abierto;
+        return (
+          <g key={i}>
+            {llena && <Persona x={cx - 12} y={cy - 6} color={['#5b8bd6', '#d66a5b', '#5bb07e', '#c79a3c'][i % 4]} esc={0.7} />}
+            {llena && <Persona x={cx + 12} y={cy - 6} color={['#9a6bd6', '#4fa3b5', '#d6905b', '#6b7bd6'][i % 4]} esc={0.7} />}
+            <ellipse cx={cx} cy={cy + 4} rx={16} ry={5} fill="#fffaf0" stroke="#c9b48f" />
+          </g>
+        );
+      })}
+      {/* Mozos */}
+      {abierto && Array.from({ length: Math.min(4, sal) }).map((_, i) => (
+        <Persona key={i} x={xV + 70 + i * 90} y={186} color={COLOR_ROL.salon} esc={0.8} activa={ocup > 0.6} delay={i * 0.25} />
+      ))}
+      {/* Vereda */}
+      <rect y={212} width={ANCHO} height={48} fill="#9a9a9a" />
+      {/* Fila de espera */}
+      {d.alerta === 'fila' && Array.from({ length: 6 }).map((_, i) => <Persona key={i} x={30 + i * 14} y={224} color={['#5b8bd6', '#d66a5b', '#5bb07e'][i % 3]} esc={0.8} />)}
+      {/* Motos de delivery */}
+      {Array.from({ length: Math.min(3, d.vehiculos) }).map((_, i) => (
+        <g key={i} transform={`translate(${ANCHO - 70 - i * 44},228)`}>
+          <circle cx={6} cy={14} r={6} fill="#333" />
+          <circle cx={30} cy={14} r={6} fill="#333" />
+          <rect x={6} y={2} width={22} height={8} rx={3} fill="#e94e3c" />
+          <rect x={16} y={-8} width={14} height={11} rx={2} fill="#f2b705" />
+        </g>
+      ))}
+      {/* Obra */}
+      {obra && (
+        <g>
+          {Array.from({ length: 7 }).map((_, i) => (
+            <line key={i} x1={80 + i * 75} x2={80 + i * 75} y1={20} y2={212} stroke="#d9a400" strokeWidth={4} />
+          ))}
+          {Array.from({ length: 4 }).map((_, i) => (
+            <line key={i} x1={70} x2={560} y1={40 + i * 50} y2={40 + i * 50} stroke="#d9a400" strokeWidth={4} />
+          ))}
+        </g>
+      )}
+      {clausura && (
+        <g>
+          <line x1={xV} y1={110} x2={xV + wV} y2={200} stroke="#f2c200" strokeWidth={10} />
+          <line x1={xV} y1={200} x2={xV + wV} y2={110} stroke="#f2c200" strokeWidth={10} />
+        </g>
+      )}
+      {locales > 1 && (
+        <g transform="translate(8,8)">
+          <rect width={92} height={22} rx={6} fill="rgba(0,0,0,0.55)" />
+          <text x={46} y={15} textAnchor="middle" fontSize={11.5} fill="#fff" fontWeight={700} fontFamily="system-ui, sans-serif">{locales} locales</text>
+        </g>
+      )}
+      <Tablero x={ANCHO - 166} y={8} items={d.tablero} />
+      {d.alerta && TEXTO_ALERTA[d.alerta] && <Cartel x={ANCHO / 2} y={4} texto={TEXTO_ALERTA[d.alerta]} fondo={d.alerta === 'obra' ? '#f2c200' : '#dc3c3d'} tinta={d.alerta === 'obra' ? '#1a1a1a' : '#fff'} />}
+    </g>
+  );
+}
+
+export function Escena({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nombre: string }) {
+  const total = d.personas.reduce((s, p) => s + p.cantidad, 0);
+  const desc = `${d.lugar}. ${total} personas trabajando${d.vehiculos > 0 ? `, ${d.vehiculos} vehículos` : ''}${d.alerta ? `. Alerta: ${TEXTO_ALERTA[d.alerta] ?? d.alerta}` : ''}.`;
+  return (
+    <div className="escena">
+      <svg viewBox={`0 0 ${ANCHO} ${ALTO}`} role="img" aria-label={desc}>
+        {d.familia === 'software' && <Oficina d={d} logo={logo} nombre={nombre} />}
+        {d.familia === 'hogar' && <Taller d={d} logo={logo} nombre={nombre} />}
+        {d.familia === 'gastronomia' && <Restaurante d={d} logo={logo} nombre={nombre} />}
+      </svg>
+      <div className="pie-escena">{d.lugar} · {total} {total === 1 ? 'persona' : 'personas'}</div>
+      {/* En pantallas chicas el tablero del dibujo queda ilegible: se muestra con texto normal. */}
+      <div className="tablero-html" aria-hidden="true">
+        {d.alerta && <span className="alerta-escena">{TEXTO_ALERTA[d.alerta] ?? d.alerta}</span>}
+        {d.tablero.map((it, i) => (
+          <span key={i}>{it.etiqueta}: <b>{it.valor}</b></span>
+        ))}
+      </div>
+    </div>
+  );
+}

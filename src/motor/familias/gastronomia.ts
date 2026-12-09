@@ -217,7 +217,7 @@ function pagarObra(p: EstadoPartida, e: Empresa, l: Local, reciclado: boolean): 
 function crearOperacion(p: EstadoPartida, e: Empresa, az: EstadoAzar, opc: OpcionesCreacion): EstadoGastronomia {
   const n = D.nichos.find((x) => x.id === opc.nicho) ?? D.nichos[0];
   const ub = ubicacion(opc.ubicacion ?? 'barrio');
-  const mesas = Math.round(56 * D.ajusteSegmento[e.segmento].mesas);
+  const mesas = opc.mesas != null && Number.isFinite(opc.mesas) ? Math.round(limitar(opc.mesas, 24, 160)) : Math.round(56 * D.ajusteSegmento[e.segmento].mesas);
   const local = nuevoLocal(p, e, az, opc.ciudadId, ub, mesas, true, 1);
   const carta = n.platos.map((d) => ({ id: d.id, precio: precioSugerido(p, e, d), activo: true }));
   return {
@@ -635,7 +635,7 @@ function metricas(p: EstadoPartida, e: Empresa): Metrica[] {
     metrica('cubiertos', 'Cubiertos por día', cubDia, 'numero', [`Personas atendidas por día (promedio de la última semana), sumando ${abiertos.length} local(es)`, `Se perdieron ${formatoNumero(o.semana.perdidos)} por falta de lugar o de personal`, `Pedidos de delivery: ${formatoNumero(o.semana.delivery)} en la semana`]),
     metrica('ticket', 'Ticket promedio por persona', econ.ticket, 'dinero', econ.pasos, { moneda, termino: 'ticket' }),
     metrica('rotacion', 'Rotación de mesas', rotacion, 'veces', [`Cubiertos de la semana ÷ (sillas × días abiertos)`, 'Cuántas veces por día se ocupa cada silla, sumando almuerzo y cena.'], { decimales: 2 }),
-    metrica('ocupacion', 'Ocupación', ocup, 'porcentaje', ['Cubiertos ÷ capacidad (mesas, cocina y salón) de la semana'], { decimales: 0 }),
+    metrica('ocupacion', 'Ocupación', ocup, 'porcentaje', ['Cubiertos ÷ capacidad (sillas, cocina y salón) de la semana'], { decimales: 0 }),
     metrica('resenas', 'Reseñas', resena, 'estrellas', abiertos.map((l) => `${l.nombre}: ${formatoNumero(l.resenas.promedio, 2)} ★ (${formatoNumero(l.resenas.cantidad)} reseñas)`).concat(['Dependen de la comida, el servicio, la ambientación, la espera y el precio.']), { tono: resena >= 4.4 ? 'bien' : resena > 0 && resena < 3.8 ? 'alerta' : 'neutro' }),
     metrica('ebitdaLocal', 'EBITDA anual por local', ebitdaLocal, 'dinero', [
       'Ventas − comida − personal del local − alquiler − servicios y comisiones, de los últimos meses, llevado a un año y promediado entre locales.',
