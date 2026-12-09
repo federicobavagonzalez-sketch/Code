@@ -1,0 +1,103 @@
+// Partidas largas: cada estrategia juega 30 años en varias semillas, países y trasfondos.
+// Lo que se controla (lo pide el diseño):
+//  - ninguna regla rota en ninguna semana (balance que cierra, sin NaN, sin plata de la nada);
+//  - números con sentido (nada infinito ni absurdo);
+//  - ninguna estrategia gana siempre;
+//  - se puede perder (hay quiebras) y se puede ganar (alguien hace crecer su patrimonio);
+//  - las trampas no dan ventaja.
+
+import { expect } from 'vitest';
+import type { PaisId, RubroId } from '../../src/motor/tipos';
+import { fila, jugarBot, TRASFONDO_POR_RUBRO, type ResultadoBot } from './correr';
+import { PERFILES } from './estrategias';
+
+const PAISES_PRUEBA: PaisId[] = ['AR', 'US'];
+
+/** Trasfondos que se van alternando entre semillas: el del rubro, uno con plata, uno sin nada y uno con deudas. */
+function trasfondoDe(rubro: RubroId, i: number): string {
+  const lista = [TRASFONDO_POR_RUBRO[rubro], 'heredero', 'facultad', TRASFONDO_POR_RUBRO[rubro], 'fundio'];
+  return lista[i % lista.length];
+}
+
+function mediana(xs: number[]): number {
+  const o = [...xs].sort((a, b) => a - b);
+  const m = Math.floor(o.length / 2);
+  return o.length % 2 ? o[m] : (o[m - 1] + o[m]) / 2;
+}
+
+export const ANIOS = Number(process.env.ANIOS ?? 30);
+export const SEMILLAS = Number(process.env.SEMILLAS ?? 6);
+
+export function probarRubro(rubro: RubroId): ResultadoBot[] {
+  const anios = ANIOS;
+  const semillas = SEMILLAS;
+  const resultados: ResultadoBot[] = [];
+  const t0 = performance.now();
+  for (const pais of PAISES_PRUEBA) {
+    for (let i = 0; i < semillas; i++) {
+      for (const perfil of PERFILES) resultados.push(jugarBot(perfil, rubro, pais, `t${i}`, anios, trasfondoDe(rubro, i)));
+    }
+  }
+
+  // Tabla para mirar a ojo (se ve con --reporter=verbose).
+  const lineas = resultados.map((r) => `${r.pais} ${trasfondoDe(rubro, Number(r.semilla.slice(1))).padEnd(12)} ${fila(r)}`);
+  console.log(`\n=== ${rubro}: ${resultados.length} partidas de ${anios} años en ${Math.round((performance.now() - t0) / 1000)} s\n${lineas.join('\n')}`);
+
+  // 1) Ninguna regla rota.
+  const rotas = resultados.filter((r) => r.problemas.length > 0).map((r) => `${r.perfil} ${r.pais} ${r.semilla}: ${r.problemas[0]}`);
+  expect(rotas).toEqual([]);
+
+  // 2) Números con sentido: finitos y en una escala creíble para la Fase 1 (sin bolsa ni fondos).
+  for (const r of resultados) {
+    expect(Number.isFinite(r.patrimonioUSD), `${r.perfil} ${r.pais} ${r.semilla}`).toBe(true);
+    expect(Number.isFinite(r.maximoUSD)).toBe(true);
+    expect(r.maximoUSD, `${r.perfil} ${r.pais} ${r.semilla}: patrimonio absurdo`).toBeLessThan(5e9);
+    expect(r.patrimonioUSD, `${r.perfil} ${r.pais} ${r.semilla}: deuda personal absurda`).toBeGreaterThan(-5e6);
+  }
+
+  // 3) Ninguna estrategia gana siempre: en cada partida (país y semilla) se mira quién terminó más rico.
+  const ganadores = new Map<string, number>();
+  let celdas = 0;
+  for (const pais of PAISES_PRUEBA) {
+    for (let i = 0; i < semillas; i++) {
+      const celda = resultados.filter((r) => r.pais === pais && r.semilla === `t${i}`);
+      const mejor = celda.reduce((a, b) => (b.patrimonioUSD > a.patrimonioUSD ? b : a));
+      ganadores.set(mejor.perfil, (ganadores.get(mejor.perfil) ?? 0) + 1);
+      celdas++;
+    }
+  }
+  console.log(`Quién terminó más rico (${rubro}): ${[...ganadores].map(([k, v]) => `${k} ${v}/${celdas}`).join(', ')}`);
+  for (const [perfil, n] of ganadores) expect(n, `${perfil} gana en todas las partidas de ${rubro}`).toBeLessThan(celdas);
+
+  // 4) Se puede perder y se puede ganar.
+  const quiebras = resultados.reduce((s, r) => s + r.quiebras, 0);
+  expect(quiebras, 'nadie quebró nunca').toBeGreaterThan(0);
+  const crecieron = resultados.filter((r) => r.maximoUSD > Math.max(200_000, r.patrimonioInicialUSD * 3));
+  expect(crecieron.length, 'nadie logró hacer crecer su patrimonio').toBeGreaterThan(0);
+
+  // 5) Las trampas se rechazan y no dan ventaja frente a jugar normal.
+  const tramposos = resultados.filter((r) => r.perfil === 'tramposo');
+  expect(tramposos.reduce((s, r) => s + r.trampasProbadas, 0), 'no se probó ninguna trampa').toBeGreaterThan(0);
+  expect([...new Set(tramposos.flatMap((r) => r.trampasAceptadas))], 'trampas que el juego aceptó').toEqual([]);
+  const medTramposo = mediana(tramposos.map((r) => r.patrimonioUSD));
+  const medSensato = mediana(resultados.filter((r) => r.perfil === 'sensato').map((r) => r.patrimonioUSD));
+  expect(medTramposo, 'hacer trampa conviene').toBeLessThanOrEqual(Math.max(medSensato * 1.5, medSensato + 100_000));
+  return resultados;
+}
+
+/** Entre todos los rubros: ninguna estrategia termina primera en la mayoría de las partidas. */
+export function probarQueNingunaDomina(resultados: ResultadoBot[]): void {
+  const celdas = new Map<string, ResultadoBot[]>();
+  for (const r of resultados) {
+    const k = `${r.rubro} ${r.pais} ${r.semilla}`;
+    celdas.set(k, [...(celdas.get(k) ?? []), r]);
+  }
+  const ganadores = new Map<string, number>();
+  for (const c of celdas.values()) {
+    const mejor = c.reduce((a, b) => (b.patrimonioUSD > a.patrimonioUSD ? b : a));
+    ganadores.set(mejor.perfil, (ganadores.get(mejor.perfil) ?? 0) + 1);
+  }
+  const total = celdas.size;
+  console.log(`\nQuién terminó más rico, en las ${total} partidas: ${[...ganadores].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ')}`);
+  for (const [perfil, n] of ganadores) expect(n / total, `${perfil} gana demasiado seguido`).toBeLessThanOrEqual(0.5);
+}

@@ -19,7 +19,10 @@ export const RUBRO_CLIMATIZACION: DatosRubroHogar = {
     { id: 'hogares', nombre: 'Hogares', descripcion: 'Pagan al contado, compran por urgencia o antes del verano.' },
     { id: 'comercios', nombre: 'Hogares y comercios', descripcion: 'Los comercios llaman más por urgencias y aceptan contratos.' },
   ],
-  elasticidad: { barato: -2.0, intermedio: -1.2, premium: -0.6 },
+  // La gente pide dos o tres presupuestos de un trabajo casi igual: un presupuesto 25% más caro que
+  // los otros pierde casi siempre (con −5,2, la demanda cae a menos de un tercio). Con esto, cobrar el
+  // precio de mercado queda cerca de lo que más gana, y apartarse mucho para arriba o para abajo no rinde.
+  elasticidad: { barato: -6.5, intermedio: -5.2, premium: -3.4 },
   pesoSegmento: { barato: 0.45, intermedio: 0.4, premium: 0.15 },
   sensibilidad: { economia: 0.6, tasas: 0.2, tipoDeCambio: 0.9, modas: 0 },
   canales: [

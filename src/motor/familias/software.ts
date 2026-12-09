@@ -359,7 +359,10 @@ function semana(p: EstadoPartida, e: Empresa, az: EstadoAzar): Suceso[] {
       o.usuariosGratis -= nuevos;
     } else {
       o.usuariosGratis = 0;
-      nuevos = poisson(az, pruebas * D.conversionBase * conversion * elegido);
+      // Los que llegan a la prueba ya te eligieron para probar: la competencia pesa, pero no anula.
+      // Con un producto y un precio "normales" (elegido ≈ 0,35) convierte la tasa base; mejor, hasta el doble.
+      const x = elegido / 0.35;
+      nuevos = poisson(az, pruebas * D.conversionBase * conversion * ((2 * x) / (1 + x)));
     }
     if (nuevos > 0) {
       const anuales = redondeoAleatorio(az, nuevos * fraccionAnual(o));

@@ -57,6 +57,8 @@ export interface Fundador {
   caja: Centavos;
   deuda: Centavos;
   costoDeVidaMensual: Centavos; // en moneda del año base; se ajusta por inflación
+  /** Qué parte de ese costo de vida gastás hoy (1 = tu nivel de siempre; baja si te endeudás). */
+  nivelDeVida?: number;
   /** Lo que tu familia y amigos todavía estarían dispuestos a poner (moneda local, año base). */
   amigosFamiliaDisponible: Centavos;
   /** Relación con quienes te prestaron o invirtieron (0..100). */

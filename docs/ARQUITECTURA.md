@@ -69,7 +69,7 @@ capitalist/
     interfaz/               pantallas React, componentes, gráficos
       escenas/              dibujo SVG por familia, a partir de una "descripción de escena"
     guardado/               IndexedDB, exportar/importar, migraciones entre versiones
-    trabajador/             Web Worker que corre el motor fuera del hilo de la pantalla
+    trabajador/             Web Worker que corre el motor fuera del hilo de la pantalla (cuando haga falta; ver 2.12)
   pruebas/                  tests de integración, partidas de bots, invariantes, rendimiento
 ```
 
@@ -193,7 +193,7 @@ Cada evento es un dato con:
 - Navegación por pantallas (las del documento de diseño). En celular, barra inferior con las 4–5 más usadas y menú para el resto; en compu, barra lateral.
 - Los controles de decisión de cada familia se dibujan a partir de las `DefinicionDecision` que devuelve el motor (deslizadores, listas, interruptores…), con su explicación y su costo visible.
 - La **escena 2D** recibe una `DescripcionEscena` (tipo de lugar, tamaño, personas, vehículos, máquinas, luces, actividad) y la dibuja con piezas SVG de un "kit" por familia. Cambiar el arte después = cambiar el kit, no la lógica.
-- El motor corre en un **Web Worker** (un ayudante en segundo plano) para que la pantalla no se congele mientras avanza el tiempo.
+- El motor puede correr en un **Web Worker** (un ayudante en segundo plano) para que la pantalla no se congele mientras avanza el tiempo. En la Fase 1 corre en el hilo de la pantalla: una semana tarda pocos milisegundos y así es más simple. Se pasa al Worker cuando el mundo completo (Fase 5) lo pida; como el motor es puro y el estado es JSON, el cambio no toca la lógica.
 - Gráficos: SVG propio para los simples; si hace falta, una librería liviana.
 
 ### 2.13 Pruebas

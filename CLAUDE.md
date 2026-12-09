@@ -14,8 +14,9 @@ Lo central: **cada rubro se siente distinto de verdad** (pantallas, precios, cos
 ## Fase actual
 
 - Fase 0 (plan): aprobada el 2026-12-09 ("OK a todo").
-- **Fase 1 — primer juego jugable: en curso** (plan en 10 partes en `docs/PROGRESO.md`).
-- Países de la Fase 1: Argentina y Estados Unidos. Época: solo el presente (2026).
+- **Fase 1 — primer juego jugable: terminada, esperando que la pruebe quien encargó el juego.**
+  No arrancar la Fase 2 sin su OK. Resultados, límites conocidos y plan en `docs/PROGRESO.md`.
+- Países de la Fase 1: Argentina y Estados Unidos. Época: solo el presente (2026). Una empresa a la vez.
 
 ## Cómo trabajar con quien encargó el juego
 
@@ -85,4 +86,15 @@ Lo central: **cada rubro se siente distinto de verdad** (pantallas, precios, cos
 - `docs/ARQUITECTURA.md` — arquitectura (parte 1 en simple, parte 2 técnica).
 - `docs/RUBROS.md` — 23 familias y 56 rubros con sus fichas y el plan de tandas.
 - `docs/PROGRESO.md` — estado, decisiones con motivo, preguntas abiertas, plan de la fase siguiente.
-- Comandos para correr, testear y jugar: se agregan acá en la Fase 1.
+- `src/motor/` simulación · `src/datos/` datos · `src/interfaz/` pantallas · `src/guardado/` partidas.
+- `pruebas/` tests; `pruebas/bots/` bots (estrategias, partidas de 30 años, calibración); `pruebas/partidas/` partidas de ejemplo.
+
+## Comandos
+
+- `npm install` (una vez) · `npm run dev` (juego en http://localhost:5173) · `npm run build` (versión publicable en `dist/`).
+- `npm test`: tests del motor, humo, rendimiento y guardado (segundos).
+- `npm run bots`: bots jugando 30 años en los 3 rubros, 2 países, 8 estrategias (unos minutos). Ajustes: `SEMILLAS=10 ANIOS=40`.
+- Calibración (tabla para mirar a ojo): `CALIBRAR=1 npx vitest run --config vitest.bots.config.ts pruebas/bots/calibracion.test.ts --reporter=verbose`, con filtros `RUBRO`, `PAIS`, `PERFIL` (separados por coma), `ANIOS`, `SEMILLAS`, `TRASFONDO`, `DETALLE=1`.
+- Diagnóstico de resultados por año: `DIAG=1 RUBRO=… PAIS=… PERFIL=… npx vitest run --config vitest.bots.config.ts pruebas/bots/diagnostico.test.ts --reporter=verbose`.
+- Regenerar partidas de ejemplo (si cambia el formato): `GENERAR_PARTIDAS=1 npx vitest run pruebas/partidas/generar.test.ts`.
+- Link privado de prueba: `npm run build` y publicar `dist/` con la herramienta de artefactos (index.html + assets/).

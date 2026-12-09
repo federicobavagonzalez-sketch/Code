@@ -226,7 +226,8 @@ export function totalPasivo(libro: Libro): Centavos {
 
 /** Resultado del ejercicio en curso (ganancia positiva). */
 export function resultadoDelEjercicio(libro: Libro): Centavos {
-  return -[...CUENTAS_INGRESO, ...CUENTAS_GASTO].reduce((s, c) => s + libro.saldos[c], 0);
+  const suma = [...CUENTAS_INGRESO, ...CUENTAS_GASTO].reduce((s, c) => s + libro.saldos[c], 0);
+  return suma === 0 ? 0 : -suma;
 }
 
 /** Patrimonio neto como número positivo: capital + resultados acumulados + resultado del año. */

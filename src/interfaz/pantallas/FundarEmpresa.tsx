@@ -26,7 +26,8 @@ const QUE_TIENE: Record<RubroId, string> = {
 const FAMILIA_CONOCIMIENTO: Record<RubroId, 'software' | 'hogar' | 'gastronomia'> = { saas: 'software', climatizacion: 'hogar', restaurante: 'gastronomia' };
 
 const TAMANIOS = [
-  { mesas: 32, nombre: 'Chico', descripcion: 'Un bodegón de barrio, unas 8 mesas. Lo más barato para arrancar; poco margen para crecer en ese local.' },
+  { mesas: 24, nombre: 'Mínimo', descripcion: 'Seis mesas y mostrador para llevar. Lo justo para arrancar con poca plata; si se llena, no hay dónde crecer.' },
+  { mesas: 32, nombre: 'Chico', descripcion: 'Un bodegón de barrio, unas 8 mesas. Barato para arrancar; poco margen para crecer en ese local.' },
   { mesas: 56, nombre: 'Mediano', descripcion: 'Unas 14 mesas: el tamaño típico de un restaurante de barrio.' },
   { mesas: 96, nombre: 'Grande', descripcion: 'Unas 24 mesas. Mucha inversión y mucho personal: necesita llenarse para dar ganancia.' },
 ];
@@ -344,6 +345,7 @@ export function FundarEmpresa() {
                 )}
               </div>
             )}
+            {prevision?.ok && prevision.aviso && <p className={`nota ${prevision.semanasDeCaja < 6 ? 'peligro' : 'aviso'}`}>{prevision.aviso}</p>}
             {prevision && prevision.pasos.length > 0 && (
               <ol className="pasos" style={{ paddingLeft: 20 }}>
                 {prevision.pasos.map((x, i) => (
@@ -366,6 +368,7 @@ export function FundarEmpresa() {
           </div>
           <hr className="separador" />
           {!prevision.ok && <p className="nota peligro">{prevision.motivo} Volvé al paso "Plata" para cambiarlo.</p>}
+          {prevision.ok && prevision.aviso && <p className={`nota ${prevision.semanasDeCaja < 6 ? 'peligro' : 'aviso'}`}>{prevision.aviso}</p>}
           <ol className="pasos" style={{ paddingLeft: 20 }}>
             {prevision.pasos.map((x, i) => (
               <li key={i} style={{ margin: '4px 0' }}>{x}</li>

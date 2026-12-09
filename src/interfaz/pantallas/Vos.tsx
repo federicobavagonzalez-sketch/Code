@@ -5,7 +5,7 @@ import { LOGROS } from '../../datos/logros';
 import { PAISES } from '../../datos/paises';
 import { TRASFONDOS } from '../../datos/trasfondos';
 import { fechaDe, monedaDe, RUBROS } from '../../motor/contexto';
-import { costoDeVidaHoy, edadFundador, trabajoPosible } from '../../motor/fundador';
+import { costoDeVidaHoy, edadFundador, tasaDeudaPersonal, trabajoPosible } from '../../motor/fundador';
 import { textoFase } from '../../motor/mundo/economia';
 import { fecha, textoFecha } from '../../motor/nucleo/calendario';
 import { formatoMoneda, formatoMonedaCorto, formatoNumero, formatoPorcentaje } from '../../motor/nucleo/dinero';
@@ -43,7 +43,7 @@ export function Vos() {
       <div className="tarjeta">
         <div className="kpi-principal">
           <div className="k"><span className="etq">Tu plata</span><span className="val">{formatoMoneda(f.caja, moneda)}</span></div>
-          <div className="k"><span className="etq">Tus deudas</span><span className={`val ${f.deuda > 0 ? 'neg' : ''}`}>{formatoMoneda(f.deuda, moneda)}</span></div>
+          <div className="k"><span className="etq">Tus deudas</span><span className={`val ${f.deuda > 0 ? 'neg' : ''}`}>{formatoMoneda(f.deuda, moneda)}</span>{f.deuda > 0 && <span className="chico secundario">Pagan {formatoPorcentaje(tasaDeudaPersonal(p), 0)} anual</span>}</div>
           <div className="k">
             <span className="etq">Tu parte en empresas</span>
             <span className="val">{formatoMoneda(enEmpresas, moneda)}</span>
@@ -58,7 +58,13 @@ export function Vos() {
               />
             </span>
           </div>
-          <div className="k"><span className="etq">Costo de vida por mes</span><span className="val">{formatoMoneda(costoDeVidaHoy(p), moneda)}</span></div>
+          <div className="k">
+            <span className="etq">Costo de vida por mes</span>
+            <span className="val">{formatoMoneda(costoDeVidaHoy(p), moneda)}</span>
+            {(p.fundador.nivelDeVida ?? 1) < 0.999 && (
+              <span className="chico secundario">Recortado al {Math.round((p.fundador.nivelDeVida ?? 1) * 100)}% por las deudas</span>
+            )}
+          </div>
         </div>
         <p className="secundario chico" style={{ marginTop: 10 }}>Tu plata y la de tu empresa están separadas: la empresa solo te paga con tu sueldo o con dividendos.</p>
       </div>

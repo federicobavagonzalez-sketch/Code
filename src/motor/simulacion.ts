@@ -5,7 +5,7 @@ import { LOGROS } from '../datos/logros';
 import { PAISES } from '../datos/paises';
 import { TRASFONDOS } from '../datos/trasfondos';
 import type { RubroId, Segmento } from '../datos/tipos';
-import { cerrarMes, crearLibro, estadoResultados, mover, registrar, sumarMovimientos, totalPatrimonio } from './contabilidad/libro';
+import { cerrarMes, crearLibro, CUENTAS_GASTO, estadoResultados, mover, registrar, sumarMovimientos, totalPatrimonio, type Cuenta } from './contabilidad/libro';
 import { aUSD, ciudad, empresasActivas, fechaDe, limitar, localHoy, monedaDe, nuevoId, RUBROS } from './contexto';
 import {
   ACCIONES_INICIALES,
@@ -148,12 +148,21 @@ export interface PrevisionFundacion {
   fraccionMinimaAmigos?: number;
   /** Si el banco no presta tanto: lo máximo que ofrece. */
   montoMaximoPrestamo?: Centavos;
+  /** Gasto promedio por semana ya en marcha, con lo mínimo (simulado en una copia de la partida). */
+  gastoSemanal: Centavos;
+  /** Semanas de gastos que cubre la caja inicial (descontando lo comprometido), sin contar ventas. */
+  semanasDeCaja: number;
+  /** Advertencia si el colchón es chico (se puede fundar igual). */
+  aviso?: string;
 }
+
+/** Semanas de colchón recomendadas al arrancar: un negocio nuevo tarda meses en vender lo suficiente. */
+export const SEMANAS_COLCHON = 13;
 
 /** Prueba la fundación en una copia, para mostrar cuánto se gasta antes de confirmar. */
 export function preverFundacion(p0: EstadoPartida, c: ConfigEmpresa): PrevisionFundacion {
   const motivo = validarEmpresa(p0, c);
-  if (motivo) return { ok: false, motivo, inversion: 0, compromisos: 0, cajaInicial: 0, pasos: [] };
+  if (motivo) return { ok: false, motivo, inversion: 0, compromisos: 0, cajaInicial: 0, pasos: [], gastoSemanal: 0, semanasDeCaja: 0 };
   const p = structuredClone(p0);
   let fundada: { empresa: Empresa; diario: string[] };
   try {
@@ -167,6 +176,8 @@ export function preverFundacion(p0: EstadoPartida, c: ConfigEmpresa): PrevisionF
       compromisos: 0,
       cajaInicial: 0,
       pasos: [],
+      gastoSemanal: 0,
+      semanasDeCaja: 0,
       ...(extra.fraccionMinimaAmigos != null ? { fraccionMinimaAmigos: extra.fraccionMinimaAmigos } : {}),
       ...(extra.montoMaximoPrestamo != null ? { montoMaximoPrestamo: extra.montoMaximoPrestamo } : {}),
     };
@@ -188,8 +199,43 @@ export function preverFundacion(p0: EstadoPartida, c: ConfigEmpresa): PrevisionF
   ];
   const ok = caja - compromisos > 0;
   const faltan = compromisos - caja;
+  // Cuánto se gasta por semana ya en marcha: se simulan 16 semanas en la copia (con el mundo completo,
+  // sin contratar a nadie más ni hacer publicidad) y se mira el gasto de las últimas cuatro, cuando ya
+  // terminó la obra, la habilitación o el desarrollo inicial.
+  let gastoSemanal = 0;
+  let semanasDeCaja = 0;
+  let aviso: string | undefined;
+  if (ok) {
+    let gasto = 0;
+    let n = 0;
+    for (let i = 0; i < 16 && e.estado === 'operando'; i++) {
+      const antes = { ...e.libro.saldos };
+      semanaEnEstado(p);
+      if (i < 12) continue;
+      const dif: Partial<Record<Cuenta, Centavos>> = {};
+      for (const k of CUENTAS_GASTO) dif[k] = e.libro.saldos[k] - antes[k];
+      const er = estadoResultados(dif);
+      const g = er.costoDirecto + er.gastosOperativos;
+      if (g < 0) continue; // semana con cierre de ejercicio: no sirve para medir
+      gasto += g;
+      n++;
+    }
+    gastoSemanal = n > 0 ? redondear(gasto / n) : 0;
+    semanasDeCaja = gastoSemanal > 0 ? (caja - compromisos) / gastoSemanal : 999;
+    if (gastoSemanal > 0) {
+      pasos.push(
+        `Ya en marcha y con lo mínimo (sin contratar más gente ni hacer publicidad), la empresa gastaría unos ${formatoMoneda(gastoSemanal, moneda)} por semana. Con la caja inicial, descontando lo comprometido, eso alcanza para unas ${formatoNumero(Math.max(0, semanasDeCaja), 0)} semanas sin vender nada.`,
+      );
+    }
+    if (semanasDeCaja < SEMANAS_COLCHON) {
+      aviso = `Ojo: con esta caja cubrís unas ${formatoNumero(Math.max(0, semanasDeCaja), 0)} semanas de gastos. Un negocio nuevo tarda meses en vender lo suficiente: conviene tener al menos ${SEMANAS_COLCHON} semanas (3 meses) de colchón. Podés poner más plata, sumar amigos y familia, pedir un préstamo o elegir algo más chico.`;
+    }
+  }
   return {
     ok,
+    gastoSemanal,
+    semanasDeCaja,
+    ...(aviso ? { aviso } : {}),
     motivo: ok
       ? ''
       : `Con esa plata no alcanza ni para pagar lo comprometido: te faltan al menos ${formatoMoneda(faltan, moneda)}, y conviene sumar un colchón para los primeros meses (sueldos, alquiler, mercadería). Poné más plata, conseguí socios o un préstamo, o elegí algo más chico.`,

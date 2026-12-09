@@ -266,11 +266,16 @@ function semana(p: EstadoPartida, e: Empresa, az: EstadoAzar): Suceso[] {
     const visitaRel = o.precios.visita / Math.max(1, desdeUSD(p, e.pais, D.visitaUSD, 'servicios'));
     const factorVisita = limitar(1.1 - 0.2 * visitaRel, 0.6, 1.1);
     const pedidosInst = poisson(az, instMercado * parte * factorAtencion * factorVisita);
-    const pedidosServ = poisson(az, servMercado * parte * 1.15 * factorAtencion);
-    const pedidosCalef = poisson(az, calefMercado * parte * factorAtencion);
+    // Reparaciones y calefacción: también se comparan precios (el service y la mano de obra pesan solos).
+    const seg = e.segmento;
+    const serviceRef = desdeUSD(p, e.pais, D.serviceUSD * (seg === 'premium' ? 1.3 : seg === 'barato' ? 0.75 : 1), 'servicios');
+    const serviceRel = o.precios.service * (1 + o.precios.recargoUrgencia * D.urgenciaFraccion) / Math.max(1, serviceRef * (1 + 0.5 * D.urgenciaFraccion));
+    const manoRel = o.precios.manoDeObra / Math.max(1, desdeUSD(p, e.pais, D.manoDeObra[seg], 'servicios'));
+    const pedidosServ = poisson(az, servMercado * parte * 1.15 * factorAtencion * Math.min(1.6, Math.pow(Math.max(0.2, serviceRel / Math.max(0.2, precioRel)), elasticidad)));
+    const pedidosCalef = poisson(az, calefMercado * parte * factorAtencion * Math.min(1.6, Math.pow(Math.max(0.2, manoRel / Math.max(0.2, precioRel)), elasticidad * 0.5)));
     s.pedidos += pedidosInst + pedidosServ + pedidosCalef;
     // Presupuestos: la gente compara.
-    const aceptacion = limitar(0.62 * Math.pow(precioRel, elasticidad * 1.1) * (o.resenas.promedio / 4.2) * (1 + bonusCom * 0.5) * (0.9 + p.fundador.habilidades.ventas / 500), 0.08, 0.95);
+    const aceptacion = limitar(0.62 * Math.pow(precioRel, elasticidad * 0.6) * (o.resenas.promedio / 4.2) * (1 + bonusCom * 0.5) * (0.9 + p.fundador.habilidades.ventas / 500), 0.08, 0.95);
     let aceptados = 0;
     for (let i = 0; i < pedidosInst; i++) if (sucede(az, aceptacion)) aceptados++;
     s.presupuestos += pedidosInst;

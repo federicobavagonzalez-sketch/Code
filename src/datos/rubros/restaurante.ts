@@ -15,7 +15,8 @@ export const RUBRO_RESTAURANTE: DatosRubroGastronomia = {
     { id: 'propioDelivery', nombre: 'Local propio + delivery', descripcion: 'Sumás pedidos por apps: más ventas, comisión alta.' },
   ],
   clientes: [{ id: 'consumidores', nombre: 'Consumidores', descripcion: 'Vienen por impulso, por reseñas o con reserva.' }],
-  elasticidad: { barato: -1.5, intermedio: -1.0, premium: -0.6 },
+  // Entre restaurantes parecidos la gente compara mucho: si cobrás bastante más que los de al lado, se van.
+  elasticidad: { barato: -3.2, intermedio: -2.5, premium: -1.6 },
   pesoSegmento: { barato: 0.45, intermedio: 0.4, premium: 0.15 },
   sensibilidad: { economia: 0.9, tasas: 0, tipoDeCambio: 0.2, modas: 0.8 },
   canales: [
@@ -159,10 +160,12 @@ export const RUBRO_RESTAURANTE: DatosRubroGastronomia = {
   poblacionZona: 160_000,
   fraccionNicho: 0.3,
   rotacion: { almuerzo: 1.0, cena: 1.6 },
-  // Incluye a quien lava, prepara y ayuda: por eso es menos de lo que cocina una sola persona.
-  cubiertosPorCocinero: 22,
-  // Incluye barra, recepción y quien levanta las mesas.
-  cubiertosPorMozo: 20,
+  // Por turno y por persona del área. Incluye a quien lava, prepara y ayuda: por eso es menos de lo
+  // que cocina una sola persona en la plancha (40-50). Con estos valores el personal queda en ~30-35%
+  // de las ventas, como en un restaurante de servicio completo bien llevado.
+  cubiertosPorCocinero: 30,
+  // Incluye barra, recepción y quien levanta las mesas (un mozo solo atiende 4-6 mesas a la vez).
+  cubiertosPorMozo: 28,
   deliveryPorPersonaSemana: 0.08,
   comisionApps: 0.25,
   remodelacionUSD: 90_000,

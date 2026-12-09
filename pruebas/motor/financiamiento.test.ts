@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { accionesParaFraccion, porcentajeFundador, totalAcciones } from '../../src/motor/empresa/accionistas';
-import { cuotaFrancesa } from '../../src/motor/empresa/finanzas';
-import { aplicarEnEstado, semanaEnEstado } from '../../src/motor/simulacion';
+import { PAISES } from '../../src/datos/paises';
+import { descuadre, mover, resultadoDelEjercicio } from '../../src/motor/contabilidad/libro';
+import { cierreAnualFinanzas, cuotaFrancesa } from '../../src/motor/empresa/finanzas';
+import { aplicarEnEstado, nuevaPartida, semanaEnEstado } from '../../src/motor/simulacion';
 import { invariantes, partidaCon } from '../ayudas';
 
 describe('préstamos', () => {
@@ -56,5 +58,43 @@ describe('accionistas y dilución', () => {
     const e = p.empresas[0];
     const r = aplicarEnEstado(p, { tipo: 'dividendos', empresaId: e.id, monto: 100_000 });
     expect(r.ok).toBe(false);
+  });
+});
+
+describe('impuestos', () => {
+  it('ganancias del año × tasa, descontando pérdidas de años anteriores (cuenta a mano)', () => {
+    const p = partidaCon('saas', 'impuestos', 'AR', 'heredero', 0.5);
+    const e = p.empresas[0];
+    const tasa = PAISES.AR.impuestos.ganancias;
+    // Año 1: se deja el resultado en una pérdida exacta de $10.000.
+    const ajuste = -1_000_000 - resultadoDelEjercicio(e.libro);
+    if (ajuste > 0) mover(e.libro, p.semana, 'Ventas de prueba', 'caja', 'ventas', ajuste);
+    else mover(e.libro, p.semana, 'Gasto de prueba', 'gastosGenerales', 'caja', -ajuste);
+    expect(resultadoDelEjercicio(e.libro)).toBe(-1_000_000);
+    const quebrantosAntes = e.quebrantos;
+    expect(cierreAnualFinanzas(p, e)).toEqual([]);
+    expect(e.quebrantos).toBe(quebrantosAntes + 1_000_000);
+    expect(resultadoDelEjercicio(e.libro)).toBe(0);
+    // Año 2: ganancia de $50.000 → paga el 30% de (50.000 − 10.000) = $12.000.
+    mover(e.libro, p.semana, 'Ventas de prueba', 'caja', 'ventas', 5_000_000);
+    const pasivoAntes = e.libro.saldos.impuestosAPagar;
+    const s = cierreAnualFinanzas(p, e);
+    const impuesto = Math.round(4_000_000 * tasa);
+    expect(s[0]?.titulo).toMatch(/impuesto a las ganancias/);
+    expect(e.libro.saldos.impuestosAPagar - pasivoAntes).toBe(-impuesto);
+    expect(e.tesoreria.aPagar.at(-1)?.monto).toBe(impuesto);
+    expect(e.quebrantos).toBe(quebrantosAntes);
+    expect(descuadre(e.libro)).toBe(0);
+  });
+
+  it('el sueldo de empleo llega neto de impuestos personales', () => {
+    const p = nuevaPartida({ semilla: 'empleo', nombre: 'Sam Prueba', pais: 'US', trasfondo: 'tecnico' });
+    aplicarEnEstado(p, { tipo: 'buscarTrabajo' });
+    const f = p.fundador;
+    expect(f.trabajo?.puesto).toBe('Técnica en climatización');
+    for (let i = 0; i < 4; i++) semanaEnEstado(p);
+    const bruto = f.trabajo!.sueldoBase; // la primera semana del juego: sin inflación acumulada todavía
+    expect(f.mesAnterior.sueldoNeto).toBeGreaterThan(bruto * (1 - PAISES.US.impuestos.personal) * 0.98);
+    expect(f.mesAnterior.sueldoNeto).toBeLessThan(bruto * (1 - PAISES.US.impuestos.personal) * 1.02);
   });
 });

@@ -26,6 +26,7 @@ import { CampoMoneda, Interruptor, Pestanas, Segmentado, Termino, Valor } from '
 import { GraficoBarras, GraficoLineas } from '../componentes/graficos';
 import { aUnidades, resultadosDe, ultimosMeses } from '../componentes/historia';
 import { useJuego } from '../juego';
+import { costoDeVidaPleno, sueldoBrutoParaVivir } from '../../motor/fundador';
 
 type Pestana = 'resultados' | 'balance' | 'caja' | 'prestamos' | 'socios' | 'vos' | 'diario';
 
@@ -458,7 +459,10 @@ function SueldoYDividendos({ e }: { e: Empresa }) {
             <span>Sueldo bruto por mes</span>
             <CampoMoneda valor={e.politicas.sueldoFundador} moneda={moneda} onCambio={(c) => hacer({ tipo: 'sueldoFundador', empresaId: e.id, monto: c })} />
           </label>
-          <p className="secundario chico">Es un gasto de la empresa. A vos te llega después de impuestos (~{formatoPorcentaje(dp.impuestos.personal, 0)}). Tu costo de vida sale de tu bolsillo.</p>
+          <p className="secundario chico">Es un gasto de la empresa. A vos te llega después de impuestos (~{formatoPorcentaje(dp.impuestos.personal, 0)}). Tu costo de vida sale de tu bolsillo: para cubrirlo necesitás cobrar unos <b>{formatoMoneda(sueldoBrutoParaVivir(p, e.pais), moneda)}</b> brutos por mes.</p>
+          {e.politicas.sueldoFundador < sueldoBrutoParaVivir(p, e.pais) * 0.95 && p.fundador.caja < costoDeVidaPleno(p) * 6 && (
+            <p className="nota aviso">Con este sueldo no te alcanza para vivir y tus ahorros son pocos: la diferencia se vuelve deuda personal, que paga intereses altos.</p>
+          )}
           <Interruptor valor={e.politicas.indexarPrecios} onCambio={(v) => hacer({ tipo: 'politicas', empresaId: e.id, indexarPrecios: v })}>
             Ajustar todos los meses por <Termino id="inflacion">inflación</Termino> (precios, presupuestos y sueldos)
           </Interruptor>
