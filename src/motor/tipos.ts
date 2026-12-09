@@ -200,6 +200,8 @@ export interface Prestamo {
   garantiaPersonal: boolean;
   cuotasImpagas: number;
   semanaOtorgado: number;
+  /** banco (Fase 1) o deuda para startups (venture debt, con warrants). */
+  tipo?: 'banco' | 'venture';
 }
 
 export type TipoAccionista = 'fundador' | 'amigosFamilia' | 'pool' | 'empleado' | 'inversor';
@@ -241,6 +243,12 @@ export interface Serie {
   senioridad: number;
   /** Derechos de veto sobre decisiones grandes. */
   vetos: boolean;
+  /** Derecho a poner su parte en las rondas siguientes. */
+  proRata?: boolean;
+  /** Obligación de acompañar una venta que aprueben la mayoría y esta serie. */
+  dragAlong?: boolean;
+  /** Fondo que lideró la serie. */
+  inversorLider?: string;
 }
 
 /** SAFE o nota convertible: plata que entra hoy y se convierte en acciones en la próxima ronda con precio. */
@@ -328,6 +336,12 @@ export interface TermSheet {
   vestingFundador: boolean;
   /** Acciones tuyas que el inversor compra (plata para vos). */
   secundaria: Centavos;
+  /** La serie nueva cobra antes que las anteriores en una venta (si no, a la par). */
+  senior: boolean;
+  /** Obligación de acompañar una venta (drag-along). */
+  dragAlong: boolean;
+  /** El pool nuevo se crea antes de la plata (te diluye solo a vos y a los de antes) o después (diluye a todos). */
+  poolAntes: boolean;
   vence: number;
   estado: 'ofrecido' | 'diligencia' | 'cerrado' | 'retirado' | 'rechazado' | 'vencido';
   negociaciones: number;
@@ -337,6 +351,13 @@ export interface TermSheet {
   pasos: string[];
   /** Avisado que vence pronto. */
   avisado?: boolean;
+  /** Cómo presentaste los números y qué mostraste (lo revisa la due diligence). */
+  presentacion: 'honesta' | 'optimista' | 'maquillada';
+  mostrado: Record<string, number>;
+  /** Puntaje de la empresa cuando se ofreció (0..1). */
+  puntaje: number;
+  /** Ya pasó la due diligence (por ejemplo, después de que bajaran la oferta): se cierra al aceptar. */
+  revisado?: boolean;
 }
 
 export interface ContactoInversor {
@@ -348,6 +369,8 @@ export interface ContactoInversor {
   recomendado: boolean;
   resultado: null | 'termSheet' | 'paso';
   motivo: string;
+  /** Semana en que se lo contactó. */
+  desde: number;
 }
 
 export interface ProcesoRonda {
@@ -388,6 +411,21 @@ export interface EstadoFinanciamiento {
   postulaciones: { programaId: string; semana: number; respuesta: number; estado: 'esperando' | 'aceptado' | 'rechazado' | 'enCurso' | 'terminado'; fin?: number }[];
   /** Semana de la última ronda fallida (los fondos se enteran). */
   rondaFallida: number;
+  /** Campaña de crowdfunding de acciones en curso. */
+  campania: CampaniaCrowdfunding | null;
+}
+
+export interface CampaniaCrowdfunding {
+  plataformaId: string;
+  /** Meta (si no se llega al mínimo, no se cobra nada). */
+  meta: Centavos;
+  minimo: Centavos;
+  /** Parte de la empresa que se ofrece si se llega a la meta. */
+  fraccion: number;
+  inicio: number;
+  fin: number;
+  recaudado: Centavos;
+  inversores: number;
 }
 
 // ---------------- Familias (operación propia de cada rubro) ----------------

@@ -32,7 +32,7 @@ export function crearFinanciamiento(p: EstadoPartida, nombreFundador: string): E
 /** Campos que agregó la Fase 2 (también los usa la migración de partidas viejas). */
 export function extrasFase2(): Pick<
   EstadoFinanciamiento,
-  'series' | 'convertibles' | 'proceso' | 'termSheets' | 'directorio' | 'vestingFundador' | 'marca' | 'historialInversores' | 'impulsoHasta' | 'postulaciones' | 'rondaFallida'
+  'series' | 'convertibles' | 'proceso' | 'termSheets' | 'directorio' | 'vestingFundador' | 'marca' | 'historialInversores' | 'impulsoHasta' | 'postulaciones' | 'rondaFallida' | 'campania'
 > {
   return {
     series: [],
@@ -46,6 +46,7 @@ export function extrasFase2(): Pick<
     impulsoHasta: -1,
     postulaciones: [],
     rondaFallida: -999,
+    campania: null,
   };
 }
 
@@ -86,6 +87,11 @@ export interface ParamsRonda {
   secundaria: Centavos;
   /** Si convierten los SAFE y notas pendientes (siempre en una ronda con precio). */
   convertir: boolean;
+  /** El pool nuevo se crea después de la plata: diluye también a los inversores nuevos. */
+  poolDespues?: boolean;
+  proRata?: boolean;
+  dragAlong?: boolean;
+  inversorLider?: string;
 }
 
 export interface CalculoRonda {
@@ -134,8 +140,9 @@ export function calcularRonda(e: Empresa, prm: ParamsRonda): CalculoRonda {
   let P = V / F;
   let porConv: { acciones: number; precio: number; por: 'tope' | 'descuento' | 'precio' }[] = [];
   let porSerie: { extra: number; antes: number; despues: number }[] = [];
+  const despues = !!prm.poolDespues;
   for (let it = 0; it < 200; it++) {
-    const Npre = F + X + S + D;
+    const Npre = F + (despues ? 0 : X) + S + D;
     P = V / Npre;
     // SAFE post-money: el tope se divide por la capitalización antes de la ronda (sin el pool nuevo).
     const capConv = F + S + D;
@@ -165,7 +172,7 @@ export function calcularRonda(e: Empresa, prm: ParamsRonda): CalculoRonda {
       return { extra: n * (cp1 / cp2 - 1), antes: cp1, despues: cp2 };
     });
     const D2 = porSerie.reduce((s, x) => s + x.extra, 0);
-    const X2 = Math.max(0, (q * (F + S2 + D2) * (1 + k) - poolActual) / (1 - q * (1 + k)));
+    const X2 = despues ? 0 : Math.max(0, (q * (F + S2 + D2) * (1 + k) - poolActual) / (1 - q * (1 + k)));
     if (Math.abs(S2 - S) < 0.01 && Math.abs(D2 - D) < 0.01 && Math.abs(X2 - X) < 0.01) {
       S = S2;
       D = D2;
@@ -177,7 +184,7 @@ export function calcularRonda(e: Empresa, prm: ParamsRonda): CalculoRonda {
     X = X2;
   }
   // Acciones enteras.
-  const poolNuevas = Math.max(0, Math.round(X));
+  let poolNuevas = Math.max(0, Math.round(X));
   const conversiones = convs.map((c, i) => ({
     id: c.id,
     nombre: c.nombre,
@@ -193,7 +200,12 @@ export function calcularRonda(e: Empresa, prm: ParamsRonda): CalculoRonda {
   const nuevas = prm.aportes
     .filter((a) => a.monto > 0)
     .map((a) => ({ nombre: a.nombre, inversorId: a.inversorId, tipo: a.tipo ?? ('inversor' as const), monto: a.monto, acciones: Math.max(1, Math.round(a.monto / P)) }));
-  const totalDespues = Npre + nuevas.reduce((s, n) => s + n.acciones, 0);
+  let totalDespues = Npre + nuevas.reduce((s, n) => s + n.acciones, 0);
+  if (despues) {
+    // Pool después de la plata: se emite al final y diluye a todos, inversores nuevos incluidos.
+    poolNuevas = Math.max(0, Math.round((q * totalDespues - poolActual) / (1 - q)));
+    totalDespues += poolNuevas;
+  }
   const fundador = e.financiamiento.accionistas.find((a) => a.tipo === 'fundador');
   const accFund = fundador?.acciones ?? 0;
   const secAcciones = prm.secundaria > 0 ? Math.min(Math.floor(accFund * 0.5), Math.round(prm.secundaria / P)) : 0;
@@ -202,7 +214,7 @@ export function calcularRonda(e: Empresa, prm: ParamsRonda): CalculoRonda {
 
   pasos.push(`Valuación antes de la plata (pre-money): ${formatoMoneda(V, moneda)}. Plata nueva: ${formatoMoneda(M, moneda)}. Después (post-money): ${formatoMoneda(V + M, moneda)}.`);
   pasos.push(`Acciones antes de la ronda: ${formatoNumero(F)} (incluye el pool de opciones y las opciones ya dadas).`);
-  if (poolNuevas > 0) pasos.push(`Se amplía el pool de opciones con ${formatoNumero(poolNuevas)} acciones para que quede en ${formatoPorcentaje(q, 0)} después de la ronda. Se crea antes de la plata: diluye solo a los que ya estaban.`);
+  if (poolNuevas > 0 && !despues) pasos.push(`Se amplía el pool de opciones con ${formatoNumero(poolNuevas)} acciones para que quede en ${formatoPorcentaje(q, 0)} después de la ronda. Se crea antes de la plata: diluye solo a los que ya estaban.`);
   for (const c of conversiones) {
     pasos.push(
       `${c.nombre} convierte ${formatoMoneda(c.monto, moneda)} a ${formatoMoneda(Math.round(c.precio * 100) / 100, moneda)} por acción (${c.por === 'tope' ? 'por el tope de valuación' : c.por === 'descuento' ? 'con su descuento' : 'al precio de la ronda'}): ${formatoNumero(c.acciones)} acciones.`,
@@ -213,6 +225,7 @@ export function calcularRonda(e: Empresa, prm: ParamsRonda): CalculoRonda {
   }
   pasos.push(`Precio por acción = pre-money ÷ acciones antes de la ronda = ${formatoMoneda(V, moneda)} ÷ ${formatoNumero(Npre)} = ${formatoMoneda(Math.round(P * 100) / 100, moneda)}.`);
   for (const n of nuevas) pasos.push(`${n.nombre} pone ${formatoMoneda(n.monto, moneda)} y recibe ${formatoNumero(n.acciones)} acciones.`);
+  if (poolNuevas > 0 && despues) pasos.push(`Después de la plata se amplía el pool de opciones con ${formatoNumero(poolNuevas)} acciones para que quede en ${formatoPorcentaje(q, 0)}: diluye a todos, también a los inversores nuevos.`);
   if (secAcciones > 0) pasos.push(`Además te compran ${formatoNumero(secAcciones)} acciones tuyas por ${formatoMoneda(secMonto, moneda)} (venta secundaria: la plata va a tu bolsillo, no a la empresa).`);
   const fundadorAntes = F > 0 ? accFund / F : 0;
   const fundadorDespues = totalDespues > 0 ? (accFund - secAcciones) / totalDespues : 0;
@@ -235,7 +248,7 @@ export function calcularRonda(e: Empresa, prm: ParamsRonda): CalculoRonda {
   };
 }
 
-function agregarTenencia(p: EstadoPartida, e: Empresa, fila: Omit<Accionista, 'id'>): void {
+export function agregarTenencia(p: EstadoPartida, e: Empresa, fila: Omit<Accionista, 'id'>): void {
   const existente = e.financiamiento.accionistas.find((a) => a.nombre === fila.nombre && claseDe(a) === (fila.clase ?? ORDINARIAS) && a.tipo === fila.tipo);
   if (existente) {
     existente.acciones += fila.acciones;
@@ -285,6 +298,9 @@ export function aplicarRonda(p: EstadoPartida, e: Empresa, prm: ParamsRonda, c: 
     antidilucion: prm.antidilucion,
     senioridad: prm.senior ? maxSen + 1 : maxSen,
     vetos: prm.vetos,
+    proRata: !!prm.proRata,
+    dragAlong: !!prm.dragAlong,
+    ...(prm.inversorLider ? { inversorLider: prm.inversorLider } : {}),
   };
   fin.series.push(serie);
   // Convertibles → acciones de la serie nueva.
@@ -355,10 +371,13 @@ export function venderSecundaria(p: EstadoPartida, e: Empresa, comprador: string
 
 // ---------------- SAFE y notas ----------------
 
+/** Condiciones de un SAFE o una nota (las de un term sheet, o las de una aceleradora o un puente). */
+export type CondicionesConvertible = Pick<TermSheet, 'instrumento' | 'preMoney' | 'monto' | 'descuento' | 'tasaAnual' | 'etapa'> & { sinTope?: boolean };
+
 /** Emite un SAFE o una nota convertible: entra la plata y queda pendiente de convertir. */
-export function emitirConvertible(p: EstadoPartida, e: Empresa, ts: TermSheet, nombre: string, inversorId: string, monto: Centavos): Convertible {
+export function emitirConvertible(p: EstadoPartida, e: Empresa, ts: CondicionesConvertible, nombre: string, inversorId: string, monto: Centavos): Convertible {
   const moneda = monedaDe(e.pais);
-  const tope = ts.preMoney + ts.monto;
+  const tope = ts.sinTope ? null : ts.preMoney + ts.monto;
   const c: Convertible = {
     id: nuevoId(p, 'cv'),
     tipo: ts.instrumento === 'nota' ? 'nota' : 'safe',
@@ -382,9 +401,9 @@ export function emitirConvertible(p: EstadoPartida, e: Empresa, ts: TermSheet, n
     monto,
     accionesNuevas: 0,
     precioPorAccion: 0,
-    preMoney: ts.preMoney,
-    postMoney: tope,
-    detalle: `${c.tipo === 'nota' ? 'Nota convertible' : 'SAFE'} de ${nombre}: ${formatoMoneda(monto, moneda)} con tope de ${formatoMoneda(tope, moneda)}${c.descuento > 0 ? ` y ${formatoPorcentaje(c.descuento, 0)} de descuento` : ''}. Se convierte en acciones en la próxima ronda con precio.`,
+    preMoney: tope != null ? ts.preMoney : 0,
+    postMoney: tope ?? 0,
+    detalle: `${c.tipo === 'nota' ? 'Nota convertible' : 'SAFE'} de ${nombre}: ${formatoMoneda(monto, moneda)}${tope != null ? ` con tope de ${formatoMoneda(tope, moneda)}` : ' sin tope'}${c.descuento > 0 ? ` y ${formatoPorcentaje(c.descuento, 0)} de descuento` : ''}${c.tipo === 'nota' ? ` e interés del ${formatoPorcentaje(c.tasaAnual, 0)} anual` : ''}. Se convierte en acciones en la próxima ronda con precio.`,
     etapa: ts.etapa,
     inversores: [nombre],
   });

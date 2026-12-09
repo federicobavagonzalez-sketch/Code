@@ -80,22 +80,21 @@ export function factorMoral(moral: number): number {
 }
 
 /** Área principal donde trabaja el fundador según el rubro y sus habilidades. */
-export function areaDelFundador(p: EstadoPartida, e: Empresa): { area: string; rendimiento: number } | null {
+export function areaDelFundador(p: EstadoPartida, e: Empresa): { area: string; rendimiento: number; distraido?: boolean } | null {
   if (!e.politicas.fundadorEnOperacion) return null;
   const f = p.fundador;
+  // Levantar una ronda (reuniones, viajes, due diligence) te saca medio tiempo de la operación.
+  const fin = e.financiamiento;
+  const distraido = fin.proceso != null || fin.termSheets.some((t) => t.estado === 'ofrecido' || t.estado === 'diligencia');
+  const k = distraido ? 0.5 : 1;
+  const r = (area: string, rendimiento: number) => ({ area, rendimiento: rendimiento * k, ...(distraido ? { distraido } : {}) });
   switch (e.familia) {
     case 'software':
-      return f.habilidades.tecnica >= 45
-        ? { area: 'ingenieria', rendimiento: f.habilidades.tecnica / 100 }
-        : { area: 'ventas', rendimiento: f.habilidades.ventas / 100 };
+      return f.habilidades.tecnica >= 45 ? r('ingenieria', f.habilidades.tecnica / 100) : r('ventas', f.habilidades.ventas / 100);
     case 'hogar':
-      return f.conocimiento.hogar >= 50
-        ? { area: 'tecnicos', rendimiento: Math.min(1, f.conocimiento.hogar / 85) }
-        : { area: 'atencion', rendimiento: 0.5 + f.habilidades.ventas / 200 };
+      return f.conocimiento.hogar >= 50 ? r('tecnicos', Math.min(1, f.conocimiento.hogar / 85)) : r('atencion', 0.5 + f.habilidades.ventas / 200);
     case 'gastronomia':
-      return f.conocimiento.gastronomia >= 50
-        ? { area: 'cocina', rendimiento: Math.min(1.1, f.conocimiento.gastronomia / 80) }
-        : { area: 'salon', rendimiento: 0.5 + f.habilidades.ventas / 200 };
+      return f.conocimiento.gastronomia >= 50 ? r('cocina', Math.min(1.1, f.conocimiento.gastronomia / 80)) : r('salon', 0.5 + f.habilidades.ventas / 200);
   }
 }
 
@@ -121,7 +120,7 @@ export function capacidadArea(p: EstadoPartida, e: Empresa, areaId: string, bonu
   const fund = areaDelFundador(p, e);
   if (fund && fund.area === areaId) {
     valor += fund.rendimiento;
-    pasos.push(`+ ${formatoNumero(fund.rendimiento, 2)} por vos, que trabajás en el área`);
+    pasos.push(`+ ${formatoNumero(fund.rendimiento, 2)} por vos, que trabajás en el área${fund.distraido ? ' (a medio tiempo: estás levantando una ronda)' : ''}`);
   }
   pasos.push(`= ${formatoNumero(valor, 1)} personas equivalentes`);
   return { valor, pasos };

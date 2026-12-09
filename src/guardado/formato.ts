@@ -3,6 +3,7 @@
 // Sin dependencias del navegador más allá de CompressionStream (también existe en Node 18+).
 
 import { extrasFase2 } from '../motor/financiamiento/capital';
+import { crearAzar } from '../motor/nucleo/azar';
 import { VERSION_FORMATO, type EstadoPartida } from '../motor/tipos';
 
 export class ErrorGuardado extends Error {}
@@ -16,6 +17,8 @@ type Objeto = Record<string, unknown>;
 export const MIGRACIONES: Record<number, (x: Objeto) => Objeto> = {
   // 1 → 2 (Fase 2): financiamiento completo (series, SAFE, directorio...) y la cuenta de notas convertibles.
   1: (x) => {
+    const azar = x.azar as Objeto | undefined;
+    if (azar && !azar.inversion) azar.inversion = crearAzar(`${String(x.semilla)}::inversion`);
     for (const e of (x.empresas ?? []) as Objeto[]) {
       const fin = e.financiamiento as Objeto;
       const extras = extrasFase2() as unknown as Objeto;

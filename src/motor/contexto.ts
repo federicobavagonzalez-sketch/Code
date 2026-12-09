@@ -7,7 +7,7 @@ import { RUBRO_SAAS } from '../datos/rubros/saas';
 import type { DatosCiudad, DatosPais, DatosRubroBase, PuestoId, RubroId } from '../datos/tipos';
 import { elegir, type EstadoAzar } from './nucleo/azar';
 import { fecha, type Fecha } from './nucleo/calendario';
-import { centavos, type Centavos, type MonedaId } from './nucleo/dinero';
+import { centavos, redondear, type Centavos, type MonedaId } from './nucleo/dinero';
 import { NOMBRES, PARTES_EMPRESA } from '../datos/nombres';
 import type { Empresa, EstadoPais, EstadoPartida, PaisId } from './tipos';
 
@@ -75,6 +75,14 @@ export function importadoUSD(p: EstadoPartida, pais: PaisId, usd: number): Centa
   // Los precios en dólares también tienen algo de inflación propia (la de EE. UU.).
   const inflUSD = p.mundo.paises.US.indicePrecios;
   return centavos(usd * d.recargoImportados * ep.tipoDeCambio * inflUSD);
+}
+
+/**
+ * Dólares de 2026 a moneda local de hoy, al tipo de cambio de hoy y con la inflación del dólar.
+ * Para plata que se mueve en dólares (inversiones, abogados de EE. UU.), no para precios locales.
+ */
+export function deUSD(p: EstadoPartida, pais: PaisId, usd: number): Centavos {
+  return redondear(usd * 100 * p.mundo.paises[pais].tipoDeCambio * p.mundo.paises.US.indicePrecios);
 }
 
 /** Pasa centavos de moneda local a dólares (para comparar y valuar). */

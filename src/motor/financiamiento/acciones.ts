@@ -1,0 +1,53 @@
+// Las decisiones de financiamiento de la Fase 2 (una sola acción con variantes) y lo que pasa
+// cada semana: rondas, ofertas, programas, campañas, cambios de sociedad y notas.
+
+import type { EtapaRonda, Instrumento } from '../../datos/tipos';
+import type { Empresa, EstadoPartida, ProcesoRonda, Suceso } from '../tipos';
+import { cambiarSociedad, iniciarCampania, pedirDeudaVenture, pedirPuente, postularPrograma, semanaFuentes } from './fuentes';
+import { aceptarTermSheet, cancelarRonda, contactarInversor, iniciarRonda, negociarTermSheet, rechazarTermSheet, semanaRondas, type PedidoNegociacion, type Resultado } from './rondas';
+
+export type AccionFinanciamiento =
+  | { tipo: 'iniciarRonda'; etapa: EtapaRonda; instrumento: Instrumento; monto: number; presentacion: ProcesoRonda['presentacion']; inversores?: string[] }
+  | { tipo: 'contactarInversor'; inversorId: string }
+  | { tipo: 'cancelarRonda' }
+  | { tipo: 'negociar'; termSheetId: string; pedido: PedidoNegociacion }
+  | { tipo: 'aceptar'; termSheetId: string }
+  | { tipo: 'rechazar'; termSheetId: string }
+  | { tipo: 'deudaVenture'; monto: number }
+  | { tipo: 'postular'; programaId: string }
+  | { tipo: 'crowdfunding'; plataformaId: string; meta: number; fraccion: number }
+  | { tipo: 'puente'; monto: number }
+  | { tipo: 'sociedad'; sociedad: string; delaware: boolean };
+
+export function accionFinanciamiento(p: EstadoPartida, e: Empresa, a: AccionFinanciamiento): Resultado & { sucesos?: Suceso[] } {
+  switch (a?.tipo) {
+    case 'iniciarRonda':
+      return iniciarRonda(p, e, { etapa: a.etapa, instrumento: a.instrumento, monto: a.monto, presentacion: a.presentacion, inversores: a.inversores });
+    case 'contactarInversor':
+      return contactarInversor(p, e, a.inversorId);
+    case 'cancelarRonda':
+      return cancelarRonda(p, e);
+    case 'negociar':
+      return negociarTermSheet(p, e, a.termSheetId, a.pedido ?? {});
+    case 'aceptar':
+      return aceptarTermSheet(p, e, a.termSheetId);
+    case 'rechazar':
+      return rechazarTermSheet(p, e, a.termSheetId);
+    case 'deudaVenture':
+      return pedirDeudaVenture(p, e, a.monto);
+    case 'postular':
+      return postularPrograma(p, e, a.programaId);
+    case 'crowdfunding':
+      return iniciarCampania(p, e, a.plataformaId, a.meta, a.fraccion);
+    case 'puente':
+      return pedirPuente(p, e, a.monto);
+    case 'sociedad':
+      return cambiarSociedad(p, e, a.sociedad, !!a.delaware);
+  }
+  return { ok: false, mensaje: 'Decisión de financiamiento desconocida.' };
+}
+
+/** Todo lo de financiamiento que pasa en una semana. */
+export function semanaFinanciamiento(p: EstadoPartida, e: Empresa): Suceso[] {
+  return [...semanaRondas(p, e), ...semanaFuentes(p, e)];
+}

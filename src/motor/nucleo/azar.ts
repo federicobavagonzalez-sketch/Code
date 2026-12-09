@@ -10,7 +10,7 @@ export interface EstadoAzar {
 }
 
 // Flujos separados por sistema: sumar un evento nuevo no cambia el mercado, y viceversa.
-export const FLUJOS = ['mundo', 'mercado', 'equipo', 'eventos', 'competidores', 'nombres', 'operacion'] as const;
+export const FLUJOS = ['mundo', 'mercado', 'equipo', 'eventos', 'competidores', 'nombres', 'operacion', 'inversion'] as const;
 export type FlujoAzar = (typeof FLUJOS)[number];
 
 /** Convierte un texto en cuatro números de 32 bits (hash cyrb128). */

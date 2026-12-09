@@ -15,7 +15,7 @@ import {
   type CuentaActivo,
   type CuentaGasto,
 } from '../contabilidad/libro';
-import { aUSD, datosPais, fechaDe, limitar, localHoy, monedaDe, nuevoId } from '../contexto';
+import { aUSD, datosPais, deUSD, fechaDe, limitar, localHoy, monedaDe, nuevoId } from '../contexto';
 import { elegir, type EstadoAzar } from '../nucleo/azar';
 import { formatoMoneda, formatoNumero, formatoPorcentaje, redondear, type Centavos } from '../nucleo/dinero';
 import type { Empresa, EstadoPartida, Prestamo, Suceso } from '../tipos';
@@ -263,6 +263,8 @@ export function cierreMensualFinanzas(p: EstadoPartida, e: Empresa): Suceso[] {
   // Gastos fijos de la sociedad (contador, libros, presentaciones).
   const soc = dp.sociedades.find((s) => s.id === e.sociedad);
   if (soc) gastar(p, e, 'gastosGenerales', localHoy(p, e.pais, soc.costoMensual), 'Contador y gastos de la sociedad', { iva: true });
+  // La sociedad de Delaware (si operás en otro país): agente registrado, impuestos de franquicia y contador en EE. UU.
+  if (e.delaware && e.pais !== 'US') gastar(p, e, 'gastosGenerales', deUSD(p, e.pais, 900), 'Mantenimiento de la sociedad en Delaware');
 
   amortizar(p, e);
 
