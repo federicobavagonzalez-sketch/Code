@@ -303,7 +303,9 @@ export interface EstadoDirectorio {
   /** Lo que prometiste al cerrar la última ronda (con qué se te va a medir). */
   plan: null | { metrica: string; nombre: string; inicial: number; objetivo: number; desde: number; hasta: number };
   advertencias: number;
-  actas: { semana: number; texto: string; confianza: number }[];
+  actas: { semana: number; texto: string; confianza: number; pasos?: string[] }[];
+  /** Lo que prometiste cuando te advirtieron (por ejemplo, bajar el consumo de caja). */
+  compromiso?: { consumo: Centavos; hasta: number } | null;
 }
 
 /** Acciones del fundador sujetas a vesting: si te vas (o te echan) antes, la empresa recompra lo no ganado. */

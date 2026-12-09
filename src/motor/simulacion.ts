@@ -33,6 +33,7 @@ import { responderEvento, semanaEventos, variablesEmpresa, vencerEventos } from 
 import { familiaDe } from './familias';
 import { accionFinanciamiento, semanaFinanciamiento, type AccionFinanciamiento } from './financiamiento/acciones';
 import { crearFinanciamiento } from './financiamiento/capital';
+import { aprobacion, mesExterna, semanaDirectorio } from './financiamiento/directorio';
 import { parteFundador } from './financiamiento/waterfall';
 import { marcaVigente, mesesDeCaja, valuacion } from './empresa/valuacion';
 import { cierreMesFundador, crearFundador, movimientosVacios, trabajoPosible } from './fundador';
@@ -372,7 +373,12 @@ export function aplicarEnEstado(p: EstadoPartida, a: Accion): ResultadoAccion {
     const { empresa } = fundarEmpresa(p, a.config);
     return { ok: true, mensaje: `¡Fundaste ${empresa.nombre}!`, pasos: prev.pasos };
   }
-  if (a.tipo === 'responderEvento') return responderEvento(p, a.eventoId, a.opcionId, p.azar.eventos);
+  if (a.tipo === 'responderEvento') {
+    const ev = p.pendientes.find((x) => x.id === a.eventoId);
+    const r = responderEvento(p, a.eventoId, a.opcionId, p.azar.eventos);
+    if (r.sucesos && r.sucesos.length > 0) agregarNoticias(p, r.sucesos, ev?.empresaId ?? undefined);
+    return { ok: r.ok, mensaje: r.mensaje };
+  }
   if (a.tipo === 'buscarTrabajo') {
     if (empresasActivas(p).length > 0) return { ok: false, mensaje: 'Mientras manejás tu empresa no podés tener otro trabajo de tiempo completo.' };
     if (p.fundador.trabajo) return { ok: false, mensaje: 'Ya tenés trabajo.' };
@@ -388,10 +394,13 @@ export function aplicarEnEstado(p: EstadoPartida, a: Accion): ResultadoAccion {
   if (e.estado !== 'operando') return { ok: false, mensaje: 'Esa empresa ya no opera.' };
   const moneda = monedaDe(e.pais);
   switch (a.tipo) {
-    case 'sueldoFundador':
+    case 'sueldoFundador': {
       if (!esNumero(a.monto) || a.monto < 0) return { ok: false, mensaje: 'Monto inválido.' };
+      const ap = aprobacion(p, e, 'sueldo', { monto: redondear(a.monto), anterior: e.politicas.sueldoFundador });
+      if (ap && !ap.aprobado) return { ok: false, mensaje: ap.texto };
       e.politicas.sueldoFundador = redondear(a.monto);
-      return { ok: true, mensaje: `Tu sueldo bruto pasa a ser ${formatoMoneda(e.politicas.sueldoFundador, moneda)} por mes.` };
+      return { ok: true, mensaje: `Tu sueldo bruto pasa a ser ${formatoMoneda(e.politicas.sueldoFundador, moneda)} por mes.${ap ? ` ${ap.texto}` : ''}` };
+    }
     case 'politicas':
       if (typeof a.indexarPrecios === 'boolean') e.politicas.indexarPrecios = a.indexarPrecios;
       if (typeof a.fundadorEnOperacion === 'boolean') e.politicas.fundadorEnOperacion = a.fundadorEnOperacion;
@@ -444,6 +453,8 @@ export function aplicarEnEstado(p: EstadoPartida, a: Accion): ResultadoAccion {
     }
     case 'pedirPrestamo': {
       if (!esNumero(a.monto) || !esNumero(a.plazoMeses)) return { ok: false, mensaje: 'Datos inválidos.' };
+      const apr = aprobacion(p, e, 'prestamo', { monto: redondear(a.monto) });
+      if (apr && !apr.aprobado) return { ok: false, mensaje: apr.texto };
       const ev = evaluarPrestamo(p, e, redondear(a.monto), a.plazoMeses, !!a.garantiaPersonal);
       if (!ev.aprobado) {
         e.financiamiento.ultimoRechazo = p.semana;
@@ -458,6 +469,8 @@ export function aplicarEnEstado(p: EstadoPartida, a: Accion): ResultadoAccion {
     }
     case 'amigosFamilia': {
       if (!esNumero(a.monto) || !esNumero(a.fraccion)) return { ok: false, mensaje: 'Datos inválidos.' };
+      const apa = aprobacion(p, e, 'acciones');
+      if (apa && !apa.aprobado) return { ok: false, mensaje: apa.texto };
       const ref = valuacion(p, e).valor;
       const oferta = evaluarAmigosFamilia(p, e, redondear(a.monto), a.fraccion, ref);
       if (!oferta.aceptan) return { ok: false, mensaje: oferta.motivo, pasos: oferta.pasos };
@@ -467,12 +480,16 @@ export function aplicarEnEstado(p: EstadoPartida, a: Accion): ResultadoAccion {
     case 'aporteFundador': {
       if (!esNumero(a.monto) || a.monto <= 0) return { ok: false, mensaje: 'Monto inválido.' };
       if (a.monto > p.fundador.caja) return { ok: false, mensaje: 'No tenés tanta plata personal.' };
+      const apf = aprobacion(p, e, 'acciones');
+      if (apf && !apf.aprobado) return { ok: false, mensaje: apf.texto };
       const ref = valuacion(p, e).valor;
       const r = hacerAporteFundador(p, e, redondear(a.monto), ref);
       return { ok: true, mensaje: `Pusiste ${formatoMoneda(r.monto, moneda)} y recibiste ${formatoNumero(r.accionesNuevas)} acciones nuevas. Tenés el ${formatoPorcentaje(porcentajeFundador(e))}.` };
     }
     case 'poolOpciones': {
       if (!esNumero(a.fraccion) || a.fraccion <= 0 || a.fraccion > 0.25) return { ok: false, mensaje: 'El pool tiene que ser entre 1% y 25%.' };
+      const app = aprobacion(p, e, 'acciones');
+      if (app && !app.aprobado) return { ok: false, mensaje: app.texto };
       const r = ampliarPool(p, e, a.fraccion);
       return { ok: r.nuevas > 0, mensaje: r.texto };
     }
@@ -482,9 +499,13 @@ export function aplicarEnEstado(p: EstadoPartida, a: Accion): ResultadoAccion {
       const max = Math.min(gananciasDistribuibles(e), Math.max(0, e.libro.saldos.caja));
       if (e.mora.vencido > 0) return { ok: false, mensaje: 'No se pueden repartir dividendos con pagos atrasados.' };
       if (monto > max) return { ok: false, mensaje: `Como máximo podés repartir ${formatoMoneda(max, moneda)}: las ganancias acumuladas (sin contar el capital) y la caja disponible.` };
+      const apd = aprobacion(p, e, 'dividendos');
+      if (apd && !apd.aprobado) return { ok: false, mensaje: apd.texto };
       return repartirDividendos(p, e, monto);
     }
     case 'cerrarEmpresa': {
+      const apc = aprobacion(p, e, 'cierre');
+      if (apc && !apc.aprobado) return { ok: false, mensaje: apc.texto };
       const sucesos = cerrarOQuebrar(p, e, false);
       return { ok: true, mensaje: sucesos.map((s) => s.texto).join(' ') };
     }
@@ -687,9 +708,19 @@ export function semanaEnEstado(p: EstadoPartida): Suceso[] {
       if (e.historial.length > MAX_HISTORIAL) e.historial.splice(0, e.historial.length - MAX_HISTORIAL);
       s.push(...alertasMensuales(e));
     }
-    if (debeQuebrar(e)) s.push(...cerrarOQuebrar(p, e, true));
+    s.push(...semanaDirectorio(p, e, f.esFinDeTrimestre));
+    if (e.estado === 'operando' && debeQuebrar(e)) s.push(...cerrarOQuebrar(p, e, true));
     agregarNoticias(p, s, e.id);
     todos.push(...s);
+  }
+
+  if (f.esFinDeMes) {
+    for (const e of p.empresas) {
+      if (e.estado !== 'sinVos') continue;
+      const s = mesExterna(p, e);
+      agregarNoticias(p, s, e.id);
+      todos.push(...s);
+    }
   }
 
   const vencidos = vencerEventos(p, p.azar.eventos);

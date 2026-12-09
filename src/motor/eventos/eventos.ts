@@ -12,6 +12,7 @@ import { formatoMoneda, redondear, type Centavos } from '../nucleo/dinero';
 import { salidaEjecutivo, totalPersonas } from '../empresa/equipo';
 import { gastar, vender } from '../empresa/finanzas';
 import { familiaDe } from '../familias';
+import { PREFIJO_EVENTO, responderDirectorio } from '../financiamiento/directorio';
 import type { Empresa, EstadoPartida, EventoPendiente, Suceso } from '../tipos';
 
 /** Variables comunes a todas las empresas (más las de su familia y su país). */
@@ -147,9 +148,15 @@ export function semanaEventos(p: EstadoPartida, e: Empresa, az: EstadoAzar): Suc
 }
 
 /** Responde un evento pendiente con una opción. Devuelve el texto del resultado. */
-export function responderEvento(p: EstadoPartida, eventoId: string, opcionId: string, az: EstadoAzar): { ok: boolean; mensaje: string } {
+export function responderEvento(p: EstadoPartida, eventoId: string, opcionId: string, az: EstadoAzar): { ok: boolean; mensaje: string; sucesos?: Suceso[] } {
   const ev = p.pendientes.find((x) => x.id === eventoId);
   if (!ev) return { ok: false, mensaje: 'Ese evento ya no está pendiente.' };
+  if (ev.defId.startsWith(PREFIJO_EVENTO)) {
+    if (!ev.opciones.some((o) => o.id === opcionId)) return { ok: false, mensaje: 'Opción desconocida.' };
+    p.pendientes = p.pendientes.filter((x) => x.id !== eventoId);
+    const r = responderDirectorio(p, ev, opcionId);
+    return { ...r, mensaje: `Elegiste: ${ev.opciones.find((o) => o.id === opcionId)!.texto}. ${r.mensaje}` };
+  }
   const d = EVENTOS.find((x) => x.id === ev.defId);
   const op = d?.opciones?.find((o) => o.id === opcionId);
   if (!d || !op) return { ok: false, mensaje: 'Opción desconocida.' };
@@ -167,9 +174,10 @@ export function vencerEventos(p: EstadoPartida, az: EstadoAzar): Suceso[] {
   for (const ev of [...p.pendientes]) {
     if (ev.vence > p.semana) continue;
     const d = EVENTOS.find((x) => x.id === ev.defId);
-    const porDefecto = d?.porDefecto ?? d?.opciones?.[d.opciones.length - 1]?.id ?? '';
+    const porDefecto = d?.porDefecto ?? d?.opciones?.[d.opciones.length - 1]?.id ?? ev.opciones[ev.opciones.length - 1]?.id ?? '';
     const r = responderEvento(p, ev.id, porDefecto, az);
     sucesos.push({ tipo: 'empresa', titulo: `No decidiste a tiempo: ${ev.titulo}`, texto: r.mensaje, frena: false });
+    if (r.sucesos) sucesos.push(...r.sucesos);
   }
   return sucesos;
 }

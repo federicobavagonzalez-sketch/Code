@@ -1,0 +1,467 @@
+// El directorio: se reúne cada trimestre, te mide contra el plan que prometiste, vota las
+// decisiones grandes (los vetos de los inversores), te advierte y, si pierde la confianza y vos
+// perdiste la mayoría, te echa de gerente general. La empresa sigue sin vos (con un modelo más
+// simple, mensual) y vos seguís como accionista: cobrás si algún día se vende.
+
+import { INVERSORES } from '../../datos/inversores';
+import { PAISES } from '../../datos/paises';
+import { estadoResultados, sumarMovimientos } from '../contabilidad/libro';
+import { aUSD, deUSD, limitar, monedaDe, nuevoId, RUBROS } from '../contexto';
+import { buscarCandidatos } from '../empresa/equipo';
+import { gastar } from '../empresa/finanzas';
+import { mesesDeCaja, valuacion } from '../empresa/valuacion';
+import { entre, normal, sucede } from '../nucleo/azar';
+import { formatoMoneda, formatoNumero, formatoPorcentaje, redondear, type Centavos } from '../nucleo/dinero';
+import type { Director, Empresa, EmpresaExterna, EstadoPartida, EventoPendiente, Suceso } from '../tipos';
+import { ajustePais, humorPara, metricasInversor } from './rondas';
+import { ORDINARIAS, recomprarNoGanadas } from './capital';
+import { waterfall } from './waterfall';
+
+export const PREFIJO_EVENTO = 'directorio.';
+
+function inversorDe(d: Director) {
+  return d.inversorId ? INVERSORES.find((x) => x.id === d.inversorId) : undefined;
+}
+
+/** Hay directorio de verdad cuando hay directores que no son tuyos. */
+export function tieneDirectorio(e: Empresa): boolean {
+  return e.financiamiento.directorio.directores.some((d) => d.rol === 'inversor' || d.rol === 'independiente');
+}
+
+/** Si tenés la mayoría de las acciones comunes (el director de los comunes vota con vos). */
+export function controlasComunes(e: Empresa): boolean {
+  let tuyas = 0;
+  let total = 0;
+  for (const a of e.financiamiento.accionistas) {
+    if (a.tipo === 'pool' || (a.clase ?? ORDINARIAS) !== ORDINARIAS) continue;
+    total += a.acciones;
+    if (a.tipo === 'fundador') tuyas += a.acciones;
+  }
+  return total > 0 && tuyas / total > 0.5;
+}
+
+function pacienciaMedia(e: Empresa): number {
+  const ps = e.financiamiento.directorio.directores.map((d) => inversorDe(d)?.personalidad.paciencia).filter((x): x is number => x != null);
+  return ps.length > 0 ? ps.reduce((s, x) => s + x, 0) / ps.length : 0.6;
+}
+
+// ---------------- Votación ----------------
+
+export interface VotoDirector {
+  director: Director;
+  contraVos: boolean;
+  motivo: string;
+}
+
+export function votacionDespido(_p: EstadoPartida, e: Empresa): { votos: VotoDirector[]; contra: number; total: number; echan: boolean } {
+  const dir = e.financiamiento.directorio;
+  const conf = dir.confianza;
+  const comunes = controlasComunes(e);
+  const votos = dir.directores.map((d): VotoDirector => {
+    switch (d.rol) {
+      case 'fundador':
+        return { director: d, contraVos: false, motivo: 'Sos vos.' };
+      case 'comunes':
+        return comunes
+          ? { director: d, contraVos: false, motivo: 'Lo eligen los accionistas comunes y vos tenés la mayoría.' }
+          : { director: d, contraVos: conf < 30, motivo: 'Ya no tenés la mayoría de las comunes: vota según cómo va la empresa.' };
+      case 'inversor': {
+        const pac = inversorDe(d)?.personalidad.paciencia ?? 0.5;
+        const umbral = 35 - 10 * (pac - 0.5);
+        return { director: d, contraVos: conf < umbral, motivo: conf < umbral ? 'Perdió la confianza en vos.' : 'Todavía te banca.' };
+      }
+      case 'independiente':
+        return { director: d, contraVos: conf < 28, motivo: conf < 28 ? 'Cree que la empresa necesita otro gerente.' : 'Cree que hay que darte tiempo.' };
+    }
+  });
+  const contra = votos.filter((v) => v.contraVos).length;
+  return { votos, contra, total: votos.length, echan: contra > votos.length / 2 };
+}
+
+// ---------------- Aprobaciones (vetos) ----------------
+
+export type DecisionGrande = 'dividendos' | 'prestamo' | 'sueldo' | 'acciones' | 'cierre';
+
+/**
+ * Si los inversores tienen derechos de veto, las decisiones grandes pasan por el directorio.
+ * Devuelve null si no hace falta aprobación.
+ */
+export function aprobacion(_p: EstadoPartida, e: Empresa, decision: DecisionGrande, datos: { monto?: Centavos; anterior?: Centavos } = {}): { aprobado: boolean; texto: string } | null {
+  const fin = e.financiamiento;
+  if (!fin.series.some((s) => s.vetos)) return null;
+  const conf = fin.directorio.confianza;
+  const caja = mesesDeCaja(e).meses;
+  const moneda = monedaDe(e.pais);
+  const ult = e.historial.slice(-12);
+  const er = estadoResultados(sumarMovimientos(ult));
+  const levantado = fin.series.reduce((s, x) => s + x.monto, 0);
+  switch (decision) {
+    case 'dividendos': {
+      const ok = conf >= 55 && caja >= 12 && er.resultadoNeto > 0;
+      return { aprobado: ok, texto: ok ? 'El directorio aprobó el reparto: la empresa gana plata y tiene caja de sobra.' : 'Los inversores vetaron los dividendos: quieren que la plata se use para crecer (o la empresa no gana lo suficiente).' };
+    }
+    case 'prestamo': {
+      if ((datos.monto ?? 0) <= levantado * 0.1) return null;
+      const ok = conf >= 45 && e.mora.vencido <= 0;
+      return { aprobado: ok, texto: ok ? 'El directorio aprobó tomar la deuda.' : `Los inversores vetaron una deuda de ${formatoMoneda(datos.monto ?? 0, moneda)}: con la confianza que te tienen hoy (${formatoNumero(conf, 0)}/100) no quieren que la empresa se endeude tanto.` };
+    }
+    case 'sueldo': {
+      const ant = datos.anterior ?? 0;
+      const nuevo = datos.monto ?? 0;
+      if (nuevo <= ant * 1.1) return null;
+      const ok = conf >= 60 && nuevo <= Math.max(ant * 1.5, ant + 1);
+      return { aprobado: ok, texto: ok ? 'El directorio aprobó tu aumento.' : 'El directorio no aprueba subirte tanto el sueldo: hay que mostrar resultados primero (y como mucho, de a 50%).' };
+    }
+    case 'acciones': {
+      const ok = conf >= 40;
+      return { aprobado: ok, texto: ok ? 'El directorio aprobó emitir acciones.' : 'Los inversores vetaron emitir acciones nuevas: no confían en el plan.' };
+    }
+    case 'cierre': {
+      const ok = caja < 4 || conf < 35;
+      return { aprobado: ok, texto: ok ? 'El directorio aprobó cerrar la empresa.' : 'El directorio no aprueba cerrar: todavía hay caja y creen que la empresa puede salir adelante.' };
+    }
+  }
+}
+
+// ---------------- Reunión trimestral ----------------
+
+function esperadoDelPlan(plan: NonNullable<Empresa['financiamiento']['directorio']['plan']>, semana: number): number {
+  const t = limitar((semana - plan.desde) / Math.max(1, plan.hasta - plan.desde), 0, 1);
+  if (plan.inicial > 0) return plan.inicial * Math.pow(plan.objetivo / plan.inicial, t);
+  return plan.objetivo * t;
+}
+
+/** Cuánto cambia la confianza en esta reunión, con sus motivos. */
+export function cambioConfianza(p: EstadoPartida, e: Empresa): { cambio: number; pasos: string[] } {
+  const dir = e.financiamiento.directorio;
+  const m = metricasInversor(p, e);
+  const pasos: string[] = [];
+  let d = 0;
+  if (dir.plan) {
+    const actual = dir.plan.metrica === 'arrUSD' ? m.arrUSD : m.ventasUSD;
+    const esperado = esperadoDelPlan(dir.plan, p.semana);
+    const ratio = esperado > 0 ? actual / esperado : 1;
+    const porPlan = limitar((ratio - 1) * 40, -20, 12);
+    d += porPlan;
+    pasos.push(`${dir.plan.nombre}: a esta altura esperaban US$ ${formatoNumero(esperado, 0)} y hay US$ ${formatoNumero(actual, 0)} (${formatoPorcentaje(ratio, 0)} de lo prometido) → ${porPlan >= 0 ? '+' : ''}${formatoNumero(porPlan, 0)}.`);
+  }
+  if (m.mesesCaja < 3) {
+    d -= 8;
+    pasos.push('Quedan menos de 3 meses de caja → −8.');
+  } else if (m.mesesCaja < 6) {
+    d -= 3;
+    pasos.push('Quedan menos de 6 meses de caja → −3.');
+  }
+  if (m.enMora) {
+    d -= 10;
+    pasos.push('Hay pagos atrasados → −10.');
+  }
+  const lid = (p.fundador.habilidades.liderazgo - 50) / 25;
+  d += lid;
+  pasos.push(`Tu liderazgo (${formatoNumero(p.fundador.habilidades.liderazgo, 0)}/100) → ${lid >= 0 ? '+' : ''}${formatoNumero(lid, 1)}.`);
+  const humor = (humorPara(p, e) - 1) * 6;
+  if (Math.abs(humor) >= 0.5) {
+    d += humor;
+    pasos.push(`El clima del mercado (${humor > 0 ? 'euforia' : 'sequía'}) → ${humor >= 0 ? '+' : ''}${formatoNumero(humor, 1)}.`);
+  }
+  if (dir.compromiso && p.semana >= dir.compromiso.hasta) {
+    const ahora = mesesDeCaja(e).consumoMensual;
+    if (ahora <= dir.compromiso.consumo * 0.8) {
+      d += 6;
+      pasos.push('Cumpliste lo prometido: bajaste el consumo de caja → +6.');
+    } else {
+      d -= 12;
+      pasos.push('Prometiste bajar el consumo de caja y no lo hiciste → −12.');
+    }
+    dir.compromiso = null;
+  }
+  if (d < 0) {
+    const pac = pacienciaMedia(e);
+    const k = 1.4 - pac * 0.8;
+    if (Math.abs(k - 1) > 0.05) pasos.push(`Tus inversores son ${pac < 0.5 ? 'impacientes: lo malo pesa más' : 'pacientes: lo malo pesa menos'} (× ${formatoNumero(k, 2)}).`);
+    d *= k;
+  }
+  const vuelta = (60 - dir.confianza) * 0.08;
+  d += vuelta;
+  return { cambio: d, pasos };
+}
+
+function reunion(p: EstadoPartida, e: Empresa): Suceso[] {
+  const fin = e.financiamiento;
+  const dir = fin.directorio;
+  const moneda = monedaDe(e.pais);
+  const az = p.azar.inversion;
+  const s: Suceso[] = [];
+  const externos = dir.directores.filter((d) => d.rol === 'inversor' || d.rol === 'independiente');
+  // Costo: seguro de directores, viajes, informes.
+  const costo = deUSD(p, e.pais, 800 * externos.length * ajustePais(e).montos);
+  gastar(p, e, 'gastosGenerales', costo, 'Directorio: seguro de directores, viajes e informes');
+  const { cambio, pasos } = cambioConfianza(p, e);
+  const antes = dir.confianza;
+  dir.confianza = limitar(dir.confianza + cambio, 0, 100);
+  dir.ultimaReunion = p.semana;
+  pasos.push(`Confianza en vos: ${formatoNumero(antes, 0)} → ${formatoNumero(dir.confianza, 0)}/100.`);
+  // Ayuda y molestias de cada fondo.
+  const fondos = [...new Map(externos.map((d) => [d.inversorId, inversorDe(d)])).values()].filter((x) => x != null);
+  const ayudador = [...fondos].sort((a, b) => b!.personalidad.ayuda - a!.personalidad.ayuda)[0];
+  if (ayudador && ayudador.personalidad.ayuda >= 0.6 && sucede(az, 0.5)) {
+    const cargos = RUBROS[e.rubro].cargos.filter((c) => !e.equipo.ejecutivos.some((x) => x.cargo === c.id));
+    if (cargos.length > 0 && sucede(az, 0.5)) {
+      const c = cargos[0];
+      buscarCandidatos(p, e, c.id, p.azar.nombres);
+      pasos.push(`${ayudador.nombre} te presentó candidatos para ${c.nombre.toLowerCase()} (sin costo de búsqueda): miralos en Equipo.`);
+    } else {
+      p.fundador.contactos.talento = limitar(p.fundador.contactos.talento + 3, 0, 100);
+      p.fundador.contactos.inversores = limitar(p.fundador.contactos.inversores + 3, 0, 100);
+      pasos.push(`${ayudador.nombre} te abrió su red: más contactos para contratar y para la próxima ronda.`);
+    }
+  }
+  const molesto = fondos.find((x) => x!.personalidad.control >= 0.7 && x!.personalidad.paciencia <= 0.45);
+  if (molesto && sucede(az, 0.4)) {
+    const extra = deUSD(p, e.pais, 2000 * ajustePais(e).montos);
+    gastar(p, e, 'gastosGenerales', extra, `Informes extra que pidió ${molesto.nombre}`);
+    pasos.push(`${molesto.nombre} pide informes cada semana y cuestiona cada gasto: ${formatoMoneda(extra, moneda)} en consultoría y horas tuyas.`);
+  }
+  // Plan nuevo al cumplirse el año.
+  if (dir.plan && p.semana >= dir.plan.hasta) {
+    const m = metricasInversor(p, e);
+    const actual = dir.plan.metrica === 'arrUSD' ? m.arrUSD : m.ventasUSD;
+    const cumplido = actual >= dir.plan.objetivo * 0.95;
+    pasos.push(`${cumplido ? 'Cumpliste' : 'No llegaste a'} el plan del año (objetivo US$ ${formatoNumero(dir.plan.objetivo, 0)}, hay US$ ${formatoNumero(actual, 0)}).`);
+    const software = dir.plan.metrica === 'arrUSD';
+    const crec = software ? limitar(m.crecimiento * 0.9, 0.3, 2) : limitar(m.crecimiento * 0.9, 0.1, 0.5);
+    dir.plan = { ...dir.plan, inicial: actual, objetivo: Math.max(actual * (1 + crec), 1), desde: p.semana, hasta: p.semana + 52 };
+    pasos.push(`Plan para el año que viene: US$ ${formatoNumero(dir.plan.objetivo, 0)} (${formatoPorcentaje(crec, 0)} más).`);
+  }
+  const texto = dir.confianza >= 60 ? 'El directorio está conforme con cómo va la empresa.' : dir.confianza >= 40 ? 'El directorio está preocupado: quiere ver mejores números.' : 'El directorio perdió buena parte de la confianza en vos.';
+  dir.actas.push({ semana: p.semana, texto, confianza: dir.confianza, pasos });
+  if (dir.actas.length > 20) dir.actas.splice(0, dir.actas.length - 20);
+  s.push({ tipo: 'empresa', titulo: `Reunión de directorio: confianza ${formatoNumero(dir.confianza, 0)}/100`, texto, frena: false, pasos });
+
+  // Advertencia (con opciones) y, si ya te advirtieron, votación.
+  const hayAdvertencia = p.pendientes.some((x) => x.empresaId === e.id && x.defId.startsWith(PREFIJO_EVENTO));
+  if (dir.confianza < 25 && dir.advertencias >= 1 && !hayAdvertencia) {
+    const v = votacionDespido(p, e);
+    const detalle = v.votos.map((x) => `${x.director.nombre}: ${x.contraVos ? 'en contra tuyo' : 'a favor tuyo'} (${x.motivo})`);
+    if (v.echan) return [...s, ...despedirFundador(p, e, false, detalle)];
+    dir.advertencias++;
+    s.push({ tipo: 'alerta', titulo: 'El directorio votó si seguías como gerente: no le alcanzaron los votos', texto: `Votaron ${v.contra} de ${v.total} en contra tuyo. Te salvó tener la mayoría del directorio; si la perdés, la próxima vez te echan.`, frena: true, pasos: detalle });
+  } else if (dir.confianza < 40 && !hayAdvertencia) {
+    dir.advertencias++;
+    p.pendientes.push(advertencia(p, e));
+    s.push({ tipo: 'alerta', titulo: 'Advertencia del directorio', texto: 'Los inversores te piden un cambio. Mirá las opciones en Eventos: tenés 2 semanas.', frena: true });
+  }
+  return s;
+}
+
+function advertencia(p: EstadoPartida, e: Empresa): EventoPendiente {
+  const consumo = mesesDeCaja(e).consumoMensual;
+  const moneda = monedaDe(e.pais);
+  return {
+    id: nuevoId(p, 'ev'),
+    defId: `${PREFIJO_EVENTO}advertencia`,
+    empresaId: e.id,
+    semana: p.semana,
+    vence: p.semana + 2,
+    urgente: true,
+    titulo: 'El directorio te advierte',
+    texto: `La confianza en vos bajó a ${formatoNumero(e.financiamiento.directorio.confianza, 0)}/100. Si sigue bajando y perdés la mayoría del directorio, te pueden echar de gerente general.`,
+    opciones: [
+      { id: 'recorte', texto: 'Prometer bajar el consumo de caja', detalle: `Recuperás algo de confianza hoy. En la próxima reunión miran si el consumo (hoy ${formatoMoneda(consumo, moneda)} por mes) bajó al menos 20%; si no, cae fuerte.` },
+      { id: 'gerente', texto: 'Contratar un gerente general y dar un paso al costado', detalle: 'Dejás de manejar la empresa (seguís como accionista). La empresa sigue con un gerente profesional; vos podés fundar otra. Lo no ganado de tu vesting se recompra.' },
+      { id: 'defender', texto: 'Defender tu plan', detalle: 'Si tu liderazgo convence, ganás un poco de confianza; si no, la perdés.' },
+    ],
+    datos: { consumo },
+  };
+}
+
+/** Respuesta a un evento del directorio (lo llama el módulo de eventos). */
+export function responderDirectorio(p: EstadoPartida, ev: EventoPendiente, opcionId: string): { ok: boolean; mensaje: string; sucesos?: Suceso[] } {
+  const e = p.empresas.find((x) => x.id === ev.empresaId);
+  if (!e || e.estado !== 'operando') return { ok: true, mensaje: 'La empresa ya no opera.' };
+  const dir = e.financiamiento.directorio;
+  switch (opcionId) {
+    case 'recorte':
+      dir.confianza = limitar(dir.confianza + 8, 0, 100);
+      dir.compromiso = { consumo: typeof ev.datos.consumo === 'number' ? ev.datos.consumo : mesesDeCaja(e).consumoMensual, hasta: p.semana + 12 };
+      return { ok: true, mensaje: 'Prometiste bajar el consumo de caja al menos 20% antes de la próxima reunión. La confianza sube 8 puntos por ahora.' };
+    case 'gerente': {
+      const sucesos = despedirFundador(p, e, true, []);
+      return { ok: true, mensaje: sucesos[0]?.texto ?? 'Diste un paso al costado.', sucesos };
+    }
+    case 'defender': {
+      const lid = p.fundador.habilidades.liderazgo;
+      const convence = sucede(p.azar.inversion, limitar(lid / 100, 0.1, 0.9));
+      dir.confianza = limitar(dir.confianza + (convence ? 5 : -6), 0, 100);
+      return { ok: true, mensaje: convence ? 'Tu presentación convenció: la confianza sube 5 puntos.' : 'No convenciste: la confianza baja 6 puntos.' };
+    }
+  }
+  return { ok: false, mensaje: 'Opción desconocida.' };
+}
+
+/** Lo semanal del directorio: la reunión de cada trimestre. */
+export function semanaDirectorio(p: EstadoPartida, e: Empresa, finDeTrimestre: boolean): Suceso[] {
+  if (!finDeTrimestre || !tieneDirectorio(e)) return [];
+  return reunion(p, e);
+}
+
+// ---------------- Te echan (o das un paso al costado) ----------------
+
+export function despedirFundador(p: EstadoPartida, e: Empresa, voluntario: boolean, detalle: string[]): Suceso[] {
+  const moneda = monedaDe(e.pais);
+  const fin = e.financiamiento;
+  const recompradas = recomprarNoGanadas(p, e);
+  const externa = crearExterna(p, e);
+  e.externa = externa;
+  e.estado = 'sinVos';
+  e.semanaFin = p.semana;
+  e.motivoFin = voluntario ? 'Diste un paso al costado' : 'Te echaron de gerente general';
+  e.politicas.sueldoFundador = 0;
+  fin.proceso = null;
+  for (const t of fin.termSheets) if (t.estado === 'ofrecido' || t.estado === 'diligencia') t.estado = 'retirado';
+  fin.campania = null;
+  p.pendientes = p.pendientes.filter((x) => x.empresaId !== e.id);
+  p.fundador.reputacion = limitar(p.fundador.reputacion - (voluntario ? 2 : 8), 0, 100);
+  const pasos = [
+    ...detalle,
+    recompradas > 0 ? `La empresa recompró ${formatoNumero(recompradas)} acciones tuyas que todavía no habías ganado (vesting).` : 'No tenías acciones pendientes de vesting.',
+    `La empresa vale hoy unos ${formatoMoneda(externa.valor, moneda)}. Vas a ver cómo le va una vez por mes; si se vende, cobrás según la tabla de accionistas y las preferencias.`,
+    'Podés fundar otra empresa cuando quieras.',
+  ];
+  return [
+    {
+      tipo: 'alerta',
+      titulo: voluntario ? `Dejaste la gerencia de ${e.nombre}` : `Te echaron de ${e.nombre}`,
+      texto: voluntario
+        ? 'Contrataron a un gerente general profesional. Seguís siendo accionista, pero ya no manejás la empresa.'
+        : 'El directorio votó reemplazarte como gerente general. Seguís siendo accionista, pero ya no manejás la empresa.',
+      frena: true,
+      pasos,
+    },
+  ];
+}
+
+/** Dejar la gerencia por decisión propia (sin que te lo pidan). */
+export function dejarGerencia(p: EstadoPartida, e: Empresa): { ok: boolean; mensaje: string; pasos?: string[]; sucesos?: Suceso[] } {
+  const costo = deUSD(p, e.pais, 30_000 * ajustePais(e).montos);
+  if (e.libro.saldos.caja < costo) return { ok: false, mensaje: `Buscar un gerente general cuesta ${formatoMoneda(costo, monedaDe(e.pais))} (consultora) y la empresa no tiene esa caja.` };
+  gastar(p, e, 'gastosGenerales', costo, 'Búsqueda de gerente general');
+  const sucesos = despedirFundador(p, e, true, []);
+  return { ok: true, mensaje: sucesos[0].texto, pasos: sucesos[0].pasos, sucesos };
+}
+
+// ---------------- La empresa sin vos ----------------
+
+function crearExterna(p: EstadoPartida, e: Empresa): EmpresaExterna {
+  const m = metricasInversor(p, e);
+  const ult = e.historial.slice(-12);
+  const er = estadoResultados(sumarMovimientos(ult));
+  const anualizar = ult.length > 0 ? 12 / ult.length : 0;
+  const software = e.familia === 'software';
+  const ventas = software ? redondear((e.historial[e.historial.length - 1]?.indicadores.mrr ?? 0) * 12) : redondear(er.ventas * anualizar);
+  const deuda = -(e.libro.saldos.deudaBancaria ?? 0) - (e.libro.saldos.notasConvertibles ?? 0);
+  return {
+    desde: p.semana,
+    ventasAnuales: Math.max(0, ventas),
+    // Un gerente nuevo tarda en tomar el ritmo: el crecimiento arranca algo más bajo.
+    crecimiento: limitar(m.crecimiento, -0.3, 1.5) * 0.8,
+    margen: limitar(m.margenEbitda, -1.5, 0.4),
+    caja: Math.max(0, e.libro.saldos.caja) - Math.max(0, deuda),
+    valor: valuacion(p, e).valor,
+    recurrente: software,
+    historial: [{ semana: p.semana, valor: valuacion(p, e).valor, ventasAnuales: Math.max(0, ventas) }],
+  };
+}
+
+function valorExterna(p: EstadoPartida, e: Empresa, x: EmpresaExterna): Centavos {
+  const humor = humorPara(p, e);
+  const pais = e.pais === 'AR' ? 0.6 : 1;
+  if (x.recurrente) {
+    const arrUSD = aUSD(p, e.pais, x.ventasAnuales);
+    const tam = arrUSD < 1_000_000 ? 0.55 : arrUSD < 5_000_000 ? 0.75 : arrUSD < 20_000_000 ? 0.9 : 1;
+    const mult = limitar((6 + (x.crecimiento - 0.3) * 6) * humor * pais * tam, 1, 25);
+    return Math.max(0, redondear(x.ventasAnuales * mult + x.caja));
+  }
+  const ebitda = x.ventasAnuales * x.margen;
+  return Math.max(0, redondear(Math.max(0, ebitda) * 6 * humor * pais + x.caja));
+}
+
+/** Un mes de la empresa sin vos: crece, gana o pierde, levanta plata, quiebra o se vende. */
+export function mesExterna(p: EstadoPartida, e: Empresa): Suceso[] {
+  const x = e.externa;
+  if (!x || e.estado !== 'sinVos') return [];
+  const az = p.azar.inversion;
+  const moneda = monedaDe(e.pais);
+  const infl = Math.pow(1 + p.mundo.paises[e.pais].inflacionAnual, 1 / 12);
+  const objetivo = x.recurrente ? 0.25 : 0.06;
+  x.crecimiento = limitar(x.crecimiento + (objetivo - x.crecimiento) * 0.04 + normal(az) * 0.02 + (humorPara(p, e) - 1) * 0.005, -0.5, 2);
+  x.ventasAnuales = redondear(x.ventasAnuales * Math.pow(1 + x.crecimiento, 1 / 12) * infl);
+  const margenObjetivo = (x.recurrente ? 0.2 : 0.1) - Math.max(0, x.crecimiento - 0.5) * 0.3;
+  x.margen = limitar(x.margen + (margenObjetivo - x.margen) * 0.03 + normal(az) * 0.005, -1.5, 0.45);
+  x.caja = redondear(x.caja * infl + (x.ventasAnuales / 12) * x.margen);
+  const s: Suceso[] = [];
+  if (x.caja < 0) {
+    // Sin caja: si crece, los fondos ponen más (y te diluyen); si no, quiebra.
+    if (x.recurrente ? x.crecimiento > 0.25 : x.margen > 0.02 && x.crecimiento > 0.05) {
+      const monto = redondear(Math.max(-x.caja, x.ventasAnuales * 0.5));
+      const pre = Math.max(1, valorExterna(p, e, { ...x, caja: 0 }));
+      diluirSinVos(p, e, monto, pre);
+      x.caja += monto;
+      s.push({ tipo: 'empresa', titulo: `${e.nombre} levantó ${formatoMoneda(monto, moneda)} sin vos`, texto: `Entraron inversores nuevos a una valuación de ${formatoMoneda(pre, moneda)} antes de la plata: tu parte se diluye.`, frena: false });
+    } else {
+      e.estado = 'quebrada';
+      e.semanaFin = p.semana;
+      e.motivoFin = 'Quebró después de que te fuiste';
+      e.externa = { ...x, valor: 0 };
+      return [{ tipo: 'alerta', titulo: `${e.nombre} quebró`, texto: 'Se quedó sin caja y nadie quiso poner más plata. Tus acciones ya no valen nada.', frena: true }];
+    }
+  }
+  x.valor = valorExterna(p, e, x);
+  x.historial.push({ semana: p.semana, valor: x.valor, ventasAnuales: x.ventasAnuales });
+  if (x.historial.length > 240) x.historial.splice(0, x.historial.length - 240);
+  // ¿Se vende? Los fondos tienen que devolver la plata en unos 10 años: cuanto más tiempo pasa, más presionan.
+  const primera = e.financiamiento.series[0]?.semana ?? x.desde;
+  const anios = (p.semana - primera) / 52;
+  const prob = x.valor > 0 ? 0.008 + 0.004 * Math.max(0, anios - 5) : 0;
+  if (sucede(az, prob)) s.push(...venderSinVos(p, e, redondear(x.valor * entre(az, 0.85, 1.3))));
+  return s;
+}
+
+function diluirSinVos(p: EstadoPartida, e: Empresa, monto: Centavos, pre: Centavos): void {
+  const fin = e.financiamiento;
+  const total = fin.accionistas.reduce((s, a) => s + a.acciones, 0) + e.equipo.ejecutivos.reduce((s, x) => s + x.opciones, 0);
+  const precio = pre / Math.max(1, total);
+  const nuevas = Math.max(1, Math.round(monto / precio));
+  const id = `serie${fin.series.length + 1}-sinvos`;
+  const maxSen = fin.series.reduce((m, s) => Math.max(m, s.senioridad), 1);
+  fin.series.push({ id, nombre: `Ronda ${fin.series.length + 1} (sin vos)`, etapa: 'crecimiento', semana: p.semana, precioOriginal: precio, monto, preferencia: 1, participativa: false, topeParticipacion: null, antidilucion: 'promedio', senioridad: maxSen, vetos: true });
+  fin.accionistas.push({ id: nuevoId(p, 'acc'), nombre: 'Inversores nuevos', tipo: 'inversor', acciones: nuevas, aportado: monto, clase: id });
+  fin.marca = { postMoney: pre + monto, semana: p.semana, etapa: 'Ronda sin vos' };
+}
+
+/** Se vende la empresa: cada uno cobra según el waterfall. */
+export function venderSinVos(p: EstadoPartida, e: Empresa, precio: Centavos): Suceso[] {
+  const moneda = monedaDe(e.pais);
+  const w = waterfall(e, precio, p.semana);
+  const aportado = e.financiamiento.accionistas.filter((a) => a.tipo === 'fundador').reduce((s, a) => s + a.aportado, 0);
+  const tasa = PAISES[e.pais].impuestos.gananciasCapital;
+  const impuesto = redondear(Math.max(0, w.fundador - aportado) * tasa);
+  const neto = w.fundador - impuesto;
+  p.fundador.caja += neto;
+  p.fundador.mes.otros += neto;
+  p.fundador.ingresosAcumulados += neto;
+  e.estado = 'vendida';
+  e.semanaFin = p.semana;
+  e.motivoFin = 'La vendieron los inversores';
+  if (e.externa) e.externa.valor = precio;
+  const arrastre = e.financiamiento.series.some((s) => s.dragAlong);
+  return [
+    {
+      tipo: 'logro',
+      titulo: `Vendieron ${e.nombre} por ${formatoMoneda(precio, moneda)}`,
+      texto: `${arrastre ? 'Los inversores aprobaron la venta y, por el drag-along, tus acciones se vendieron con las de ellos.' : 'Los accionistas aprobaron la venta y vendiste tus acciones junto con los demás.'} Te tocaron ${formatoMoneda(w.fundador, moneda)}; después del impuesto a la ganancia de capital te quedan ${formatoMoneda(neto, moneda)}.`,
+      frena: true,
+      pasos: w.pasos,
+    },
+  ];
+}

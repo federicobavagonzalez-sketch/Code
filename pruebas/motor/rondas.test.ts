@@ -3,41 +3,16 @@
 
 import { describe, expect, it } from 'vitest';
 import { descuadre } from '../../src/motor/contabilidad/libro';
-import { deUSD, empresasActivas } from '../../src/motor/contexto';
+import { deUSD } from '../../src/motor/contexto';
 import { areaDelFundador } from '../../src/motor/empresa/equipo';
 import { totalAcciones } from '../../src/motor/empresa/accionistas';
 import { cerrarRonda, encajeInversor, evaluarEtapa, metricasInversor, negociarTermSheet } from '../../src/motor/financiamiento/rondas';
 import { ofertaDeudaVenture } from '../../src/motor/financiamiento/fuentes';
 import { INVERSORES } from '../../src/datos/inversores';
-import { aplicarEnEstado, nuevaPartida, semanaEnEstado, type Accion } from '../../src/motor/simulacion';
-import type { Empresa, EstadoPartida, PaisId, RubroId, TermSheet } from '../../src/motor/tipos';
-import { AzarBot, fundar, mensual, PERFILES, responderEventos, type Bot } from '../bots/estrategias';
+import { aplicarEnEstado, semanaEnEstado, type Accion } from '../../src/motor/simulacion';
+import type { Empresa, EstadoPartida, TermSheet } from '../../src/motor/tipos';
+import { jugada } from './ayudas-rondas';
 import { invariantes } from '../ayudas';
-
-/** Juega un bot sensato durante unas semanas (para tener una empresa con números reales). */
-function jugada(rubro: RubroId, pais: PaisId, semilla: string, semanas: number, perfil = 'agresivo'): { p: EstadoPartida; e: Empresa; bot: Bot } {
-  const trasfondo = rubro === 'saas' ? 'tecnologica' : rubro === 'climatizacion' ? 'tecnico' : 'gastronomico';
-  const p = nuevaPartida({ semilla, nombre: 'Sam Prueba', pais, trasfondo });
-  const bot: Bot = { perfil: PERFILES.find((x) => x.nombre === perfil)!, rubro, az: new AzarBot(semilla), meses: 0, rechazos: [] };
-  if (!fundar(p, bot, pais)) throw new Error('No pudo fundar');
-  avanzarBot(p, bot, semanas);
-  const e = empresasActivas(p)[0];
-  if (!e) throw new Error('La empresa no sobrevivió');
-  return { p, e, bot };
-}
-
-function avanzarBot(p: EstadoPartida, bot: Bot, semanas: number): void {
-  let meses = -1;
-  for (let s = 0; s < semanas; s++) {
-    semanaEnEstado(p);
-    responderEventos(p, bot);
-    const e = empresasActivas(p)[0];
-    if (e && e.historial.length !== meses) {
-      meses = e.historial.length;
-      mensual(p, bot);
-    }
-  }
-}
 
 function fin(e: Empresa) {
   return e.financiamiento;

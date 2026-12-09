@@ -3,6 +3,7 @@
 
 import type { EtapaRonda, Instrumento } from '../../datos/tipos';
 import type { Empresa, EstadoPartida, ProcesoRonda, Suceso } from '../tipos';
+import { dejarGerencia } from './directorio';
 import { cambiarSociedad, iniciarCampania, pedirDeudaVenture, pedirPuente, postularPrograma, semanaFuentes } from './fuentes';
 import { aceptarTermSheet, cancelarRonda, contactarInversor, iniciarRonda, negociarTermSheet, rechazarTermSheet, semanaRondas, type PedidoNegociacion, type Resultado } from './rondas';
 
@@ -17,7 +18,8 @@ export type AccionFinanciamiento =
   | { tipo: 'postular'; programaId: string }
   | { tipo: 'crowdfunding'; plataformaId: string; meta: number; fraccion: number }
   | { tipo: 'puente'; monto: number }
-  | { tipo: 'sociedad'; sociedad: string; delaware: boolean };
+  | { tipo: 'sociedad'; sociedad: string; delaware: boolean }
+  | { tipo: 'dejarGerencia' };
 
 export function accionFinanciamiento(p: EstadoPartida, e: Empresa, a: AccionFinanciamiento): Resultado & { sucesos?: Suceso[] } {
   switch (a?.tipo) {
@@ -43,6 +45,8 @@ export function accionFinanciamiento(p: EstadoPartida, e: Empresa, a: AccionFina
       return pedirPuente(p, e, a.monto);
     case 'sociedad':
       return cambiarSociedad(p, e, a.sociedad, !!a.delaware);
+    case 'dejarGerencia':
+      return dejarGerencia(p, e);
   }
   return { ok: false, mensaje: 'Decisión de financiamiento desconocida.' };
 }
