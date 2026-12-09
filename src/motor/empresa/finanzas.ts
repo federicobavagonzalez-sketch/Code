@@ -19,6 +19,7 @@ import { aUSD, datosPais, fechaDe, limitar, localHoy, monedaDe, nuevoId } from '
 import { elegir, type EstadoAzar } from '../nucleo/azar';
 import { formatoMoneda, formatoNumero, formatoPorcentaje, redondear, type Centavos } from '../nucleo/dinero';
 import type { Empresa, EstadoPartida, Prestamo, Suceso } from '../tipos';
+import { waterfall } from '../financiamiento/waterfall';
 
 // ---------------- Ventas y gastos ----------------
 
@@ -641,7 +642,10 @@ export function liquidar(p: EstadoPartida, e: Empresa, quiebra: boolean, indemni
   pagar('ivaAPagar', 'IVA');
   pagar('impuestosAPagar', 'Impuestos');
   pagar('deudaBancaria', 'Bancos');
+  pagar('notasConvertibles', 'Notas convertibles');
   pagar('cuentasPorPagar', 'Proveedores');
+  // Las notas ya cobraron como acreedores: dejan de ser convertibles.
+  e.financiamiento.convertibles = e.financiamiento.convertibles.filter((c) => c.tipo !== 'nota');
   // Lo cobrado por adelantado a clientes ya no se puede prestar: se reconoce (se pierde para ellos).
   if (s.ingresosDiferidos < 0) {
     const d = -s.ingresosDiferidos;
@@ -674,24 +678,26 @@ export function liquidar(p: EstadoPartida, e: Empresa, quiebra: boolean, indemni
   }
   e.financiamiento.prestamos = [];
 
-  // 5) Lo que sobra se reparte entre los accionistas.
+  // 5) Lo que sobra se reparte entre los accionistas, respetando las preferencias (waterfall).
   let alFundador = 0;
   const sobrante = s.caja;
   if (sobrante > 0 && deudaSinPagar <= 0) {
-    const reparto = repartoEntreAccionistas(e, sobrante);
-    for (const r of reparto) {
+    const w = waterfall(e, sobrante, p.semana);
+    for (const r of w.filas) {
       if (r.monto <= 0) continue;
       if (r.tipo === 'fundador') {
-        const aportado = r.aportado;
+        const aportado = e.financiamiento.accionistas.filter((a) => a.tipo === 'fundador').reduce((t, a) => t + a.aportado, 0);
         const ganancia = Math.max(0, r.monto - aportado);
         const impuesto = redondear(ganancia * datosPais(e.pais).impuestos.gananciasCapital);
-        alFundador = r.monto - impuesto;
-        p.fundador.caja += alFundador;
-        p.fundador.mes.otros += alFundador;
+        alFundador += r.monto - impuesto;
+        p.fundador.caja += r.monto - impuesto;
+        p.fundador.mes.otros += r.monto - impuesto;
       }
       mover(e.libro, p.semana, `Reparto final a ${r.nombre}`, 'capital', 'caja', r.monto, 'financiacion');
     }
-    pasos.push(`Sobran ${formatoMoneda(sobrante, moneda)}: se reparten entre los accionistas según su porcentaje. Te tocan ${formatoMoneda(alFundador, moneda)} (después de impuestos).`);
+    e.financiamiento.convertibles = [];
+    pasos.push(`Sobran ${formatoMoneda(sobrante, moneda)}: se reparten entre los accionistas (primero las preferencias de los inversores, si hay). Te tocan ${formatoMoneda(alFundador, moneda)} (después de impuestos).`);
+    if (e.financiamiento.series.length > 0) pasos.push(...w.pasos);
   } else if (deudaSinPagar > 0) {
     pasos.push(`Quedan deudas sin pagar por ${formatoMoneda(deudaSinPagar, moneda)}: los acreedores pierden esa plata. Los accionistas no reciben nada.`);
   }

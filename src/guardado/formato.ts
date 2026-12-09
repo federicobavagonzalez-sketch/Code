@@ -2,15 +2,32 @@
 // versión y, si el juego cambia, las migraciones llevan las partidas viejas a la versión nueva.
 // Sin dependencias del navegador más allá de CompressionStream (también existe en Node 18+).
 
+import { extrasFase2 } from '../motor/financiamiento/capital';
 import { VERSION_FORMATO, type EstadoPartida } from '../motor/tipos';
 
 export class ErrorGuardado extends Error {}
 
+type Objeto = Record<string, unknown>;
+
 /**
  * Migraciones: la clave es la versión de origen; cada función devuelve el objeto en la versión
- * siguiente. Hoy no hay versiones viejas (la 1 es la primera), pero el mecanismo queda listo.
+ * siguiente.
  */
-export const MIGRACIONES: Record<number, (x: Record<string, unknown>) => Record<string, unknown>> = {};
+export const MIGRACIONES: Record<number, (x: Objeto) => Objeto> = {
+  // 1 → 2 (Fase 2): financiamiento completo (series, SAFE, directorio...) y la cuenta de notas convertibles.
+  1: (x) => {
+    for (const e of (x.empresas ?? []) as Objeto[]) {
+      const fin = e.financiamiento as Objeto;
+      const extras = extrasFase2() as unknown as Objeto;
+      for (const [k, v] of Object.entries(extras)) if (!(k in fin)) fin[k] = v;
+      for (const a of (fin.accionistas ?? []) as Objeto[]) if (!a.clase) a.clase = 'ordinarias';
+      const libro = e.libro as { saldos: Objeto };
+      if (libro.saldos.notasConvertibles == null) libro.saldos.notasConvertibles = 0;
+      for (const h of (e.historial ?? []) as { saldos: Objeto }[]) if (h.saldos && h.saldos.notasConvertibles == null) h.saldos.notasConvertibles = 0;
+    }
+    return x;
+  },
+};
 
 export function migrar(datos: Record<string, unknown>, hasta = VERSION_FORMATO, migraciones = MIGRACIONES): Record<string, unknown> {
   let x = datos;

@@ -4,11 +4,11 @@
 import type { EstadoAzar, FlujoAzar } from './nucleo/azar';
 import type { Centavos } from './nucleo/dinero';
 import type { CierreMensual, Libro } from './contabilidad/libro';
-import type { FamiliaId, Habilidad, PaisId, RubroId, Segmento } from '../datos/tipos';
+import type { EtapaRonda, FamiliaId, Habilidad, Instrumento, PaisId, RubroId, Segmento } from '../datos/tipos';
 
-export type { FamiliaId, Habilidad, PaisId, RubroId, Segmento };
+export type { EtapaRonda, FamiliaId, Habilidad, Instrumento, PaisId, RubroId, Segmento };
 
-export const VERSION_FORMATO = 1;
+export const VERSION_FORMATO = 2;
 
 // ---------------- Mundo ----------------
 
@@ -202,7 +202,7 @@ export interface Prestamo {
   semanaOtorgado: number;
 }
 
-export type TipoAccionista = 'fundador' | 'amigosFamilia' | 'pool' | 'empleado';
+export type TipoAccionista = 'fundador' | 'amigosFamilia' | 'pool' | 'empleado' | 'inversor';
 
 export interface Accionista {
   id: string;
@@ -210,11 +210,61 @@ export interface Accionista {
   tipo: TipoAccionista;
   acciones: number;
   aportado: Centavos;
+  /** Clase de acciones: 'ordinarias' o el id de una serie de preferidas. */
+  clase?: string;
+  /** Si es un inversor del juego (datos), cuál. */
+  inversorId?: string;
+}
+
+/**
+ * Una serie de acciones preferidas (Seed, Serie A...). Las preferidas votan y cuentan como
+ * ordinarias (1 a 1), pero en una venta cobran primero su preferencia.
+ */
+export interface Serie {
+  id: string;
+  nombre: string;
+  etapa: EtapaRonda | 'puente';
+  semana: number;
+  /** Precio por acción al que entraron (centavos, con decimales). */
+  precioOriginal: number;
+  /** Plata invertida en la serie: la base de la preferencia de liquidación. */
+  monto: Centavos;
+  /** Preferencia de liquidación: múltiplo de lo invertido que cobran antes que los demás. 0 = ordinarias. */
+  preferencia: number;
+  /** Si además de la preferencia participan del resto (doble cobro). */
+  participativa: boolean;
+  /** Tope de lo que cobra una serie participativa (múltiplo de lo invertido); null = sin tope. */
+  topeParticipacion: number | null;
+  /** Protección si después entran inversores a un precio menor. */
+  antidilucion: 'ninguna' | 'promedio' | 'total';
+  /** Prioridad para cobrar en una venta: mayor cobra antes; iguales, a la par. */
+  senioridad: number;
+  /** Derechos de veto sobre decisiones grandes. */
+  vetos: boolean;
+}
+
+/** SAFE o nota convertible: plata que entra hoy y se convierte en acciones en la próxima ronda con precio. */
+export interface Convertible {
+  id: string;
+  tipo: 'safe' | 'nota';
+  inversorId: string;
+  nombre: string;
+  monto: Centavos;
+  /** Notas: intereses acumulados (se convierten junto con el capital). */
+  interesAcumulado: Centavos;
+  tasaAnual: number;
+  /** Tope de valuación post-money (centavos). null = sin tope. */
+  tope: Centavos | null;
+  /** Descuento sobre el precio de la ronda (0..0,3). */
+  descuento: number;
+  semana: number;
+  /** Notas: semana de vencimiento. */
+  vence: number | null;
 }
 
 export interface Ronda {
   id: string;
-  tipo: 'amigosFamilia' | 'aporteFundador' | 'pool';
+  tipo: 'amigosFamilia' | 'aporteFundador' | 'pool' | 'ronda' | 'safe' | 'nota' | 'conversion' | 'aceleradora' | 'crowdfunding' | 'secundaria' | 'recompra' | 'warrants';
   semana: number;
   monto: Centavos;
   accionesNuevas: number;
@@ -222,6 +272,95 @@ export interface Ronda {
   preMoney: Centavos;
   postMoney: Centavos;
   detalle: string;
+  etapa?: EtapaRonda | 'puente';
+  /** Quiénes pusieron plata. */
+  inversores?: string[];
+  pasos?: string[];
+}
+
+export interface Director {
+  id: string;
+  nombre: string;
+  /** fundador · comunes (elegido por los accionistas comunes, alineado con vos) · inversor · independiente. */
+  rol: 'fundador' | 'comunes' | 'inversor' | 'independiente';
+  inversorId?: string;
+  desde: number;
+}
+
+export interface EstadoDirectorio {
+  directores: Director[];
+  /** Confianza del directorio en vos como gerente general (0..100). */
+  confianza: number;
+  ultimaReunion: number;
+  /** Lo que prometiste al cerrar la última ronda (con qué se te va a medir). */
+  plan: null | { metrica: string; nombre: string; inicial: number; objetivo: number; desde: number; hasta: number };
+  advertencias: number;
+  actas: { semana: number; texto: string; confianza: number }[];
+}
+
+/** Acciones del fundador sujetas a vesting: si te vas (o te echan) antes, la empresa recompra lo no ganado. */
+export interface VestingFundador {
+  acciones: number;
+  desde: number;
+  semanas: number;
+  cliff: number;
+}
+
+export interface TermSheet {
+  id: string;
+  inversorId: string;
+  etapa: EtapaRonda | 'puente';
+  instrumento: Instrumento;
+  monto: Centavos;
+  /** Valuación antes de la plata. En un SAFE, el tope post-money es preMoney + monto. */
+  preMoney: Centavos;
+  descuento: number;
+  tasaAnual: number;
+  /** Parte del pool de opciones después de la ronda (se crea antes de la plata: diluye a los de antes). */
+  pool: number;
+  preferencia: number;
+  participativa: boolean;
+  antidilucion: 'ninguna' | 'promedio' | 'total';
+  asientos: number;
+  independiente: boolean;
+  vetos: boolean;
+  proRata: boolean;
+  vestingFundador: boolean;
+  /** Acciones tuyas que el inversor compra (plata para vos). */
+  secundaria: Centavos;
+  vence: number;
+  estado: 'ofrecido' | 'diligencia' | 'cerrado' | 'retirado' | 'rechazado' | 'vencido';
+  negociaciones: number;
+  finDiligencia: number | null;
+  /** Inversores que acompañan con parte del monto en las mismas condiciones. */
+  coinversores: { inversorId: string; monto: Centavos }[];
+  pasos: string[];
+  /** Avisado que vence pronto. */
+  avisado?: boolean;
+}
+
+export interface ContactoInversor {
+  inversorId: string;
+  paso: 'primera' | 'socios' | 'decision' | 'termino';
+  proxima: number;
+  /** Interés del inversor (0..1); define si avanza y cuánto ofrece. */
+  interes: number;
+  recomendado: boolean;
+  resultado: null | 'termSheet' | 'paso';
+  motivo: string;
+}
+
+export interface ProcesoRonda {
+  etapa: EtapaRonda | 'puente';
+  instrumento: Instrumento;
+  montoObjetivo: Centavos;
+  presentacion: 'honesta' | 'optimista' | 'maquillada';
+  inicio: number;
+  vence: number;
+  contactos: ContactoInversor[];
+  /** Números que mostraste en la presentación (pueden diferir de los reales si maquillaste). */
+  mostrado: Record<string, number>;
+  gastos: Centavos;
 }
 
 export interface EstadoFinanciamiento {
@@ -233,6 +372,22 @@ export interface EstadoFinanciamiento {
   atrasos: number;
   /** Semana del último pedido de préstamo rechazado (para no insistir cada semana). */
   ultimoRechazo: number;
+  // --- Fase 2 ---
+  series: Serie[];
+  convertibles: Convertible[];
+  proceso: ProcesoRonda | null;
+  termSheets: TermSheet[];
+  directorio: EstadoDirectorio;
+  vestingFundador: VestingFundador | null;
+  /** Valuación de la última ronda con precio (la "marca"). */
+  marca: null | { postMoney: Centavos; semana: number; etapa: string };
+  /** Qué pasó con cada inversor la última vez (para no volver a molestar enseguida). */
+  historialInversores: Record<string, { semana: number; resultado: 'invirtio' | 'paso' | 'retiro' | 'rechazaste'; motivo?: string }>;
+  /** Hasta qué semana dura el impulso de una aceleradora o un concurso (los fondos te atienden más). */
+  impulsoHasta: number;
+  postulaciones: { programaId: string; semana: number; respuesta: number; estado: 'esperando' | 'aceptado' | 'rechazado' | 'enCurso' | 'terminado'; fin?: number }[];
+  /** Semana de la última ronda fallida (los fondos se enteran). */
+  rondaFallida: number;
 }
 
 // ---------------- Familias (operación propia de cada rubro) ----------------
@@ -471,7 +626,8 @@ export interface Empresa {
   ciudad: string;
   sociedad: string;
   semanaFundacion: number;
-  estado: 'operando' | 'quebrada' | 'cerrada' | 'vendida';
+  /** sinVos: te echaron del directorio y la empresa sigue sin vos (seguís como accionista). */
+  estado: 'operando' | 'quebrada' | 'cerrada' | 'vendida' | 'sinVos';
   semanaFin?: number;
   motivoFin?: string;
   libro: Libro;
@@ -501,6 +657,24 @@ export interface Empresa {
   /** Primera semana con ventas. */
   primeraVenta: number | null;
   operacion: EstadoOperacion;
+  /** Tiene una sociedad en Delaware arriba (para inversores de EE. UU. si opera en otro país). */
+  delaware?: boolean;
+  /** Cambio de sociedad en trámite. */
+  cambioSociedad?: { hacia: string; delaware: boolean; listo: number } | null;
+  /** Cuando sigue sin vos: un modelo simple, mensual (ventas, crecimiento, margen, caja). */
+  externa?: EmpresaExterna | null;
+}
+
+export interface EmpresaExterna {
+  desde: number;
+  ventasAnuales: Centavos;
+  crecimiento: number;
+  margen: number;
+  caja: Centavos;
+  valor: Centavos;
+  /** Recurrente (software) o no. */
+  recurrente: boolean;
+  historial: { semana: number; valor: Centavos; ventasAnuales: Centavos }[];
 }
 
 // ---------------- Eventos, noticias y logros ----------------

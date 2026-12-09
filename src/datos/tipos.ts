@@ -415,3 +415,108 @@ export interface EntradaGlosario {
   definicion: string;
   ejemplo?: string;
 }
+
+// ---------- Financiamiento (Fase 2) ----------
+
+/** Etapas de una ronda. Software: de pre-seed a Serie D. Negocios tradicionales: ángeles, privada y crecimiento. */
+export type EtapaRonda = 'preseed' | 'seed' | 'serieA' | 'serieB' | 'serieC' | 'serieD' | 'angeles' | 'privada' | 'crecimiento';
+
+export type Instrumento = 'safe' | 'nota' | 'acciones';
+
+export type TipoInversor = 'angel' | 'redAngeles' | 'aceleradora' | 'semilla' | 'capitalRiesgo' | 'crecimiento' | 'familyOffice' | 'privateEquity' | 'deudaVenture' | 'crowdfunding';
+
+export interface PersonalidadInversor {
+  /** Cuánto espera antes de presionar si los números no llegan (0 apurado .. 1 paciente). */
+  paciencia: number;
+  /** Cuánto ayuda con contactos, contrataciones y clientes (0 nada .. 1 mucho). */
+  ayuda: number;
+  /** Qué tan duro negocia (0 blando .. 1 durísimo). */
+  dureza: number;
+  /** Cuánto control pide: asientos, vetos, preferencias (0 poco .. 1 mucho). */
+  control: number;
+}
+
+export interface DatosInversor {
+  id: string;
+  nombre: string;
+  tipo: TipoInversor;
+  /** Dónde está (de dónde son sus contactos). */
+  sede: PaisId;
+  /** Países donde invierte. */
+  paises: PaisId[];
+  /** Familias de rubros que le interesan. */
+  familias: FamiliaId[];
+  etapas: EtapaRonda[];
+  /** Cheque típico como líder (dólares de 2026). */
+  chequeUSD: [number, number];
+  /** 1 chico · 2 mediano · 3 de los mejores (solo con recomendación o números excelentes). */
+  nivel: 1 | 2 | 3;
+  personalidad: PersonalidadInversor;
+  /** Pide una sociedad apta para fondos (SA, C-Corp) o, si es de EE. UU. e invierte afuera, una sociedad en Delaware. */
+  pideSociedadApta: boolean;
+  descripcion: string;
+}
+
+export interface DatosEtapa {
+  id: EtapaRonda;
+  nombre: string;
+  /** Para qué familias tiene sentido esta etapa. */
+  familias: FamiliaId[];
+  orden: number;
+  /** Monto típico (dólares de 2026, EE. UU.). */
+  montoUSD: [number, number];
+  /** Parte de la empresa que se cede, típica. */
+  fraccion: [number, number];
+  instrumentos: Instrumento[];
+  queMiran: string;
+  /** Mínimos para que la ronda sea creíble (dólares de EE. UU.; en otros países se ajustan). */
+  minimos: {
+    productoLanzado?: boolean;
+    arrUSD?: number;
+    crecimiento?: number;
+    ventasUSD?: number;
+    ebitdaUSD?: number;
+    margenEbitda?: number;
+  };
+  /** Términos típicos que propone el líder. */
+  terminos: {
+    preferencia: number;
+    participativa: boolean;
+    asientos: number;
+    independiente: boolean;
+    vetos: boolean;
+    vestingFundador: boolean;
+    pool: number;
+  };
+  /** Semanas de due diligence. */
+  semanasDiligencia: number;
+  /** Abogados, auditoría y viajes, en dólares. */
+  gastosUSD: number;
+}
+
+export type TipoPrograma = 'aceleradora' | 'subsidio' | 'concurso';
+
+export interface DatosPrograma {
+  id: string;
+  nombre: string;
+  tipo: TipoPrograma;
+  pais: PaisId;
+  familias: FamiliaId[];
+  descripcion: string;
+  /** Plata que da, en dólares de 2026. */
+  montoUSD: number;
+  /** Parte de la empresa que pide (0 si no pide acciones). */
+  fraccion: number;
+  /** Semanas desde que te postulás hasta la respuesta. */
+  semanasRespuesta: number;
+  /** Semanas que dura el programa (aceleradora) o hasta que llega la plata (subsidio). */
+  semanasPrograma: number;
+  /** Puntaje mínimo esperado (0..1) para entrar: más alto = más difícil. */
+  exigencia: number;
+  /** Lo que te da además de la plata. */
+  beneficios: string;
+  /** Cada cuántas semanas abre la convocatoria. */
+  convocatoriaCadaSemanas: number;
+  /** Horas de trámites e informes: costo administrativo en dólares. */
+  costoTramiteUSD: number;
+}

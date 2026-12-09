@@ -26,6 +26,7 @@ export const CUENTAS_PASIVO = [
   'impuestosAPagar',
   'ingresosDiferidos',
   'deudaBancaria',
+  'notasConvertibles',
 ] as const;
 
 export const CUENTAS_PATRIMONIO = ['capital', 'resultadosAcumulados'] as const;
@@ -81,6 +82,7 @@ export const NOMBRE_CUENTA: Record<Cuenta, string> = {
   impuestosAPagar: 'Impuesto a las ganancias a pagar',
   ingresosDiferidos: 'Cobrado por adelantado (servicio a prestar)',
   deudaBancaria: 'Préstamos bancarios',
+  notasConvertibles: 'Notas convertibles (deuda que se vuelve acciones)',
   capital: 'Capital aportado',
   resultadosAcumulados: 'Resultados de años anteriores',
   ventas: 'Ventas',
