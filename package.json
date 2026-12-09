@@ -1,0 +1,29 @@
+{
+  "name": "capitalist",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Capitalist: simulador de negocios realista para un jugador, en el navegador.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:mirar": "vitest",
+    "bots": "vitest run --config vitest.bots.config.ts",
+    "tipos": "tsc --noEmit"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}

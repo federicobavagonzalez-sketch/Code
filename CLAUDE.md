@@ -1,0 +1,88 @@
+# Capitalist — memoria del proyecto
+
+Simulador de negocios realista para un jugador, en el navegador (compu y celular), todo en español.
+Arrancás con poca plata y una idea, fundás una empresa, levantás inversión, salís a bolsa, armás un
+imperio y competís en un ranking de 100 magnates inventados. Sin final obligatorio.
+Lo central: **cada rubro se siente distinto de verdad** (pantallas, precios, costos, riesgos, métricas, valuación).
+
+## Antes de empezar CADA fase (obligatorio)
+
+1. Leer `docs/DISENO.md` completo. Es el documento de quien encargó el juego y **manda sobre todo**.
+2. Leer `docs/PROGRESO.md`: fase actual, decisiones tomadas y preguntas abiertas.
+3. Leer lo que toque de `docs/ARQUITECTURA.md` (cómo está armado) y `docs/RUBROS.md` (fichas de familias y rubros).
+
+## Fase actual
+
+- Fase 0 (plan): aprobada el 2026-12-09 ("OK a todo").
+- **Fase 1 — primer juego jugable: en curso** (plan en 10 partes en `docs/PROGRESO.md`).
+- Países de la Fase 1: Argentina y Estados Unidos. Época: solo el presente (2026).
+
+## Cómo trabajar con quien encargó el juego
+
+- No sabe programar. Hablar simple, sin tecnicismos. Las decisiones técnicas las tomamos nosotros y las contamos en una línea con su porqué.
+- No avanzar de fase sin que pruebe la anterior y dé el OK.
+- Si hay que instalar algo: qué, desde dónde y cómo, paso a paso, para Windows y Mac.
+- Al cerrar cada fase: cómo abrir el juego, qué probar (lista corta), qué viene después, y el estado de la lista "Cómo sé que está bien hecho" (final de `DISENO.md`).
+- Si algo del diseño es imposible o carísimo: decirlo y proponer alternativa. Nunca inventar.
+- Mejor una fase terminada y pulida que varias a medias.
+- No suponer género: usar formas neutras al dirigirse a esa persona.
+
+## Principios de diseño (resumen; el texto completo está en DISENO.md)
+
+1. Realismo con causas: todo número sale de algo explicable. Nada de multiplicadores mágicos.
+2. Cada rubro es distinto: pantalla, decisiones, precios, costos, riesgos, métricas y escala propios.
+3. Toda decisión tiene un costo. Ninguna opción gana siempre.
+4. Todo se entiende: cada término explicado y cada número con su "¿de dónde sale?".
+5. Se puede perder: quiebra, falta de caja, que el directorio te eche. Quebrar no termina la partida.
+6. La plata de la empresa no es del fundador: libros separados.
+7. Datos separados del código (rubros, países, épocas, eventos, inversores, magnates, nombres).
+8. Partidas reproducibles con semilla.
+9. Un solo modo realista: la dificultad sale de la época y del trasfondo del fundador.
+
+## Reglas técnicas (detalle en ARQUITECTURA.md)
+
+- Herramientas: TypeScript + React + Vite; tests con Vitest. Todo corre en el navegador, sin servidor, sin cuentas, sin APIs de IA.
+- `src/motor/` es simulación pura: no importa nada de `src/interfaz/`, no usa `Math.random()` ni la hora real.
+- Función central: `avanzarSemana(estado, decisiones) → { estado, sucesos }`, determinista.
+- Estado de la partida = un objeto JSON serializable (sin clases ni funciones adentro).
+- Azar con semilla; el estado del generador se guarda dentro de la partida.
+- Calendario 4-4-5 (13 semanas por trimestre, 52 por año). Cierres: mes (resultados y caja), trimestre (reportes), año (balance e impuestos).
+- Contabilidad de partida doble, dinero en centavos enteros. Invariante: Activo = Pasivo + Patrimonio, cada semana.
+- Toda métrica del panel trae su explicación (valor + pasos de la cuenta).
+- Familias = combinación de "bloques de mecánica" + su parte propia. Rubro nuevo en familia existente = solo datos.
+- Niveles de detalle: empresas del jugador semanal y completo; competidores directos semanal simplificado; resto y magnates mensual agregado.
+- Eventos dirigidos por datos, con condiciones y probabilidades que dependen de causas.
+- Guardado en IndexedDB + exportar/importar archivo; formato versionado con migraciones y partidas de ejemplo en `pruebas/`.
+- Rendimiento: avanzar un trimestre con el mundo completo < 2 s.
+- Todos los personajes, empresas, fondos y magnates son inventados. Países y grandes ciclos económicos sí son reales (aproximados).
+
+## Convenciones
+
+- Textos del juego en español rioplatense, tratando de "vos".
+- Nombres en el código: español para conceptos del juego, sin tildes ni ñ (`anio`, `empresa`, `caja`).
+- Datos en `src/datos/`: solo datos, sin lógica.
+- Un commit por cada parte terminada, mensaje en español. Nunca poner identificadores de modelos en commits ni en el código.
+- La sesión corre en la nube y se borra: subir a GitHub al cerrar cada parte (repositorio `federicobavagonzalez-sketch/code`, rama de trabajo `claude/capitalist-fase-1`).
+- `prototipo-anterior/` guarda un prototipo viejo de otra sesión: no es parte del juego.
+
+## Pruebas obligatorias antes de entregar una fase
+
+- Tests del motor (fórmulas, contabilidad, dilución, waterfall, impuestos, préstamos).
+- Invariantes en cada semana de cada bot: sin NaN ni infinitos, balance que cierra, nada de plata creada de la nada.
+- Bots con estrategias fijas jugando 30+ años en muchas semillas: ninguna estrategia gana siempre; buscar trampas.
+- Test de rendimiento y de guardado (exportar → importar → seguir da lo mismo).
+
+## Cierre de cada fase
+
+1. Tests y bots corridos y en verde.
+2. `docs/PROGRESO.md` y este archivo al día (fase actual, decisiones, pendientes).
+3. Commit (y push si hay repositorio conectado).
+4. Mensaje con: cómo abrir el juego, qué probar, qué viene, y el estado de la lista "Cómo sé que está bien hecho".
+
+## Dónde está cada cosa
+
+- `docs/DISENO.md` — diseño completo (no editar salvo pedido explícito).
+- `docs/ARQUITECTURA.md` — arquitectura (parte 1 en simple, parte 2 técnica).
+- `docs/RUBROS.md` — 23 familias y 56 rubros con sus fichas y el plan de tandas.
+- `docs/PROGRESO.md` — estado, decisiones con motivo, preguntas abiertas, plan de la fase siguiente.
+- Comandos para correr, testear y jugar: se agregan acá en la Fase 1.
