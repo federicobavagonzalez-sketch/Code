@@ -9,7 +9,8 @@ import { costoDeVidaHoy, edadFundador, tasaDeudaPersonal, trabajoPosible } from 
 import { textoFase } from '../../motor/mundo/economia';
 import { fecha, textoFecha } from '../../motor/nucleo/calendario';
 import { formatoMoneda, formatoMonedaCorto, formatoNumero, formatoPorcentaje } from '../../motor/nucleo/dinero';
-import { patrimonioEnEmpresas } from '../../motor/simulacion';
+import { parteFundador } from '../../motor/financiamiento/waterfall';
+import { patrimonioEnEmpresas, valuacion } from '../../motor/simulacion';
 import { Termino, Valor } from '../componentes/basicos';
 import { GraficoLineas } from '../componentes/graficos';
 import { etiquetaMes } from '../componentes/historia';
@@ -28,6 +29,7 @@ export function Vos() {
   const pais = p.mundo.paises[f.pais];
   const dp = PAISES[f.pais];
   const hist = f.historial.slice(-60);
+  const sinVos = p.empresas.filter((x) => x.estado === 'sinVos' && x.externa);
   const posible = !e && !f.trabajo ? trabajoPosible(p) : null;
   const cajaFinal = m.cajaInicial + m.sueldoNeto + m.dividendosNetos - m.costoDeVida - m.intereses + m.otros;
 
@@ -161,6 +163,33 @@ export function Vos() {
         </div>
       </div>
 
+      {sinVos.map((x) => {
+        const ext = x.externa!;
+        const mx = monedaDe(x.pais);
+        const val = valuacion(p, x);
+        const tuParte = parteFundador(x, val.valor, p.semana);
+        const hist = ext.historial.slice(-60);
+        return (
+          <div key={x.id} className="tarjeta pila">
+            <h2>{x.nombre}: sigue sin vos</h2>
+            <p className="secundario chico">{x.motivoFin}. Ya no la manejás, pero seguís siendo accionista: si la venden, cobrás según la tabla de accionistas y las preferencias. Se actualiza una vez por mes.</p>
+            <div className="grilla tres">
+              <div className="nota"><div className="muychico">Vale hoy (estimado)</div><div className="fuerte num"><Valor texto={formatoMoneda(val.valor, mx)} titulo={`Valuación de ${x.nombre}`} pasos={val.pasos} termino="valuacion" /></div></div>
+              <div className="nota"><div className="muychico">Lo que te tocaría si se vendiera a ese valor</div><div className="fuerte num">{formatoMoneda(tuParte, mx)}</div></div>
+              <div className="nota"><div className="muychico">Ventas por año · crecimiento</div><div className="fuerte num">{formatoMonedaCorto(ext.ventasAnuales, mx)} · {formatoPorcentaje(ext.crecimiento, 0)}</div></div>
+            </div>
+            {hist.length > 1 && (
+              <GraficoLineas
+                titulo="Valor de la empresa"
+                etiquetas={hist.map((h) => etiquetaMes(fecha(h.semana, p.anioInicio)))}
+                series={[{ id: 'v', nombre: 'Valor', valores: hist.map((h) => h.valor / 100) }]}
+                formato={(v) => formatoMonedaCorto(v * 100, mx)}
+              />
+            )}
+          </div>
+        );
+      })}
+
       {p.empresas.length > 0 && (
         <div className="tarjeta">
           <h2>Tus empresas</h2>
@@ -173,7 +202,7 @@ export function Vos() {
                     <td>{x.nombre}</td>
                     <td>{RUBROS[x.rubro].nombre}</td>
                     <td className="chico">{etiquetaMes(fecha(x.semanaFundacion, p.anioInicio))}</td>
-                    <td>{x.estado === 'operando' ? 'Operando' : x.estado === 'quebrada' ? `Quebró (${etiquetaMes(fecha(x.semanaFin ?? 0, p.anioInicio))})` : x.estado === 'cerrada' ? `Cerrada (${etiquetaMes(fecha(x.semanaFin ?? 0, p.anioInicio))})` : 'Vendida'}</td>
+                    <td>{x.estado === 'operando' ? 'Operando' : x.estado === 'sinVos' ? `Sigue sin vos (${x.motivoFin ?? ''})` : x.estado === 'quebrada' ? `Quebró (${etiquetaMes(fecha(x.semanaFin ?? 0, p.anioInicio))})` : x.estado === 'cerrada' ? `Cerrada (${etiquetaMes(fecha(x.semanaFin ?? 0, p.anioInicio))})` : `Vendida (${etiquetaMes(fecha(x.semanaFin ?? 0, p.anioInicio))})`}</td>
                   </tr>
                 ))}
               </tbody>

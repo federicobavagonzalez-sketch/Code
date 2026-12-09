@@ -902,6 +902,8 @@ interface Cambio {
   aplicar: (t: TermSheet) => void;
   /** Se puede aceptar a medias (por ejemplo, la mitad de la suba de valuación). */
   parcial?: (t: TermSheet) => void;
+  /** Cómo se dice lo que se acepta a medias. */
+  textoParcial?: string;
 }
 
 /** Palanca para negociar: otras ofertas, tus números, tu habilidad y si te queda caja. */
@@ -937,10 +939,12 @@ export function negociarTermSheet(p: EstadoPartida, e: Empresa, tsId: string, pe
   if (num(pedido.preMoney) && Math.abs(pedido.preMoney - ts.preMoney) >= 1) {
     const nuevo = redondear(Math.max(1, pedido.preMoney));
     const delta = nuevo / ts.preMoney - 1;
+    // En un SAFE o una nota se habla del tope (después de la plata); en una ronda con precio, de la valuación antes de la plata.
+    const nombre = (pre: number) => (ts.instrumento === 'acciones' ? `valuación de ${formatoMoneda(pre, moneda)} antes de la plata` : `tope de ${formatoMoneda(pre + ts.monto, moneda)}`);
     if (delta > 0) {
       const medio = redondear(ts.preMoney * (1 + delta / 2));
-      cambios.push({ texto: `valuación de ${formatoMoneda(nuevo, moneda)}`, costo: delta, aplicar: (t) => (t.preMoney = nuevo), parcial: (t) => (t.preMoney = medio) });
-    } else cambios.push({ texto: `valuación de ${formatoMoneda(nuevo, moneda)}`, costo: 0, aplicar: (t) => (t.preMoney = nuevo) });
+      cambios.push({ texto: nombre(nuevo), costo: delta, aplicar: (t) => (t.preMoney = nuevo), parcial: (t) => (t.preMoney = medio), textoParcial: `${nombre(medio)} (a mitad de camino de lo que pediste)` });
+    } else cambios.push({ texto: nombre(nuevo), costo: 0, aplicar: (t) => (t.preMoney = nuevo) });
   }
   if (num(pedido.monto) && Math.abs(pedido.monto - ts.monto) >= 1) {
     const nuevo = redondear(Math.max(1, pedido.monto));
@@ -990,7 +994,7 @@ export function negociarTermSheet(p: EstadoPartida, e: Empresa, tsId: string, pe
     const nuevo = limitar(pedido.descuento, 0, 0.3);
     cambios.push({ texto: `descuento del ${formatoPorcentaje(nuevo, 0)}`, costo: (ts.descuento - nuevo) * 0.5, aplicar: (t) => (t.descuento = nuevo) });
   }
-  if (cambios.length === 0) return { ok: false, mensaje: 'No pediste ningún cambio.' };
+  if (cambios.length === 0) return { ok: false, mensaje: 'No pediste ningún cambio a tu favor (por ejemplo, más valuación, menos preferencia o menos asientos).' };
 
   const pal = palancaNegociacion(p, e, ts);
   const dureza = inv.personalidad.dureza;
@@ -1023,7 +1027,7 @@ export function negociarTermSheet(p: EstadoPartida, e: Empresa, tsId: string, pe
       } else if (c.parcial && usado + costo / 2 <= tolerancia) {
         c.parcial(ts);
         usado += costo / 2;
-        si.push(`${c.texto} (a mitad de camino)`);
+        si.push(c.textoParcial ?? `${c.texto} (a mitad de camino)`);
       } else no.push(c.texto);
     }
     actualizarPasos(ts, e);

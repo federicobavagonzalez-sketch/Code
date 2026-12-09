@@ -125,7 +125,7 @@ export function aprobacion(_p: EstadoPartida, e: Empresa, decision: DecisionGran
 
 // ---------------- Reunión trimestral ----------------
 
-function esperadoDelPlan(plan: NonNullable<Empresa['financiamiento']['directorio']['plan']>, semana: number): number {
+export function esperadoDelPlan(plan: NonNullable<Empresa['financiamiento']['directorio']['plan']>, semana: number): number {
   const t = limitar((semana - plan.desde) / Math.max(1, plan.hasta - plan.desde), 0, 1);
   if (plan.inicial > 0) return plan.inicial * Math.pow(plan.objetivo / plan.inicial, t);
   return plan.objetivo * t;
@@ -249,7 +249,7 @@ function reunion(p: EstadoPartida, e: Empresa): Suceso[] {
   } else if (dir.confianza < 40 && !hayAdvertencia) {
     dir.advertencias++;
     p.pendientes.push(advertencia(p, e));
-    s.push({ tipo: 'alerta', titulo: 'Advertencia del directorio', texto: 'Los inversores te piden un cambio. Mirá las opciones en Eventos: tenés 2 semanas.', frena: true });
+    s.push({ tipo: 'alerta', titulo: 'Advertencia del directorio', texto: 'Los inversores te piden un cambio. Mirá las opciones en Mi empresa (o en Noticias y decisiones): tenés 2 semanas.', frena: true });
   }
   return s;
 }
@@ -267,7 +267,8 @@ function advertencia(p: EstadoPartida, e: Empresa): EventoPendiente {
     titulo: 'El directorio te advierte',
     texto: `La confianza en vos bajó a ${formatoNumero(e.financiamiento.directorio.confianza, 0)}/100. Si sigue bajando y perdés la mayoría del directorio, te pueden echar de gerente general.`,
     opciones: [
-      { id: 'recorte', texto: 'Prometer bajar el consumo de caja', detalle: `Recuperás algo de confianza hoy. En la próxima reunión miran si el consumo (hoy ${formatoMoneda(consumo, moneda)} por mes) bajó al menos 20%; si no, cae fuerte.` },
+      // Prometer bajar el consumo solo tiene sentido si la empresa consume caja.
+      ...(consumo > 0 ? [{ id: 'recorte', texto: 'Prometer bajar el consumo de caja', detalle: `Recuperás algo de confianza hoy. En la próxima reunión miran si el consumo (hoy ${formatoMoneda(consumo, moneda)} por mes) bajó al menos 20%; si no, cae fuerte.` }] : []),
       { id: 'gerente', texto: 'Contratar un gerente general y dar un paso al costado', detalle: 'Dejás de manejar la empresa (seguís como accionista). La empresa sigue con un gerente profesional; vos podés fundar otra. Lo no ganado de tu vesting se recompra.' },
       { id: 'defender', texto: 'Defender tu plan', detalle: 'Si tu liderazgo convence, ganás un poco de confianza; si no, la perdés.' },
     ],
@@ -282,8 +283,9 @@ export function responderDirectorio(p: EstadoPartida, ev: EventoPendiente, opcio
   const dir = e.financiamiento.directorio;
   switch (opcionId) {
     case 'recorte':
+      if (!(typeof ev.datos.consumo === 'number' && ev.datos.consumo > 0)) return { ok: false, mensaje: 'La empresa no consume caja: no hay consumo que bajar.' };
       dir.confianza = limitar(dir.confianza + 8, 0, 100);
-      dir.compromiso = { consumo: typeof ev.datos.consumo === 'number' ? ev.datos.consumo : mesesDeCaja(e).consumoMensual, hasta: p.semana + 12 };
+      dir.compromiso = { consumo: ev.datos.consumo, hasta: p.semana + 12 };
       return { ok: true, mensaje: 'Prometiste bajar el consumo de caja al menos 20% antes de la próxima reunión. La confianza sube 8 puntos por ahora.' };
     case 'gerente': {
       const sucesos = despedirFundador(p, e, true, []);
@@ -386,6 +388,16 @@ function valorExterna(p: EstadoPartida, e: Empresa, x: EmpresaExterna): Centavos
   return Math.max(0, redondear(Math.max(0, ebitda) * 6 * humor * pais + x.caja));
 }
 
+/** Como cuando la manejabas: si la última ronda vale más que los números, se usa esa marca (pierde 2% por mes después del año). */
+function valorConMarca(p: EstadoPartida, e: Empresa, x: EmpresaExterna): Centavos {
+  const fundamental = valorExterna(p, e, x);
+  const m = e.financiamiento.marca;
+  if (!m) return fundamental;
+  const meses = (p.semana - m.semana) / 4.33;
+  const factor = meses <= 12 ? 1 : Math.max(0, 1 - 0.02 * (meses - 12));
+  return Math.max(fundamental, redondear(m.postMoney * factor));
+}
+
 /** Un mes de la empresa sin vos: crece, gana o pierde, levanta plata, quiebra o se vende. */
 export function mesExterna(p: EstadoPartida, e: Empresa): Suceso[] {
   const x = e.externa;
@@ -416,7 +428,7 @@ export function mesExterna(p: EstadoPartida, e: Empresa): Suceso[] {
       return [{ tipo: 'alerta', titulo: `${e.nombre} quebró`, texto: 'Se quedó sin caja y nadie quiso poner más plata. Tus acciones ya no valen nada.', frena: true }];
     }
   }
-  x.valor = valorExterna(p, e, x);
+  x.valor = valorConMarca(p, e, x);
   x.historial.push({ semana: p.semana, valor: x.valor, ventasAnuales: x.ventasAnuales });
   if (x.historial.length > 240) x.historial.splice(0, x.historial.length - 240);
   // ¿Se vende? Los fondos tienen que devolver la plata en unos 10 años: cuanto más tiempo pasa, más presionan.

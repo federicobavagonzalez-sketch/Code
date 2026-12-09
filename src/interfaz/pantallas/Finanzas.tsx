@@ -1,4 +1,4 @@
-// Finanzas: estado de resultados, balance, caja, préstamos, socios, dividendos, tu sueldo y el
+// Finanzas: estado de resultados, balance, caja, préstamos, dividendos, tu sueldo y el
 // libro diario. Todo sale de la contabilidad de partida doble del motor.
 
 import { useMemo, useState } from 'react';
@@ -16,22 +16,21 @@ import {
   totalPatrimonio,
   type Cuenta,
 } from '../../motor/contabilidad/libro';
-import { evaluarAmigosFamilia, porcentajeFundador, tablaAccionistas, totalAcciones } from '../../motor/empresa/accionistas';
+import { porcentajeFundador } from '../../motor/empresa/accionistas';
 import { evaluarPrestamo, gananciasDistribuibles } from '../../motor/empresa/finanzas';
 import { fecha, MESES, textoFecha } from '../../motor/nucleo/calendario';
-import { formatoMoneda, formatoMonedaCorto, formatoNumero, formatoPorcentaje } from '../../motor/nucleo/dinero';
-import { valuacion } from '../../motor/simulacion';
+import { formatoMoneda, formatoMonedaCorto, formatoPorcentaje } from '../../motor/nucleo/dinero';
 import type { Empresa } from '../../motor/tipos';
-import { CampoMoneda, Interruptor, Pestanas, Segmentado, Termino, Valor } from '../componentes/basicos';
+import { CampoMoneda, Interruptor, Pestanas, Segmentado, Termino } from '../componentes/basicos';
 import { GraficoBarras, GraficoLineas } from '../componentes/graficos';
 import { aUnidades, resultadosDe, ultimosMeses } from '../componentes/historia';
 import { useJuego } from '../juego';
 import { costoDeVidaPleno, sueldoBrutoParaVivir } from '../../motor/fundador';
 
-type Pestana = 'resultados' | 'balance' | 'caja' | 'prestamos' | 'socios' | 'vos' | 'diario';
+type Pestana = 'resultados' | 'balance' | 'caja' | 'prestamos' | 'vos' | 'diario';
 
 export function Finanzas() {
-  const { empresa: e } = useJuego();
+  const { empresa: e, ir } = useJuego();
   const [pestana, setPestana] = useState<Pestana>('resultados');
   if (!e) return null;
   return (
@@ -39,7 +38,7 @@ export function Finanzas() {
       <div className="titulo-pantalla">
         <div>
           <h1>Finanzas</h1>
-          <p className="secundario">La plata de la empresa no es tuya: tiene sus propios libros. Tocá cualquier número subrayado para ver de dónde sale.</p>
+          <p className="secundario">La plata de la empresa no es tuya: tiene sus propios libros. Tocá cualquier número subrayado para ver de dónde sale. Los socios, los inversores y el directorio están en <button className="enlace" onClick={() => ir('financiamiento')}>Inversores y socios</button>.</p>
         </div>
       </div>
       <Pestanas
@@ -48,7 +47,6 @@ export function Finanzas() {
           { id: 'balance', nombre: 'Balance' },
           { id: 'caja', nombre: 'Caja' },
           { id: 'prestamos', nombre: 'Préstamos' },
-          { id: 'socios', nombre: 'Socios' },
           { id: 'vos', nombre: 'Tu sueldo y dividendos' },
           { id: 'diario', nombre: 'Libro diario' },
         ]}
@@ -59,7 +57,6 @@ export function Finanzas() {
       {pestana === 'balance' && <Balance e={e} />}
       {pestana === 'caja' && <Caja e={e} />}
       {pestana === 'prestamos' && <Prestamos e={e} />}
-      {pestana === 'socios' && <Socios e={e} />}
       {pestana === 'vos' && <SueldoYDividendos e={e} />}
       {pestana === 'diario' && <Diario e={e} />}
     </div>
@@ -355,88 +352,6 @@ function Prestamos({ e }: { e: Empresa }) {
           <span className="secundario chico"><Termino id="sistemaFrances">Sistema francés</Termino>: cuota fija todos los meses.</span>
         </div>
       </div>
-    </div>
-  );
-}
-
-// ---------------- Socios ----------------
-
-function Socios({ e }: { e: Empresa }) {
-  const { partida: p, hacer } = useJuego();
-  const moneda = monedaDe(e.pais);
-  const val = valuacion(p, e);
-  const [monto, setMonto] = useState(0);
-  const [fraccion, setFraccion] = useState(0.1);
-  const [aporte, setAporte] = useState(0);
-  const [pool, setPool] = useState(0.05);
-  const oferta = monto > 0 ? evaluarAmigosFamilia(p, e, monto, fraccion, val.valor) : null;
-  const tabla = tablaAccionistas(e);
-  return (
-    <div className="pila">
-      <div className="tarjeta">
-        <div className="cabecera">
-          <h2>Quién es dueño de qué</h2>
-          <span className="chico">Valor estimado: <Valor texto={formatoMoneda(val.valor, moneda)} titulo="Valuación de la empresa" pasos={val.pasos} termino="valuacion" /></span>
-        </div>
-        <div className="tabla-cont">
-          <table className="tabla">
-            <thead><tr><th>Socio</th><th className="n">Acciones</th><th className="n">Parte</th><th className="n">Puso</th></tr></thead>
-            <tbody>
-              {tabla.map((x, i) => (
-                <tr key={i}><td>{x.nombre}</td><td className="n">{formatoNumero(x.acciones)}</td><td className="n">{formatoPorcentaje(x.fraccion, 2)}</td><td className="n">{formatoMoneda(x.aportado, moneda)}</td></tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="secundario muychico" style={{ marginTop: 6 }}>Total: {formatoNumero(totalAcciones(e))} acciones. Tu parte: {formatoPorcentaje(porcentajeFundador(e), 2)}. Cuando entra un socio se emiten acciones nuevas: <Termino id="dilucion">dilución</Termino>.</p>
-      </div>
-      <div className="grilla dos">
-        <div className="tarjeta pila">
-          <h2>Pedirles plata a amigos y familia</h2>
-          <label className="campo"><span>Cuánto</span><CampoMoneda valor={monto} moneda={moneda} onCambio={setMonto} /></label>
-          <label className="campo">
-            <span>A cambio de: {formatoPorcentaje(fraccion, 1)} de la empresa</span>
-            <input type="range" min={0.01} max={0.4} step={0.005} value={fraccion} onChange={(ev) => setFraccion(Number(ev.target.value))} />
-          </label>
-          {oferta && (
-            <div className={`nota ${oferta.aceptan ? '' : 'aviso'}`}>
-              <ol className="pasos chico" style={{ paddingLeft: 18, margin: 0 }}>{oferta.pasos.map((x, i) => <li key={i}>{x}</li>)}</ol>
-              {!oferta.aceptan && <p className="chico" style={{ marginTop: 6 }}><b>{oferta.motivo}</b></p>}
-            </div>
-          )}
-          <button className="boton primario" disabled={!oferta?.aceptan} onClick={() => hacer({ tipo: 'amigosFamilia', empresaId: e.id, monto, fraccion })}>Proponerles</button>
-          <p className="secundario muychico">Relación con amigos y familia: {formatoNumero(p.fundador.relacionAmigos, 0)}/100. Si la empresa les hace perder plata, la relación sufre.</p>
-        </div>
-        <div className="tarjeta pila">
-          <h2>Poner plata tuya</h2>
-          <p className="secundario chico">Tenés {formatoMoneda(p.fundador.caja, moneda)}. Recibís acciones nuevas al valor de hoy de la empresa.</p>
-          <label className="campo"><span>Cuánto</span><CampoMoneda valor={aporte} moneda={moneda} onCambio={(c) => setAporte(Math.min(c, p.fundador.caja))} /></label>
-          <button className="boton" disabled={aporte <= 0} onClick={() => hacer({ tipo: 'aporteFundador', empresaId: e.id, monto: aporte })}>Aportar</button>
-          <hr className="separador" />
-          <h3><Termino id="pool">Pool de opciones</Termino> para empleados</h3>
-          <p className="secundario chico">Reservá acciones para ofrecerles a ejecutivos. Diluye a todos los socios.</p>
-          <label className="campo">
-            <span>Ampliar el pool en {formatoPorcentaje(pool, 0)}</span>
-            <input type="range" min={0.01} max={0.2} step={0.01} value={pool} onChange={(ev) => setPool(Number(ev.target.value))} />
-          </label>
-          <button className="boton" onClick={() => hacer({ tipo: 'poolOpciones', empresaId: e.id, fraccion: pool })}>Ampliar el pool</button>
-        </div>
-      </div>
-      {e.financiamiento.rondas.length > 0 && (
-        <div className="tarjeta">
-          <h2>Historia de aportes</h2>
-          <div className="tabla-cont">
-            <table className="tabla">
-              <thead><tr><th>Fecha</th><th>Qué</th><th className="n">Monto</th><th className="n"><Termino id="preMoney">Pre-money</Termino></th></tr></thead>
-              <tbody>
-                {e.financiamiento.rondas.map((r) => (
-                  <tr key={r.id}><td className="chico">{textoFecha(fecha(r.semana, p.anioInicio))}</td><td>{r.detalle}</td><td className="n">{formatoMoneda(r.monto, moneda)}</td><td className="n">{formatoMoneda(r.preMoney, moneda)}</td></tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

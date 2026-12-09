@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { descuadre } from '../../src/motor/contabilidad/libro';
+import { deUSD } from '../../src/motor/contexto';
 import { cerrarRonda } from '../../src/motor/financiamiento/rondas';
 import { aprobacion, despedirFundador, mesExterna, venderSinVos, votacionDespido } from '../../src/motor/financiamiento/directorio';
 import { waterfall } from '../../src/motor/financiamiento/waterfall';
@@ -81,13 +82,13 @@ describe('directorio', () => {
     expect(r.ok).toBe(true);
     expect(dir.confianza).toBeCloseTo(antes + 8, 5);
     expect(dir.compromiso).not.toBeNull();
-    // Gasta más en vez de menos: no cumple.
+    // En vez de recortar, gasta mucho más en marketing: no cumple.
     const canal = Object.keys(e.marketing.presupuestos)[0];
-    aplicarEnEstado(p, { tipo: 'presupuestoMarketing', empresaId: e.id, canal, monto: (e.marketing.presupuestos[canal] ?? 0) + Math.max(dir.compromiso!.consumo, 10_000_00) });
+    aplicarEnEstado(p, { tipo: 'presupuestoMarketing', empresaId: e.id, canal, monto: deUSD(p, e.pais, 150_000) });
     dir.confianza = 50;
     hastaReunion(p, e);
     const acta = dir.actas[dir.actas.length - 1];
-    expect(acta.pasos?.some((x) => /no lo hiciste/.test(x))).toBe(true);
+    expect(acta.pasos?.join('\n')).toMatch(/no lo hiciste/);
     expect(dir.compromiso).toBeNull();
   });
 

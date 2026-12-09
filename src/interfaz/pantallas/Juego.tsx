@@ -8,6 +8,7 @@ import { useJuego, type Pantalla } from '../juego';
 import { Ajustes } from './Ajustes';
 import { Equipo } from './Equipo';
 import { Finanzas } from './Finanzas';
+import { Financiamiento } from './Financiamiento';
 import { Noticias } from './Noticias';
 import { Operacion, nombreOperacion } from './Operacion';
 import { Resumen } from './Resumen';
@@ -36,12 +37,17 @@ export function Juego() {
     { id: 'equipo', nombre: 'Equipo', icono: '👥', conEmpresa: true },
     { id: 'ventas', nombre: 'Marketing y competencia', icono: '📣', conEmpresa: true },
     { id: 'finanzas', nombre: 'Finanzas', icono: '💰', conEmpresa: true },
+    { id: 'financiamiento', nombre: 'Inversores y socios', icono: '📈', conEmpresa: true },
     { id: 'noticias', nombre: 'Noticias y decisiones', icono: '📰' },
     { id: 'vos', nombre: 'Vos', icono: '🙂' },
     { id: 'ajustes', nombre: 'Guardar y ajustes', icono: '💾' },
   ];
   const visibles = menu.filter((m) => !m.conEmpresa || e);
-  const insignia = (id: Pantalla) => (id === 'noticias' && pendientes + Math.min(nuevas, 9) > 0 ? (pendientes > 0 ? pendientes : '•') : null);
+  const ofertas = e ? e.financiamiento.termSheets.filter((t) => t.estado === 'ofrecido').length : 0;
+  const insignia = (id: Pantalla) => {
+    if (id === 'financiamiento') return ofertas > 0 ? ofertas : null;
+    return id === 'noticias' && pendientes + Math.min(nuevas, 9) > 0 ? (pendientes > 0 ? pendientes : '•') : null;
+  };
   const principalesMovil: Pantalla[] = e ? ['resumen', 'operacion', 'equipo', 'finanzas'] : ['resumen', 'noticias', 'vos'];
 
   return (
@@ -93,10 +99,11 @@ export function Juego() {
         {pantalla === 'equipo' && e && <Equipo />}
         {pantalla === 'ventas' && e && <Ventas />}
         {pantalla === 'finanzas' && e && <Finanzas />}
+        {pantalla === 'financiamiento' && e && <Financiamiento />}
         {pantalla === 'noticias' && <Noticias />}
         {pantalla === 'vos' && <Vos />}
         {pantalla === 'ajustes' && <Ajustes />}
-        {!e && ['operacion', 'equipo', 'ventas', 'finanzas'].includes(pantalla) && <Resumen />}
+        {!e && ['operacion', 'equipo', 'ventas', 'finanzas', 'financiamiento'].includes(pantalla) && <Resumen />}
       </main>
 
       <nav className="nav-movil" aria-label="Secciones">
@@ -112,7 +119,7 @@ export function Juego() {
         <button className={!principalesMovil.includes(pantalla) ? 'activo' : ''} onClick={() => setMasAbierto(!masAbierto)}>
           <span className="icono" aria-hidden="true">☰</span>
           Más
-          {pendientes > 0 && <span className="insignia">{pendientes}</span>}
+          {pendientes + ofertas > 0 && <span className="insignia">{pendientes + ofertas}</span>}
         </button>
       </nav>
 

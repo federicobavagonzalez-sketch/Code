@@ -99,8 +99,8 @@ export function Resumen() {
                 titulo="Meses de caja"
                 termino="runway"
                 pasos={meses === Infinity
-                  ? ['En los últimos meses la caja no bajó: la empresa no está consumiendo plata.']
-                  : [`La caja bajó en promedio ${formatoMoneda(consumoMensual, moneda)} por mes en los últimos meses.`, `Caja ${formatoMoneda(caja, moneda)} ÷ ${formatoMoneda(consumoMensual, moneda)} = ${formatoNumero(meses, 1)} meses.`]}
+                  ? ['En los últimos 3 meses la operación (y las inversiones, cuotas y dividendos) no consumió caja: la empresa se sostiene sola.']
+                  : [`En los últimos 3 meses salieron en promedio ${formatoMoneda(consumoMensual, moneda)} por mes entre la operación, las inversiones, las cuotas y los dividendos.`, 'No se descuenta la plata que entró de socios o préstamos: eso no es lo que la empresa genera.', `Caja ${formatoMoneda(caja, moneda)} ÷ ${formatoMoneda(consumoMensual, moneda)} = ${formatoNumero(meses, 1)} meses.`]}
               />
             </span>
           </div>

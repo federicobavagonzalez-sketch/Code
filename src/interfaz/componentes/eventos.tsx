@@ -18,7 +18,10 @@ const TIPO_NOTICIA: Record<string, string> = {
 export function TarjetaEvento({ ev }: { ev: EventoPendiente }) {
   const { partida: p, hacer } = useJuego();
   const quedan = ev.vence - p.semana;
-  const defecto = ev.opciones.find((o) => o.id === EVENTOS.find((d) => d.id === ev.defId)?.porDefecto);
+  // Lo mismo que hace el motor si no decidís: la opción por defecto o, si no hay, la última.
+  const def = EVENTOS.find((d) => d.id === ev.defId);
+  const idDefecto = def?.porDefecto ?? def?.opciones?.[def.opciones.length - 1]?.id ?? ev.opciones[ev.opciones.length - 1]?.id;
+  const defecto = ev.opciones.find((o) => o.id === idDefecto);
   return (
     <div className={`evento ${ev.urgente ? 'urgente' : ''}`}>
       <div className="fila entre">

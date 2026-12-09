@@ -12,7 +12,7 @@ import type { Empresa, EstadoPartida } from '../tipos';
 export function valuacion(p: EstadoPartida, e: Empresa): ValorExplicado {
   const moneda = monedaDe(e.pais);
   if (e.estado === 'sinVos' && e.externa) {
-    return { valor: e.externa.valor, pasos: ['La empresa sigue sin vos: se estima con sus ventas, su crecimiento y su margen (con menos detalle que cuando la manejabas).'] };
+    return { valor: e.externa.valor, pasos: ['La empresa sigue sin vos: se estima una vez por mes con sus ventas, su crecimiento, su margen y su caja (con menos detalle que cuando la manejabas).', 'Si la valuación de su última ronda es mayor, se usa esa (después de un año sin ronda nueva pierde 2% por mes).'] };
   }
   const v = familiaDe(e).valuar(p, e);
   let valor = v.valor;
@@ -47,11 +47,17 @@ export function marcaVigente(p: EstadoPartida, e: Empresa): { valor: Centavos; p
   return { valor: redondear(m.postMoney * factor), pasos };
 }
 
-/** Meses de caja que quedan al ritmo de los últimos tres meses (Infinity si no se pierde plata). */
+/**
+ * Meses de caja que quedan al ritmo de los últimos tres meses (Infinity si no se pierde plata).
+ * El consumo es lo que sale por la operación y las inversiones, más las cuotas y dividendos que se
+ * pagan; la plata que entra de socios o préstamos no lo achica (si no, justo después de una ronda
+ * parecería que la empresa no consume nada).
+ */
 export function mesesDeCaja(e: Empresa): { meses: number; consumoMensual: Centavos } {
   const ult = e.historial.slice(-3);
   if (ult.length === 0) return { meses: Infinity, consumoMensual: 0 };
-  const variacion = (ult[ult.length - 1].cajaFinal - ult[0].cajaInicial) / ult.length;
+  const neto = ult.reduce((s, c) => s + c.flujo.operativo + c.flujo.inversion + Math.min(0, c.flujo.financiacion), 0);
+  const variacion = neto / ult.length;
   if (variacion >= 0) return { meses: Infinity, consumoMensual: 0 };
   return { meses: Math.max(0, e.libro.saldos.caja) / -variacion, consumoMensual: redondear(-variacion) };
 }
