@@ -6,6 +6,7 @@ import { OperacionApp } from '../familias/OperacionApp';
 import { OperacionGastronomia } from '../familias/OperacionGastronomia';
 import { OperacionHogar } from '../familias/OperacionHogar';
 import { OperacionLicencias } from '../familias/OperacionLicencias';
+import { OperacionOnline } from '../familias/OperacionOnline';
 import { OperacionRapida } from '../familias/OperacionRapida';
 import { OperacionRopa } from '../familias/OperacionRopa';
 import { OperacionSoftware } from '../familias/OperacionSoftware';
@@ -18,6 +19,7 @@ export function nombreOperacion(e: Empresa): string {
   if (e.rubro === 'alarmas') return 'Abonados y central';
   if (e.rubro === 'comidaRapida') return 'Locales y franquicias';
   if (e.rubro === 'ropa') return 'Locales y colección';
+  if (e.rubro === 'marcaOnline') return 'Tienda y embudo';
   switch (e.familia) {
     case 'software':
       return 'Producto y crecimiento';
@@ -27,6 +29,8 @@ export function nombreOperacion(e: Empresa): string {
       return 'Salón y cocina';
     case 'comercio':
       return 'Sucursales y góndola';
+    case 'online':
+      return 'Tienda y embudo';
   }
   return 'Operación';
 }
@@ -38,6 +42,7 @@ const BAJADA_RUBRO: Partial<Record<Empresa['rubro'], string>> = {
   comidaRapida: 'Tus combos, tu línea en la hora pico, tus locales y, si funciona, tus franquicias.',
   supermercado: 'Tus góndolas, tus precios contra los del barrio, las cajas en la hora pico y lo que se tira. Se gana de a centavos y por volumen.',
   ropa: 'La temporada, la colección que hay que encargar meses antes, los precios y las rebajas, y tus locales. Acertar con la moda lo es todo.',
+  marcaOnline: 'De cada 100 que entran a tu tienda, cuántos compran y cuántos vuelven. Los anuncios se pagan por visita y cada visita extra sale más cara.',
 };
 
 const BAJADA: Record<Empresa['familia'], string> = {
@@ -45,6 +50,7 @@ const BAJADA: Record<Empresa['familia'], string> = {
   hogar: 'Tus técnicos, tus camionetas, tu stock y tus precios. La temporada manda.',
   gastronomia: 'Tu carta, tus locales y tus proveedores. Cada punto de costo cuenta.',
   comercio: 'Tus locales, tu mercadería y tus precios.',
+  online: 'Tus productos, tu stock, tus anuncios y cuántos de los que entran terminan comprando.',
 };
 
 export function Operacion() {
@@ -67,6 +73,7 @@ export function Operacion() {
       {e.operacion.tipo === 'rapida' && <OperacionRapida e={e} />}
       {e.operacion.tipo === 'super' && <OperacionSuper e={e} />}
       {e.operacion.tipo === 'ropa' && <OperacionRopa e={e} />}
+      {e.operacion.tipo === 'online' && <OperacionOnline e={e} />}
     </div>
   );
 }

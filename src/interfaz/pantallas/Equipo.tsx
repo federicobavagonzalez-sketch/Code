@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { PAISES } from '../../datos/paises';
 import { RUBRO_COMIDA_RAPIDA } from '../../datos/rubros/comida-rapida';
-import { monedaDe, RUBROS } from '../../motor/contexto';
+import { RUBRO_MARCA_ONLINE } from '../../datos/rubros/marca-online';
+import { desdeUSD, monedaDe, RUBROS } from '../../motor/contexto';
 import { porcentajeFundador, poolDisponible, totalAcciones } from '../../motor/empresa/accionistas';
 import { areaDelFundador, capacidadArea, costoLaboralMensual, datosArea, enContratacion, personas, sueldoArea, sueldoMercadoEjecutivo } from '../../motor/empresa/equipo';
 import { familiaDe } from '../../motor/familias';
@@ -30,6 +31,10 @@ export function Equipo() {
     if (e.rubro === 'supermercado' && id === 'administracion') return `Se busca sola: hace falta con el súper grande y a partir del segundo local (hoy ${objetivo}).`;
     if (e.rubro === 'ropa' && id === 'vendedores') return `Se calcula sola con la gente que entra a cada local en las horas pico (hoy ${objetivo}).`;
     if (e.rubro === 'ropa' && id === 'administracion') return `Se busca sola a partir del segundo local (hoy ${objetivo}).`;
+    if (e.rubro === 'marcaOnline' && id === 'atencion') return `Se calcula sola con los pedidos y las devoluciones de cada semana (hoy ${objetivo}).`;
+    if (e.rubro === 'marcaOnline' && id === 'contenido') return `Se calcula sola con el presupuesto de anuncios: una persona cada ${formatoMoneda(desdeUSD(p, e.pais, RUBRO_MARCA_ONLINE.anunciosPorCreadorUSD, 'servicios'), moneda)} por mes (hoy ${objetivo}).`;
+    if (e.rubro === 'marcaOnline' && id === 'deposito') return `Solo con depósito propio: se calcula con los pedidos (hoy ${objetivo}).`;
+    if (e.rubro === 'marcaOnline' && id === 'administracion') return `Se busca sola cuando hay muchos pedidos (hoy ${objetivo}).`;
     return null;
   };
 
@@ -86,7 +91,7 @@ export function Equipo() {
                     <PasoNumero etiqueta={d.nombre} valor={a.objetivo} min={0} max={2000} onCambio={(v) => hacer({ tipo: 'area', empresaId: e.id, area: a.id, objetivo: v }, true)} />
                   )}
                 </div>
-                <p className="secundario muychico" style={{ marginTop: 4 }}>Contratar tarda ~{d.semanasContratar} semanas. Si bajás el número, se despide gente{dp.indemnizacionMesesPorAnio > 0 ? ' (con indemnización)' : ''}.</p>
+                <p className="secundario muychico" style={{ marginTop: 4 }}>Contratar tarda ~{d.semanasContratar} semanas. {controlado ? 'Si el número baja' : 'Si bajás el número'}, se despide gente{dp.indemnizacionMesesPorAnio > 0 ? ' (con indemnización)' : ''}.</p>
               </div>
               <div>
                 <Deslizador

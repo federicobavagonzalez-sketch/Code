@@ -125,7 +125,7 @@ export function NuevaPartida({ onVolver, onCrear }: { onVolver: () => void; onCr
             </div>
             <h3 style={{ marginTop: 14 }}>Cuánto sabés de cada rubro</h3>
             <div className="pila" style={{ marginTop: 8 }}>
-              {[['software', 'Software'], ['hogar', 'Aires acondicionados'], ['gastronomia', 'Restaurantes'], ['comercio', 'Comercios']].map(([k, n]) => (
+              {[['software', 'Software'], ['hogar', 'Servicios para el hogar'], ['gastronomia', 'Gastronomía'], ['comercio', 'Comercios'], ['online', 'Vender por internet']].map(([k, n]) => (
                 <div className="habilidad" key={k}>
                   <span>{n}</span>
                   <div className="progreso"><div style={{ width: `${vista.conocimiento[k as 'software']}%`, background: 'var(--serie-3)' }} /></div>

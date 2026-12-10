@@ -208,7 +208,7 @@ export function preverFundacion(p0: EstadoPartida, c: ConfigEmpresa): PrevisionF
     ? ''
     : `Con esa plata no alcanza ni para pagar lo comprometido: te faltan al menos ${formatoMoneda(compromisos - caja, moneda)}, y conviene sumar un colchón para los primeros meses (sueldos, alquiler, mercadería). Poné más plata, conseguí socios o un préstamo, o elegí algo más chico.`;
   // Cuánto se gasta por semana ya en marcha: se simulan hasta 30 semanas en la copia (con el mundo completo,
-  // sin contratar a nadie más ni hacer publicidad). El gasto se mide en las semanas 13 a 16, cuando ya
+  // sin contratar a nadie más ni hacer publicidad; en los rubros que sin anuncios casi no venden, con lo mínimo). El gasto se mide en las semanas 13 a 16, cuando ya
   // terminó la obra, la habilitación o el desarrollo inicial; el resto sirve para ver si la caja llega
   // hasta que se empieza a vender (las cuotas de una obra pueden vencer antes de abrir).
   let gastoSemanal = 0;
@@ -222,8 +222,15 @@ export function preverFundacion(p0: EstadoPartida, c: ConfigEmpresa): PrevisionF
     let semanasPrevias = 0;
     let semanaVenta = -1;
     let semanaSinCaja = -1;
+    const fam = familiaDe(e);
+    let textoPublicidad = '';
     for (let i = 0; i < 30 && e.estado === 'operando'; i++) {
       const antes = { ...e.libro.saldos };
+      const pub = fam.publicidadArranque?.(p, e);
+      if (pub) {
+        textoPublicidad = pub.texto;
+        for (const c of Object.keys(e.marketing.presupuestos)) e.marketing.presupuestos[c] = pub.presupuestos[c] ?? 0;
+      }
       semanaEnEstado(p);
       if (semanaVenta < 0 && e.primeraVenta != null) semanaVenta = i;
       if (semanaSinCaja < 0 && e.libro.saldos.caja <= 0) semanaSinCaja = i;
@@ -245,7 +252,7 @@ export function preverFundacion(p0: EstadoPartida, c: ConfigEmpresa): PrevisionF
     if (semanaSinCaja >= 0) semanasDeCaja = Math.min(semanasDeCaja, semanaSinCaja);
     if (gastoSemanal > 0) {
       pasos.push(
-        `Ya en marcha y con lo mínimo (sin contratar más gente ni hacer publicidad), la empresa gastaría unos ${formatoMoneda(gastoSemanal, moneda)} por semana. Con la caja inicial, descontando lo comprometido, eso alcanza para unas ${formatoNumero(Math.max(0, semanasDeCaja), 0)} semanas sin vender nada.`,
+        `Ya en marcha y con lo mínimo (sin contratar más gente ${textoPublicidad ? `y con ${textoPublicidad}` : 'ni hacer publicidad'}), la empresa gastaría unos ${formatoMoneda(gastoSemanal, moneda)} por semana. Con la caja inicial, descontando lo comprometido, eso alcanza para unas ${formatoNumero(Math.max(0, semanasDeCaja), 0)} semanas sin vender nada.`,
       );
     }
     if (semanaSinCaja >= 0 && (semanaVenta < 0 || semanaSinCaja < semanaVenta)) {

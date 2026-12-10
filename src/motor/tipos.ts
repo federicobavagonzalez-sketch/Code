@@ -8,7 +8,7 @@ import type { EtapaRonda, FamiliaId, Habilidad, Instrumento, PaisId, RubroId, Se
 
 export type { EtapaRonda, FamiliaId, Habilidad, Instrumento, PaisId, RubroId, Segmento };
 
-export const VERSION_FORMATO = 3;
+export const VERSION_FORMATO = 4;
 
 // ---------------- Mundo ----------------
 
@@ -1181,7 +1181,116 @@ export interface EstadoRopa {
   meses: MesRopa[];
 }
 
-export type EstadoOperacion = EstadoSoftware | EstadoLicencias | EstadoApp | EstadoHogar | EstadoGastronomia | EstadoAlarmas | EstadoRapida | EstadoSuper | EstadoRopa;
+// ---------- Marca propia online (E2) ----------
+
+export interface ProductoOnline {
+  id: string;
+  /** En desarrollo (fórmula, registro, fotos), a la venta o sacado del catálogo. */
+  estado: 'desarrollo' | 'activo' | 'pausado';
+  semanasDesarrollo: number;
+  precio: Centavos;
+  stock: { unidades: number; valor: Centavos };
+  resenas: { promedio: number; cantidad: number };
+  /** Última semana: unidades que se quisieron comprar y las que se vendieron. */
+  pedidas: number;
+  vendidas: number;
+  /** Unidades que se piden en una semana común (promedio móvil; para planear el stock). */
+  ritmo: number;
+  /** Semanas seguidas sin stock. */
+  sinStock: number;
+  /** Semanas que le quedan a un lote fallado (se devuelve mucho más). */
+  loteFallado: number;
+  /** Para no avisar dos veces que no alcanzó la caja para el lote. */
+  avisoCaja: boolean;
+}
+
+export interface PedidoLaboratorio {
+  id: string;
+  productoId: string;
+  origen: 'local' | 'exterior';
+  unidades: number;
+  costoUnitario: Centavos;
+  semanaLlegada: number;
+  /** Lo pagado por adelantado (queda como mercadería en camino). */
+  adelanto: Centavos;
+}
+
+export interface CanalSemanaOnline {
+  visitas: number;
+  gasto: Centavos;
+  /** Lo que costó, en la subasta, la última visita que se compró. */
+  ultima: Centavos;
+  maximo: number;
+}
+
+export interface SemanaOnline {
+  visitasPagas: number;
+  visitasOrganicas: number;
+  visitasMarketplace: number;
+  conversion: number;
+  pedidosNuevos: number;
+  recompras: number;
+  pedidosSuscripcion: number;
+  pedidosMarketplace: number;
+  unidades: number;
+  pedidas: number;
+  ventas: Centavos;
+  devoluciones: Centavos;
+  unidadesDevueltas: number;
+  envios: Centavos;
+  costo: Centavos;
+  /** Días que tarda en llegar un pedido. */
+  demora: number;
+  /** Parte de las consultas que se contestan bien. */
+  atencion: number;
+  oferta: boolean;
+  canales: Record<string, CanalSemanaOnline>;
+}
+
+export interface MesOnline {
+  ventas: Centavos;
+  costo: Centavos;
+  envios: Centavos;
+  devoluciones: Centavos;
+  comisiones: Centavos;
+  anuncios: Centavos;
+  pedidos: number;
+  pedidosNuevos: number;
+  recompras: number;
+  unidades: number;
+  visitas: number;
+  marketplace: number;
+}
+
+export interface EstadoOnline {
+  tipo: 'online';
+  productos: ProductoOnline[];
+  pedidos: PedidoLaboratorio[];
+  laboratorio: 'local' | 'exterior';
+  envio: 'cliente' | 'desde' | 'gratis';
+  devoluciones: 'estricta' | 'normal' | 'generosa';
+  /** Depósito tercerizado o propio (mientras se instala, sigue el tercerizado). */
+  logistica: 'tercerizada' | 'propia';
+  semanasInstalacion: number;
+  marketplace: boolean;
+  email: boolean;
+  suscripcion: { activa: boolean; descuento: number };
+  /** Descuento en las fechas de ofertas (Black Friday, Hot Sale). */
+  descuentoOfertas: number;
+  /** El encargado de stock pide solo; cobertura: semanas de ventas que quiere tener (además de lo que tarda el laboratorio). */
+  compras: { auto: boolean; cobertura: number };
+  /** Clientes que compraron y pueden volver; suscriptores; los que compraron alguna vez. */
+  clientes: number;
+  suscriptores: number;
+  totalClientes: number;
+  /** Efectos que duran unas semanas (eventos). */
+  efectos: { costoAnuncios: number; semanasCostoAnuncios: number; medicion: number; viral: number; viralProducto: string; huelga: number; copia: number; recargoImportacion: number };
+  semana: SemanaOnline;
+  mesActual: MesOnline;
+  meses: MesOnline[];
+}
+
+export type EstadoOperacion = EstadoSoftware | EstadoLicencias | EstadoApp | EstadoHogar | EstadoGastronomia | EstadoAlarmas | EstadoRapida | EstadoSuper | EstadoRopa | EstadoOnline;
 
 // ---------------- Empresa ----------------
 

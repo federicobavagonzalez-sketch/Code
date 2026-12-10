@@ -3,7 +3,7 @@
 
 import { useMemo, useState } from 'react';
 import { PAISES } from '../../datos/paises';
-import type { DatosRubroGastronomia, DatosRubroRapida, DatosRubroRopa, DatosRubroSuper, RubroId, Segmento } from '../../datos/tipos';
+import type { DatosRubroGastronomia, DatosRubroOnline, DatosRubroRapida, DatosRubroRopa, DatosRubroSuper, RubroId, Segmento } from '../../datos/tipos';
 import { desdeUSD, monedaDe, RUBROS } from '../../motor/contexto';
 import { costoDeVidaHoy } from '../../motor/fundador';
 import { formatoMoneda, formatoPorcentaje } from '../../motor/nucleo/dinero';
@@ -26,6 +26,7 @@ const QUE_TIENE: Partial<Record<RubroId, string>> = {
   alarmas: 'Vendedores que tocan timbres, instaladores y una central que vigila las 24 horas. Instalás casi a costo y lo recuperás con el abono de cada mes durante años: al principio perdés plata con cada cliente nuevo. Clave: que no se vayan, pocas falsas alarmas y abonados juntos en pocas zonas.',
   comidaRapida: 'Un local de mostrador con combos y hora pico: vendés lo que tu línea alcanza a despachar al mediodía y a la noche. Margen mejor que un restaurante. Clave: el precio del combo, la gente en el pico y, cuando funciona, las franquicias.',
   supermercado: 'Góndolas con miles de productos, cajas y mercadería que se vence. Vendés mucho y ganás poco: de cada 100 que entran quedan 2 a 6. Si pagás a los proveedores después de vender, ellos te financian. Clave: precios contra los del barrio, mermas bajas, cajas sin fila y, con varios locales, comprar todo junto.',
+  marcaOnline: 'Una marca de cosmética natural sin local: un laboratorio fabrica, un depósito despacha y vos vendés por internet. Cobrás al instante, pero el laboratorio cobra por adelantado y tarda meses, con un lote mínimo. Cada visita de anuncios se paga en una subasta y sale más cara cuanto más querés crecer. Clave: que los clientes vuelvan a comprar.',
   ropa: 'Un local a la calle con vidriera, vendedores y una colección que hay que encargar meses antes sin saber si va a gustar. Lo que no se vende se rebaja y lo que sobra se liquida. Clave: acertar con la moda, comprar la cantidad justa y rebajar a tiempo.',
 };
 
@@ -56,6 +57,7 @@ export function FundarEmpresa() {
   const [ubicacionSuper, setUbicacionSuper] = useState('barrio');
   const [formatoSuper, setFormatoSuper] = useState('almacen');
   const [ubicacionRopa, setUbicacionRopa] = useState('calle');
+  const [arranqueOnline, setArranqueOnline] = useState('estrella');
   const [mesas, setMesas] = useState(56);
   const [nombre, setNombre] = useState('');
   const [logo, setLogo] = useState<Logo>({ forma: 'circulo', color: COLORES[0], colorFondo: FONDOS[0], inicial: 'A' });
@@ -85,7 +87,7 @@ export function FundarEmpresa() {
     ciudad,
     nicho: rubro === 'restaurante' ? nicho : undefined,
     ubicacion: rubro === 'restaurante' ? ubicacion : rubro === 'comidaRapida' ? ubicacionRapida : rubro === 'supermercado' ? ubicacionSuper : rubro === 'ropa' ? ubicacionRopa : undefined,
-    formato: rubro === 'comidaRapida' ? formatoRapido : rubro === 'supermercado' ? formatoSuper : undefined,
+    formato: rubro === 'comidaRapida' ? formatoRapido : rubro === 'supermercado' ? formatoSuper : rubro === 'marcaOnline' ? arranqueOnline : undefined,
     mesas: rubro === 'restaurante' ? mesas : undefined,
     sociedad,
     aporte,
@@ -103,6 +105,7 @@ export function FundarEmpresa() {
   const fmtRapido = rapida.formatos.find((x) => x.id === formatoRapido) ?? rapida.formatos[0];
   const sup = RUBROS.supermercado as DatosRubroSuper;
   const ropa = RUBROS.ropa as DatosRubroRopa;
+  const online = RUBROS.marcaOnline as DatosRubroOnline;
   const puedeSeguir = paso !== 3 || (nombre.trim().length >= 2 && nombre.trim().length <= 40);
   const fundar = () => {
     const res = hacer({ tipo: 'fundarEmpresa', config });
@@ -269,6 +272,28 @@ export function FundarEmpresa() {
               </div>
             </>
           )}
+          {rubro === 'marcaOnline' && (
+            <div>
+              <h2>¿Con qué arrancás?</h2>
+              <p className="secundario chico">El laboratorio del país fabrica el primer lote en {online.laboratorio.local.semanas} semanas y cobra {Math.round(online.laboratorio.local.adelanto * 100)}% por adelantado; el resto, cuando entrega. Hasta que llegue no vendés nada, y después hacen falta anuncios: sin ellos una marca nueva casi no vende.</p>
+              {segmento === 'barato' && (
+                <p className="secundario chico">Ojo con lo barato: armar y mandar un pedido cuesta lo mismo que con una crema cara, así que cada pedido deja poco. Funciona si la gente lleva varios productos y vuelve a comprar, o si los anuncios salen muy baratos.</p>
+              )}
+              <div className="opciones" style={{ marginTop: 8 }}>
+                {online.arranques.map((x) => {
+                  const desarrollo = x.productos.reduce((t, id) => t + desdeUSD(p, f.pais, (online.productos.find((y) => y.id === id)?.desarrolloUSD ?? 0), 'servicios'), 0);
+                  const lote = x.productos.reduce((t, id) => t + desdeUSD(p, f.pais, (online.productos.find((y) => y.id === id)?.costoUSD ?? 0) * online.ajusteSegmento[segmento].costo * x.primerLote, 'consumo'), 0);
+                  return (
+                    <button key={x.id} className={`opcion ${arranqueOnline === x.id ? 'activo' : ''}`} onClick={() => setArranqueOnline(x.id)}>
+                      <span className="t">{x.nombre}</span>
+                      <span className="d">{x.descripcion}</span>
+                      <span className="d">Fórmulas y registro: unos {formatoMoneda(desarrollo, moneda)} · primer lote ({x.primerLote.toLocaleString('es-AR')} {x.productos.length > 1 ? 'de cada uno' : 'unidades'}): unos {formatoMoneda(lote, moneda)} + IVA · tienda y fotos: {formatoMoneda(desdeUSD(p, f.pais, online.tiendaUSD, 'servicios'), moneda)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
           {rubro === 'ropa' && (
             <div>
               <h2>¿Dónde está el local?</h2>
@@ -300,6 +325,8 @@ export function FundarEmpresa() {
                     ? 'En una ciudad grande pasa más gente por la vereda, pero los alquileres son más caros. Después podés abrir locales en otras ciudades.'
                 : rubro === 'alarmas'
                   ? 'Importan cuántas casas y comercios hay y los sueldos. Después podés abrir en otras ciudades; la central atiende a todas.'
+                : rubro === 'marcaOnline'
+                  ? 'Vendés a todo el país por internet: la ciudad solo cambia los sueldos y dónde está la oficina.'
                   : 'Para el software la ciudad pesa poco: vendés en todo el país. Cambian los sueldos y los alquileres.'}
           </p>
           <div className="opciones">
@@ -465,7 +492,11 @@ export function FundarEmpresa() {
               <li key={i} style={{ margin: '4px 0' }}>{x}</li>
             ))}
           </ol>
-          <p className="nota" style={{ marginTop: 12 }}>Después de fundar: contratá gente en "Equipo", poné presupuesto en "Marketing" y revisá tus precios. El tiempo avanza solo cuando tocás "+1 semana".</p>
+          <p className="nota" style={{ marginTop: 12 }}>
+            {rubro === 'marcaOnline'
+              ? 'Después de fundar: esperá el primer lote (la gente se suma sola con los pedidos), y cuando llegue poné anuncios en "Marketing" y revisá tus precios. El tiempo avanza solo cuando tocás "+1 semana".'
+              : 'Después de fundar: contratá gente en "Equipo", poné presupuesto en "Marketing" y revisá tus precios. El tiempo avanza solo cuando tocás "+1 semana".'}
+          </p>
         </div>
       )}
 

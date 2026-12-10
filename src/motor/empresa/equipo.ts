@@ -105,6 +105,9 @@ export function areaDelFundador(p: EstadoPartida, e: Empresa): { area: string; r
       // En la tienda de ropa, el fundador atiende; en el súper, quien sabe del rubro maneja los frescos y el resto, una caja.
       if (e.rubro === 'ropa') return r('vendedores', 0.6 + f.habilidades.ventas / 250);
       return f.conocimiento.comercio >= 50 ? r('frescos', Math.min(1.1, f.conocimiento.comercio / 80)) : r('cajas', 0.6 + f.habilidades.gestion / 400);
+    case 'online':
+      // En una marca online, quien sabe vender hace los anuncios y las fotos; si no, contesta a los clientes.
+      return f.habilidades.ventas >= 50 || f.conocimiento.online >= 50 ? r('contenido', 0.5 + Math.max(f.habilidades.ventas, f.conocimiento.online) / 200) : r('atencion', 0.6 + f.habilidades.gestion / 400);
   }
 }
 

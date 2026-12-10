@@ -16,6 +16,8 @@ const COLOR_ROL: Record<string, string> = {
   atencion: '#c9763a',
   cocina: '#f2f2f2',
   salon: '#2d2d2d',
+  empaque: '#3f8f6b',
+  contenido: '#c2577a',
 };
 
 const TEXTO_ALERTA: Record<string, string> = {
@@ -32,6 +34,9 @@ const TEXTO_ALERTA: Record<string, string> = {
   gondolaVacia: '⚠ Góndolas vacías',
   rebajas: 'REBAJAS',
   liquidacion: 'LIQUIDACIÓN',
+  faltaProducto: '⚠ Productos sin stock',
+  huelga: '⚠ Paro del correo',
+  ofertas: 'OFERTAS',
 };
 
 function Persona({ x, y, color, activa, esc = 1, gorro = false, delay = 0 }: { x: number; y: number; color: string; activa?: boolean; esc?: number; gorro?: boolean; delay?: number }) {
@@ -525,6 +530,129 @@ function Comercio({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nombr
   );
 }
 
+// ---------------- Marca online: depósito, mesa de empaque y la camioneta del correo ----------------
+
+function Caja({ x, y, w = 12, h = 9 }: { x: number; y: number; w?: number; h?: number }) {
+  return (
+    <g>
+      <rect x={x} y={y} width={w} height={h} fill="#d8b47a" stroke="#a7834c" strokeWidth={0.6} />
+      <line x1={x + w / 2} x2={x + w / 2} y1={y} y2={y + h} stroke="#a7834c" strokeWidth={0.6} />
+    </g>
+  );
+}
+
+function Deposito({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nombre: string }) {
+  const esperando = d.etapa === 0;
+  const huelga = d.alerta === 'huelga';
+  const ofertas = (d.extras.ofertas ?? 0) > 0;
+  const llenas = Math.max(0, Math.min(1, d.extras.cajas ?? 0));
+  const ancho = [300, 330, 380, 410, 440][d.etapa];
+  const x0 = 30;
+  const estantes = d.etapa >= 3 ? 4 : d.etapa >= 2 ? 3 : 2;
+  const empaque = d.personas.find((p) => p.rol === 'empaque');
+  const atencion = d.personas.find((p) => p.rol === 'atencion');
+  const contenido = d.personas.find((p) => p.rol === 'contenido');
+  const nEmpaque = esperando ? 0 : Math.min(6, empaque?.cantidad ?? 1);
+  const nAtencion = Math.min(3, atencion?.cantidad ?? 0);
+  const nContenido = Math.min(2, contenido?.cantidad ?? 0);
+  const ocupado = (empaque?.ocupacion ?? 0) > 0.15;
+  return (
+    <g>
+      <rect width={ANCHO} height={ALTO} fill="var(--cielo-dia)" />
+      <rect y={176} width={ANCHO} height={84} fill="var(--suelo)" />
+      <rect y={222} width={ANCHO} height={38} fill="#5a5a5a" />
+      {Array.from({ length: 10 }).map((_, i) => (
+        <rect key={i} x={i * 70 + 10} y={239} width={34} height={4} fill="#e8e8e8" />
+      ))}
+      {/* El depósito, abierto como una maqueta */}
+      <rect x={x0} y={58} width={ancho} height={124} fill="#eef0f2" stroke="#9aa3ad" />
+      <rect x={x0} y={46} width={ancho} height={18} fill={logo.color} />
+      <text x={x0 + ancho / 2} y={59} textAnchor="middle" fontSize={12} fontWeight={800} fill="#fff" fontFamily="system-ui, sans-serif">{nombre.slice(0, 30)}</text>
+      {/* Estanterías con cajas */}
+      {Array.from({ length: estantes }).map((_, i) => {
+        const ex = x0 + 12 + i * 52;
+        return (
+          <g key={i}>
+            <rect x={ex} y={72} width={44} height={104} fill="none" stroke="#7b8794" strokeWidth={2} />
+            {[0, 1, 2, 3].map((r) => (
+              <g key={r}>
+                <line x1={ex} x2={ex + 44} y1={98 + r * 26} y2={98 + r * 26} stroke="#7b8794" strokeWidth={2} />
+                {[0, 1, 2].map((c) => (((i * 5 + r * 3 + c * 7) % 10) / 10 < llenas ? <Caja key={c} x={ex + 2 + c * 14} y={86 + r * 26} /> : null))}
+              </g>
+            ))}
+          </g>
+        );
+      })}
+      {/* Mesa de empaque */}
+      {(() => {
+        const mx = x0 + 22 + estantes * 52;
+        const mw = Math.max(90, ancho - (mx - x0) - 96);
+        return (
+          <g>
+            <rect x={mx} y={146} width={mw} height={6} rx={1.5} fill="#a47b52" />
+            <rect x={mx + 4} y={152} width={3} height={24} fill="#7d5c3c" />
+            <rect x={mx + mw - 7} y={152} width={3} height={24} fill="#7d5c3c" />
+            {!esperando && Array.from({ length: Math.min(5, 1 + Math.round(llenas * 4)) }).map((_, i) => <Caja key={i} x={mx + 8 + i * 16} y={137} w={13} h={9} />)}
+            {Array.from({ length: nEmpaque }).map((_, i) => (
+              <Persona key={i} x={mx + 14 + (i % 3) * ((mw - 28) / 2)} y={i < 3 ? 128 : 166} color={COLOR_ROL.empaque} activa={ocupado} delay={i * 0.3} esc={0.9} />
+            ))}
+          </g>
+        );
+      })()}
+      {/* Escritorio: atención al cliente y contenido */}
+      <g transform={`translate(${x0 + ancho - 86},${74})`}>
+        <rect width={78} height={52} rx={3} fill="#f8f4ea" stroke="#c8bfae" />
+        <rect x={6} y={34} width={66} height={4} fill="#a47b52" />
+        {Array.from({ length: Math.max(1, nAtencion) }).map((_, i) => (
+          <g key={i}>
+            <rect x={10 + i * 22} y={25} width={12} height={9} rx={1} fill="#2b2f36" />
+            {(nAtencion > 0 || esperando) && <Persona x={16 + i * 22} y={21} color={COLOR_ROL.soporte} esc={0.7} activa={(atencion?.ocupacion ?? 0) > 0.8} />}
+          </g>
+        ))}
+      </g>
+      {nContenido > 0 && (
+        <g transform={`translate(${x0 + ancho - 86},${134})`}>
+          <circle cx={14} cy={10} r={9} fill="none" stroke="#fff6c4" strokeWidth={3} />
+          <rect x={13} y={19} width={2} height={20} fill="#555" />
+          {Array.from({ length: nContenido }).map((_, i) => <Persona key={i} x={36 + i * 18} y={26} color={COLOR_ROL.contenido} esc={0.8} activa delay={i * 0.5} />)}
+        </g>
+      )}
+      {/* Andén y camioneta del correo */}
+      {!esperando && (
+        <g>
+          <rect x={x0 + ancho} y={150} width={18} height={30} fill="#b8bec6" />
+          <Camioneta x={x0 + ancho + 26} y={158} color={huelga ? '#888' : '#e2a93b'} mueve={!huelga && ocupado} />
+          {!huelga && ocupado && <Caja x={x0 + ancho + 4} y={141} />}
+          {huelga && (
+            <g transform={`translate(${x0 + ancho + 30},${136})`}>
+              <rect width={56} height={16} rx={3} fill="#dc3c3d" />
+              <text x={28} y={11.5} textAnchor="middle" fontSize={9.5} fill="#fff" fontWeight={800} fontFamily="system-ui, sans-serif">PARO</text>
+            </g>
+          )}
+        </g>
+      )}
+      {/* Montaña de cajas en las semanas de ofertas */}
+      {ofertas && (
+        <g>
+          {Array.from({ length: 9 }).map((_, i) => <Caja key={i} x={x0 + ancho + 10 + (i % 4) * 15 - Math.floor(i / 4) * 0} y={208 - Math.floor(i / 4) * 10} w={14} h={10} />)}
+          <g transform={`translate(${x0 + 8},${18})`}>
+            <rect width={96} height={22} rx={6} fill="#111" />
+            <text x={48} y={15} textAnchor="middle" fontSize={12} fill="#ffd24a" fontWeight={800} fontFamily="system-ui, sans-serif">OFERTAS</text>
+          </g>
+        </g>
+      )}
+      {esperando && (
+        <g transform={`translate(${x0 + ancho / 2 - 85},${188})`}>
+          <rect width={170} height={22} rx={6} fill="rgba(0,0,0,0.55)" />
+          <text x={85} y={15} textAnchor="middle" fontSize={11} fill="#fff" fontWeight={700} fontFamily="system-ui, sans-serif">Esperando el primer lote…</text>
+        </g>
+      )}
+      <Tablero x={ANCHO - 166} y={8} items={d.tablero} />
+      {d.alerta && d.alerta !== 'ofertas' && TEXTO_ALERTA[d.alerta] && <Cartel x={ANCHO / 2 - 40} y={8} texto={TEXTO_ALERTA[d.alerta]} />}
+    </g>
+  );
+}
+
 export function Escena({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nombre: string }) {
   const total = d.personas.reduce((s, p) => s + p.cantidad, 0);
   const desc = `${d.lugar}. ${total} personas trabajando${d.vehiculos > 0 ? `, ${d.vehiculos} vehículos` : ''}${d.alerta ? `. Alerta: ${TEXTO_ALERTA[d.alerta] ?? d.alerta}` : ''}.`;
@@ -535,6 +663,7 @@ export function Escena({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; 
         {d.familia === 'hogar' && <Taller d={d} logo={logo} nombre={nombre} />}
         {d.familia === 'gastronomia' && <Restaurante d={d} logo={logo} nombre={nombre} />}
         {d.familia === 'comercio' && <Comercio d={d} logo={logo} nombre={nombre} />}
+        {d.familia === 'online' && <Deposito d={d} logo={logo} nombre={nombre} />}
       </svg>
       <div className="pie-escena">{d.lugar} · {total} {total === 1 ? 'persona' : 'personas'}</div>
       {/* En pantallas chicas el tablero del dibujo queda ilegible: se muestra con texto normal. */}

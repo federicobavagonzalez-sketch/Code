@@ -6,6 +6,7 @@ import { RUBRO_APP } from '../datos/rubros/app';
 import { RUBRO_CLIMATIZACION } from '../datos/rubros/climatizacion';
 import { RUBRO_COMIDA_RAPIDA } from '../datos/rubros/comida-rapida';
 import { RUBRO_LICENCIAS } from '../datos/rubros/licencias';
+import { RUBRO_MARCA_ONLINE } from '../datos/rubros/marca-online';
 import { RUBRO_RESTAURANTE } from '../datos/rubros/restaurante';
 import { RUBRO_ROPA } from '../datos/rubros/ropa';
 import { RUBRO_SAAS } from '../datos/rubros/saas';
@@ -27,6 +28,7 @@ export const RUBROS: Record<RubroId, DatosRubroBase> = {
   comidaRapida: RUBRO_COMIDA_RAPIDA,
   supermercado: RUBRO_SUPERMERCADO,
   ropa: RUBRO_ROPA,
+  marcaOnline: RUBRO_MARCA_ONLINE,
 };
 
 export function datosPais(id: PaisId): DatosPais {
@@ -66,7 +68,7 @@ export function centavosHoy(p: EstadoPartida, pais: PaisId, centavosBase: Centav
   return Math.round(centavosBase * p.mundo.paises[pais].indicePrecios);
 }
 
-export type TipoPrecio = 'servicios' | 'gastronomia' | 'software' | 'alquileres' | 'obras' | 'indumentaria';
+export type TipoPrecio = 'servicios' | 'gastronomia' | 'software' | 'alquileres' | 'obras' | 'indumentaria' | 'consumo';
 
 /**
  * Convierte un valor de referencia en dólares de EE. UU. (año base) a moneda local de hoy.

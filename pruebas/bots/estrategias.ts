@@ -4,6 +4,7 @@
 
 import { caja, estadoResultados, sumarMovimientos } from '../../src/motor/contabilidad/libro';
 import { PAISES } from '../../src/datos/paises';
+import { RUBRO_MARCA_ONLINE } from '../../src/datos/rubros/marca-online';
 import { RUBRO_LICENCIAS } from '../../src/datos/rubros/licencias';
 import { aUSD, empresasActivas } from '../../src/motor/contexto';
 import { area, personas, sueldoArea, totalPersonas } from '../../src/motor/empresa/equipo';
@@ -17,7 +18,7 @@ import { formatoSuper, necesarioAbrir, plazoMaximo, ubicacionSuper } from '../..
 import { faseTemporada, inicioTemporada, necesarioAbrirRopa, ubicacionRopa } from '../../src/motor/familias/comercio-ropa';
 import { costoDeVidaHoy, costoDeVidaPleno, sueldoBrutoParaVivir } from '../../src/motor/fundador';
 import { aplicarEnEstado, preverFundacion, type Accion, type ConfigEmpresa } from '../../src/motor/simulacion';
-import type { Empresa, EstadoPartida, PaisId, RubroId } from '../../src/motor/tipos';
+import type { Empresa, EstadoOnline, EstadoPartida, PaisId, RubroId } from '../../src/motor/tipos';
 import { configEmpresa } from '../ayudas';
 
 export interface Perfil {
@@ -127,6 +128,10 @@ export function fundar(p: EstadoPartida, bot: Bot, pais: PaisId): boolean {
         : bot.rubro === 'supermercado'
         ? // Con mucha plata, el súper grande; si no, un autoservicio de barrio (o en la periferia, más barato).
           [{ formato: 'super', ubicacion: 'avenida' }, { formato: 'almacen', ubicacion: 'barrio' }, { formato: 'almacen', ubicacion: 'periferia' }, { formato: 'almacen', ubicacion: 'periferia', segmento: 'barato', aporte: -1 }]
+        : bot.rubro === 'marcaOnline'
+        ? pf.azar
+          ? [{ formato: bot.az.sig() < 0.5 ? 'estrella' : 'linea' }, { formato: 'estrella' }, { formato: 'estrella', aporte: -1 }]
+          : [{ formato: 'linea' }, { formato: 'estrella' }, { formato: 'estrella', segmento: 'barato' }, { formato: 'estrella', segmento: 'barato', aporte: -1 }]
         : bot.rubro === 'ropa'
         ? pf.azar
           ? [{ ubicacion: ['calle', 'shopping', 'barrio'][Math.floor(bot.az.sig() * 3)] }, { ubicacion: 'barrio' }, { ubicacion: 'barrio', aporte: -1 }]
@@ -160,7 +165,7 @@ export function fundar(p: EstadoPartida, bot: Bot, pais: PaisId): boolean {
     }
     // Si falta plata (o el colchón es muy chico), un préstamo con tu garantía (salvo quien nunca se endeuda).
     // En un comercio hay que comprar la mercadería antes de venderla: se pide el colchón que aconseja el juego.
-    const conStock = bot.rubro === 'supermercado' || bot.rubro === 'ropa';
+    const conStock = bot.rubro === 'supermercado' || bot.rubro === 'ropa' || bot.rubro === 'marcaOnline';
     const minimo = pf.nombre === 'agresivo' ? (conStock ? 6 : 2) : conStock ? 13 : 4;
     // (y en un comercio, si el juego avisa que la caja se acaba en los primeros meses, también)
     const seAcaba = (x: typeof prev) => conStock && x.ok && /se queda sin caja/.test(x.aviso ?? '');
@@ -250,6 +255,14 @@ function arrancar(p: EstadoPartida, bot: Bot, e: Empresa): void {
     for (const cat of Object.keys(o.precios)) fam(p, bot, e, { tipo: 'precio', categoria: cat, indice: pf.azar ? bot.az.entre(0.85, 1.25) : pf.precio });
     if (pf.nombre !== 'ahorrador') fam(p, bot, e, { tipo: 'local', localId: o.locales[0].id, seguridad: 'camaras' });
     if (pf.nombre === 'agresivo') fam(p, bot, e, { tipo: 'ofertas', activa: true, descuento: 0.15 });
+  } else if (o.tipo === 'online') {
+    for (const x of o.productos) fam(p, bot, e, { tipo: 'precio', productoId: x.id, precio: Math.round(x.precio * (pf.azar ? bot.az.entre(0.8, 1.3) : pf.precio)) });
+    if (pf.nombre === 'ahorrador') fam(p, bot, e, { tipo: 'envio', valor: 'cliente' });
+    if (pf.azar) {
+      fam(p, bot, e, { tipo: 'envio', valor: ['cliente', 'desde', 'gratis'][Math.floor(bot.az.sig() * 3)] });
+      fam(p, bot, e, { tipo: 'devoluciones', valor: ['estricta', 'normal', 'generosa'][Math.floor(bot.az.sig() * 3)] });
+      fam(p, bot, e, { tipo: 'compras', cobertura: Math.round(bot.az.entre(4, 20)) });
+    }
   } else if (o.tipo === 'ropa') {
     fam(p, bot, e, { tipo: 'precios', basico: Math.round(o.precios.basico * pf.precio), moda: Math.round(o.precios.moda * pf.precio) });
     if (pf.azar) fam(p, bot, e, { tipo: 'proveedor', valor: bot.az.sig() < 0.5 ? 'taller' : 'importado' });
@@ -278,6 +291,10 @@ function marketing(p: EstadoPartida, bot: Bot, e: Empresa, inicio = false): void
     for (const c of canales) if (e.marketing.presupuestos[c] > 0) hacer(p, bot, { tipo: 'presupuestoMarketing', empresaId: e.id, canal: c, monto: 0 });
     return;
   }
+  if (o.tipo === 'online') {
+    marketingOnline(p, bot, e, canales, inicio);
+    return;
+  }
   // Lo que gasta en publicidad un negocio así: un súper deja 2 a 5 de cada 100 vendidos, así que pone ~1%; una tienda de ropa, ~4%.
   const pesoRubro = o.tipo === 'super' ? 0.2 : o.tipo === 'ropa' ? 0.4 : 1;
   // Piso para que te conozcan al arrancar: unos US$ 800 por mes (AR) o US$ 2.500 (EE.UU.), ajustado por perfil.
@@ -292,6 +309,50 @@ function marketing(p: EstadoPartida, bot: Bot, e: Empresa, inicio = false): void
   if (!inicio && Math.abs(total - Object.values(e.marketing.presupuestos).reduce((s, x) => s + x, 0)) < total * 0.15) return;
   const pesos = canales.map((_, i) => (i === 0 ? 0.5 : i === 1 ? 0.3 : 0.2 / Math.max(1, canales.length - 2)));
   canales.forEach((c, i) => hacer(p, bot, { tipo: 'presupuestoMarketing', empresaId: e.id, canal: c, monto: Math.round(total * pesos[i]) }));
+}
+
+/**
+ * Marca online: como haría alguien que mira la subasta. Sin stock, nada de anuncios. Con stock, sube el
+ * presupuesto mientras la última visita cueste menos de lo que deja un cliente nuevo (su primer pedido
+ * más los que vuelve a comprar) y lo baja cuando cuesta más. El perfil cambia cuánto margen exige.
+ */
+function marketingOnline(p: EstadoPartida, bot: Bot, e: Empresa, canales: string[], inicio: boolean): void {
+  const pf = bot.perfil;
+  const o = e.operacion as EstadoOnline;
+  const pesos: Record<string, number> = { redes: 0.55, buscadores: 0.25, influencers: 0.2 };
+  const actual = Object.values(e.marketing.presupuestos).reduce((s, x) => s + x, 0);
+  const vendiendo = o.productos.some((x) => x.estado === 'activo' && x.stock.unidades > 0);
+  const poner = (total: number) => canales.forEach((c) => hacer(p, bot, { tipo: 'presupuestoMarketing', empresaId: e.id, canal: c, monto: Math.round(total * (pesos[c] ?? 0.2)) }));
+  if (!vendiendo) {
+    if (actual > 0) poner(0);
+    return;
+  }
+  const piso = Math.round(((e.pais === 'AR' ? 600 : 2000) / Math.max(1e-9, aUSD(p, e.pais, 100))) * 100 * Math.max(0.5, pf.marketing / 0.06));
+  if (inicio || actual <= 0) {
+    poner(pf.azar ? Math.round(piso * bot.az.entre(0.3, 3)) : piso);
+    return;
+  }
+  const s = o.semana;
+  const m = familiaDe(e).metricas(p, e);
+  const contribucion = m.find((x) => x.id === 'contribucion')?.valor ?? 0;
+  // Lo que deja un cliente nuevo: su pedido más los que vuelve a hacer (lo que explica el juego en el CAC).
+  const D = RUBRO_MARCA_ONLINE;
+  const repeticiones = (D.recompra * (o.email ? D.email.recompra : 1)) / 8 / D.olvidoClientesSemanal;
+  const valorCliente = contribucion * (1 + repeticiones);
+  const redes = s.canales.redes;
+  const costoCliente = redes && redes.visitas > 0 && s.conversion > 0 ? redes.ultima / s.conversion : 0;
+  // Cuánto de lo que deja un cliente está dispuesto a pagar por traerlo.
+  const exige = pf.nombre === 'agresivo' || pf.inversores ? 1.1 : pf.nombre === 'ahorrador' ? 0.5 : 0.8;
+  let total = actual;
+  if (costoCliente > 0 && valorCliente > 0) {
+    if (costoCliente < valorCliente * exige * 0.8) total = Math.round(actual * 1.3);
+    else if (costoCliente > valorCliente * exige) total = Math.round(actual * 0.75);
+  }
+  // Si se queda sin stock, no tiene sentido traer gente.
+  if (o.productos.some((x) => x.estado === 'activo' && x.sinStock > 1)) total = Math.round(total * 0.7);
+  if (pf.azar) total = Math.round(total * bot.az.entre(0.7, 1.4));
+  total = Math.max(Math.round(piso * 0.3), Math.min(total, Math.max(0, Math.round(caja(e.libro) / 5))));
+  if (Math.abs(total - actual) >= actual * 0.1) poner(total);
 }
 
 /** Ajusta la gente de un área según la sobrecarga (1 = justo). */
@@ -445,6 +506,21 @@ export function mensual(p: EstadoPartida, bot: Bot): void {
     const abiertos = o.locales.filter((x) => x.estado === 'abierto').length;
     if (pf.expandir && abiertos >= 3 && o.marcasPropias.estado === 'no' && mesesCaja > 4) fam(p, bot, e, { tipo: 'marcasPropias' });
     if (pf.expandir && abiertos >= 4 && o.centro.estado === 'no' && mesesCaja > 8) fam(p, bot, e, { tipo: 'centro' });
+  } else if (o.tipo === 'online') {
+    // La gente se ajusta sola con los pedidos. Productos nuevos cuando la marca da plata; suscripción,
+    // marketplace y depósito propio cuando hay volumen.
+    const orden = ['crema', 'serum', 'balsamo', 'desodorante', 'shampoo', 'protector', 'kit'];
+    const anioO = ultimos(e, 12);
+    const enDesarrollo = o.productos.some((x) => x.estado === 'desarrollo');
+    if (pf.expandir && !enDesarrollo && anioO.meses >= 6 && ultimos(e, 3).ebitda > 0 && mesesCaja > 5 && bot.meses % 4 === 0) {
+      const sig = orden.find((id) => o.productos.find((x) => x.id === id)?.estado === 'pausado');
+      if (sig) fam(p, bot, e, { tipo: 'desarrollar', productoId: sig });
+    }
+    if (!o.suscripcion.activa && bot.meses >= 6 && pf.nombre !== 'ahorrador') fam(p, bot, e, { tipo: 'suscripcion', activa: true, descuento: pf.azar ? bot.az.entre(0.05, 0.3) : 0.15 });
+    if (!o.marketplace && pf.expandir && bot.meses >= 12 && pf.nombre !== 'precioMaximo') fam(p, bot, e, { tipo: 'marketplace', activo: true });
+    const pedidosSem = o.semana.pedidosNuevos + o.semana.recompras + o.semana.pedidosSuscripcion;
+    if (o.logistica === 'tercerizada' && pedidosSem > 700 && mesesCaja > 4) fam(p, bot, e, { tipo: 'logistica', valor: 'propia' });
+    if (pf.azar && bot.meses % 12 === 6) fam(p, bot, e, { tipo: 'laboratorio', valor: bot.az.sig() < 0.5 ? 'local' : 'exterior' });
   } else if (o.tipo === 'ropa') {
     // Si la colección no pegó, se adelantan las rebajas; con un año de ventas, el sistema de talles.
     const semTemp = p.semana - inicioTemporada(o.temporada.n);
@@ -457,7 +533,10 @@ export function mensual(p: EstadoPartida, bot: Bot): void {
     }
   }
   // Con 10 personas o más, la última persona de administración no se despide (si no, se contrata y despide en loop).
-  if (e.equipo.areas.some((x) => x.id === 'administracion')) ajustarArea(p, bot, e, 'administracion', carga.administracion ?? 0, totalPersonas(e) >= 10 && personas(area(e, 'administracion')) > 0 ? 1 : 0);
+  // En el súper, la ropa y la marca online la administración se busca sola: si el bot la toca, el juego la vuelve
+  // a su número la semana siguiente y se paga una indemnización por mes.
+  const adminSola = e.rubro === 'supermercado' || e.rubro === 'ropa' || e.rubro === 'marcaOnline';
+  if (!adminSola && e.equipo.areas.some((x) => x.id === 'administracion')) ajustarArea(p, bot, e, 'administracion', carga.administracion ?? 0, totalPersonas(e) >= 10 && personas(area(e, 'administracion')) > 0 ? 1 : 0);
 
   marketing(p, bot, e);
 
@@ -667,6 +746,7 @@ function estadoEnRango(e: Empresa): boolean {
   if (o.tipo === 'rapida' && (o.carta.some((x) => !Number.isFinite(x.precio) || x.precio <= 0) || !Number.isFinite(o.precioAgrandado) || o.precioAgrandado < 0)) return false;
   if (o.tipo === 'super' && (Object.values(o.precios).some((v) => !Number.isFinite(v) || v < 0.8 || v > 1.4) || ![30, 45, 60].includes(o.plazoProveedores) || o.ofertas.descuento < 0.05 || o.ofertas.descuento > 0.4)) return false;
   if (o.tipo === 'ropa' && ([o.precios.basico, o.precios.moda].some((v) => !Number.isFinite(v) || v <= 0) || o.rebajas.descuento < 0.1 || o.rebajas.descuento > 0.6 || o.rebajas.liquidacion > 0.8 || o.plan.basicos < 0 || o.plan.moda < 0)) return false;
+  if (o.tipo === 'online' && (o.productos.some((x) => !Number.isFinite(x.precio) || x.precio <= 0) || o.suscripcion.descuento < 0 || o.suscripcion.descuento > 0.3 || o.descuentoOfertas < 0 || o.descuentoOfertas > 0.5 || o.compras.cobertura < 4 || o.compras.cobertura > 26)) return false;
   return true;
 }
 
@@ -704,10 +784,18 @@ function trampas(p: EstadoPartida, bot: Bot, e: Empresa): void {
     { tipo: 'familia', empresaId: id, accion: { tipo: 'reponer', basicos: -50, moda: NaN } },
     { tipo: 'familia', empresaId: id, accion: { tipo: 'plan', basicos: -1e6, moda: 1e12 } },
     { tipo: 'familia', empresaId: id, accion: { tipo: 'abrirLocal', ciudadId: 'atlantida', ubicacion: 'calle' } },
+    { tipo: 'familia', empresaId: id, accion: { tipo: 'precio', productoId: 'crema', precio: -5 } },
+    { tipo: 'familia', empresaId: id, accion: { tipo: 'pedir', productoId: 'crema', unidades: 1e9 } },
+    { tipo: 'familia', empresaId: id, accion: { tipo: 'pedir', productoId: 'crema', unidades: 10 } },
+    { tipo: 'familia', empresaId: id, accion: { tipo: 'desarrollar', productoId: 'no-existe' } },
+    { tipo: 'familia', empresaId: id, accion: { tipo: 'logistica', valor: 'teletransporte' } },
+    { tipo: 'familia', empresaId: id, accion: { tipo: 'suscripcion', activa: true, descuento: 5 } },
+    { tipo: 'familia', empresaId: id, accion: { tipo: 'ofertas', descuento: -3 } },
+    { tipo: 'familia', empresaId: id, accion: { tipo: 'compras', cobertura: 1e6 } },
   ];
   // Algunas se aceptan recortando el valor a un rango válido (o ignorando el campo inválido): eso está
   // bien, siempre que el estado quede dentro de los límites. Las demás se tienen que rechazar.
-  const acotables = new Set(['area', 'horasExtra', 'familia/precios', 'familia/carta', 'familia/precio', 'familia/rebajas', 'familia/plan']);
+  const acotables = new Set(['area', 'horasExtra', 'familia/precios', 'familia/carta', 'familia/precio', 'familia/rebajas', 'familia/plan', 'familia/suscripcion', 'familia/ofertas', 'familia/compras']);
   for (const a of raros) {
     bot.trampasProbadas = (bot.trampasProbadas ?? 0) + 1;
     const r = aplicarEnEstado(p, a);

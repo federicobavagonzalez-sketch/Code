@@ -221,7 +221,7 @@ riesgos y su valuación, y bots que la prueben 30 años. Un commit por parte:
 | 1 | Software con licencia (S1) y app de consumo (S3) | **Terminada** (2026-12-10) |
 | 2 | Alarmas y monitoreo (H2) y comida rápida (G2) | **Terminada** (2026-12-10) |
 | 3 | Supermercado (C1) y tienda de ropa (C2) | **Terminada** (2026-12-10) |
-| 4 | Marca propia online (E2) | Pendiente |
+| 4 | Marca propia online (E2) | **Terminada** (2026-12-10) |
 | 5 | Industria: electrodomésticos (I1) e indumentaria (I2) | Pendiente |
 | 6 | Biotecnología: medicamentos (B1) y dispositivos médicos (B2) | Pendiente |
 | 7 | Escenas 2D, bots de 30 años con los 14 rubros, calibración, pulido general de la interfaz (pedido del 2026-12-10), documentos y cierre | Pendiente |
@@ -375,6 +375,58 @@ los comercios a los pocos meses (la regla de cierre ahora espera más en comerci
 **Para revisar en la parte 7:** la ropa en Argentina es muy dura (con hiperinflación casi nadie sobrevive); los
 bots casi nunca abren un segundo súper; las tablas de carta de comida rápida y restaurante también conviene
 pasarlas a fichas en el celular (pulido general de la interfaz).
+
+### Parte 4 — marca propia online (2026-12-10)
+
+- **Marca propia online** (familia nueva "online", pantalla "Tienda y embudo"): cosmética natural hecha por un
+  laboratorio y vendida en tu tienda. Se arranca con un producto estrella (la crema) o con una línea corta (crema,
+  sérum y bálsamo). El laboratorio del país cobra 40% por adelantado, tarda 8 semanas y pide 1.500 unidades como
+  mínimo; el de afuera es 38% más barato, pero tarda 16 semanas, pide 5.000, se paga entero al despachar (al dólar
+  del día) y controla menos cada lote. Hasta que llega el primer lote no se vende nada.
+- **El embudo:** visitas (anuncios, las que llegan solas y el marketplace) → compran por primera vez (conversión:
+  precio, reseñas, envío, devoluciones, stock) → vuelven a comprar cuando se les termina el producto. La ganancia
+  está en los que vuelven: emails de reposición (cuestan un fijo más un poco por cliente) y suscripción con
+  descuento. **Los anuncios son una subasta:** cada visita extra sale más cara; la pantalla muestra el costo de la
+  última visita para comparar con lo que deja un cliente con todas sus compras. Sin gente que haga fotos y videos
+  nuevos, la gente se cansa y cada visita sale más cara.
+- Decisiones: precio por producto, quién fabrica, cuánto stock tener (un encargado pide solo antes de quedarse sin
+  nada, o lotes a mano), envío (lo paga el cliente, gratis desde un monto, siempre gratis), devoluciones (estricta,
+  normal, sin preguntas), emails, suscripción, marketplace (15% más un cargo por pedido; trae gente pero se come
+  parte de tus visitas), descuento en Black Friday o Hot Sale, depósito propio (conviene desde unos 450 pedidos
+  por semana) y productos nuevos (fórmula, registro y primer lote). La gente de atención, contenido, depósito y
+  administración se ajusta sola con los pedidos y el presupuesto.
+- Barato, intermedio y premium se sienten distintos: lo barato se compra más por impulso y de a varios, pero cada
+  pedido deja poco (armar y mandar cuesta lo mismo); lo premium deja mucho por pedido y se compra menos.
+- Eventos propios: los anuncios suben, cambio de privacidad que rompe la medición, producto viral, contenedor
+  demorado, copia barata en el marketplace, paro del correo, lote fallado (retirar o seguir vendiendo), aranceles,
+  recomendación de una revista, influencer que pide canje.
+- **Previsión de "Fundar":** en los rubros que sin anuncios casi no venden (por ahora la marca online), la
+  simulación de 30 semanas cuenta unos US$ 1.000 por mes de anuncios desde que llega el primer lote. Antes decía
+  "todo bien" y la empresa se quedaba sin caja al primer mes de anuncios.
+- **Rondas:** la marca online entra en ángeles, inversión privada y fondos de crecimiento, pero no en las rondas de
+  capital de riesgo (que en el juego se miden con ingresos recurrentes de software).
+- **Interfaz:** se recorrieron las pantallas en compu y celular. Se arregló: métricas que antes de vender mostraban
+  "US$ 0" (ahora un guion), el cartel "Esperando el primer lote" que tapaba los estantes, "2.000 de cada uno" con un
+  solo producto, "sugerido 0" en el pedido de lote, y los primeros pasos y el consejo al fundar, que decían
+  "contratá gente" en un rubro donde la gente se suma sola.
+
+**Calibración (bots, 10 años, 3 semillas):**
+
+| País | Resultado |
+| --- | --- |
+| EE. UU. | El agresivo (anuncios mientras un cliente deje más de lo que cuesta) llega a US$ 8 M de ventas en las tres semillas, como el agresivo del software; precio alto a veces gana mucho (US$ 10 M) y a veces queda chico; el prolijo vive 2,5–4,4 años y vende US$ 120–210 k por año; el ahorrador (barato, envío a cargo del cliente, casi sin anuncios) se apaga de a poco |
+| Argentina | Más dura: mercado chico, lote mínimo grande para lo que se vende (el stock dura meses). Sobreviven chicos el prolijo, precios máximos, el tramposo y el que levanta inversión (US$ 50–330 k por año); el agresivo pide préstamo para la línea de tres productos y quiebra antes de vender: el resto del lote vence cuando todavía no entró plata |
+
+**Lo que encontraron los bots y se corrigió:** guardar cada unidad costaba US$ 0,35 por mes y se comía todo el margen;
+se cobraban envíos de pedidos que no se podían cumplir por falta de stock; el marketplace traía demasiada gente; los
+clientes volvían demasiado (el agresivo llegaba a US$ 17 M de ventas en todas las semillas); los bots no contaban lo
+que deja un cliente con todas sus compras; **en el súper, la ropa y la marca online los bots tocaban la
+administración, que se ajusta sola, y se pagaba una indemnización por mes** (el error estaba en los bots, no en el
+juego); un lote "que llega en 8 semanas" llegaba en la novena.
+
+**Para revisar en la parte 7:** en EE. UU. el agresivo gana en las tres semillas (igual que en el software): mirar
+con 30 años y más semillas si hace falta más riesgo; en Argentina, un camino para marcas chicas (lote mínimo más
+chico con otro laboratorio, o empezar en el marketplace).
 
 ## Plan de la Fase 1 (cada parte termina con un commit)
 

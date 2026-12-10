@@ -1,8 +1,8 @@
 // Tipos de los archivos de datos. Solo describen la forma de los datos: no hay lógica acá.
 
 export type PaisId = 'AR' | 'US';
-export type FamiliaId = 'software' | 'hogar' | 'gastronomia' | 'comercio';
-export type RubroId = 'saas' | 'licencias' | 'app' | 'climatizacion' | 'alarmas' | 'restaurante' | 'comidaRapida' | 'supermercado' | 'ropa';
+export type FamiliaId = 'software' | 'hogar' | 'gastronomia' | 'comercio' | 'online';
+export type RubroId = 'saas' | 'licencias' | 'app' | 'climatizacion' | 'alarmas' | 'restaurante' | 'comidaRapida' | 'supermercado' | 'ropa' | 'marcaOnline';
 export type Segmento = 'barato' | 'intermedio' | 'premium';
 export type Habilidad = 'tecnica' | 'ventas' | 'gestion' | 'finanzas' | 'liderazgo';
 export type MonedaId = 'ARS' | 'USD';
@@ -79,7 +79,7 @@ export interface DatosPais {
   /** Volatilidad de la economía (1 = normal; más alto = crisis más frecuentes y fuertes). */
   volatilidad: number;
   /** Precios locales relativos a EE. UU., en dólares (servicios, comida, software, alquileres, obras y ropa). */
-  nivelPrecios: { servicios: number; gastronomia: number; software: number; alquileres: number; obras: number; indumentaria: number };
+  nivelPrecios: { servicios: number; gastronomia: number; software: number; alquileres: number; obras: number; indumentaria: number; consumo: number };
   /** Cuánto más caro (en dólares) sale un bien importado por impuestos y fletes. */
   recargoImportados: number;
   impuestos: {
@@ -107,6 +107,8 @@ export interface DatosPais {
   salidasRestaurantePorSemana: number;
   /** Prendas que compra una persona por año, relativo a EE. UU. (la ropa cara y los sueldos bajos hacen comprar menos). */
   comprasRopaRelativas: number;
+  /** Cosmética y cuidado personal comprados por internet por persona, relativo a EE. UU. */
+  comprasOnlineRelativas: number;
   /** Lo que cobran las tarjetas al comercio por cada venta (fracción del total cobrado). */
   comisionTarjetas: number;
   /** Lo que le cuesta al comercio vender en cuotas sin interés (fracción de lo vendido así). */
@@ -646,6 +648,91 @@ export interface DatosRubroRopa extends DatosRubroBase {
   /** Clientes por hora que entran cómodos por cada m² (probadores, caja); más que eso, se van sin comprar. */
   clientesPorHoraM2: number;
   serviciosUSD: number;
+  calidadCompetidores: [number, number];
+}
+
+/** Un producto de la marca propia online: fórmula, costo, precio y cada cuánto se vuelve a comprar. */
+export interface DatosProductoOnline {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  /** Costo por unidad en un laboratorio del país (segmento intermedio). */
+  costoUSD: number;
+  /** Precio de referencia de las marcas parecidas (segmento intermedio). */
+  precioUSD: number;
+  /** Cuánta gente lo busca, frente a la crema (1). */
+  atractivo: number;
+  /** Semanas que dura: cada cuánto se vuelve a comprar (0 si no se repite, como un regalo). */
+  duraSemanas: number;
+  /** Parte de lo vendido que se devuelve con la política normal. */
+  devolucion: number;
+  /** Desarrollar la fórmula, registrarla y fotografiarla. */
+  desarrolloUSD: number;
+  semanasDesarrollo: number;
+  /** Se vende mucho más en una época del año. */
+  estacional?: 'verano' | 'regalo';
+}
+
+/** Marca propia online (E2): anuncios que se encarecen, laboratorio con adelanto, envíos, devoluciones y recompra. */
+export interface DatosRubroOnline extends DatosRubroBase {
+  productos: DatosProductoOnline[];
+  /** Con qué productos se puede arrancar (ya desarrollados al fundar). */
+  arranques: { id: string; nombre: string; descripcion: string; productos: string[]; primerLote: number }[];
+  /** Por segmento: precio, costo y calidad relativos; cuánto más compran por impulso y cuántos productos llevan por pedido. */
+  ajusteSegmento: Record<Segmento, { precio: number; costo: number; calidad: number; conversion: number; items: number }>;
+  /** Parte de la población que compra cosmética natural por internet, y parte de ellos que está mirando en una semana común. */
+  fraccionNicho: number;
+  enMercadoSemanal: number;
+  /** De cada 100 visitas a la tienda, cuántas compran (con precio, producto y envío como los del resto). */
+  conversionBase: number;
+  /** Productos por pedido con un solo producto en el catálogo, cuánto suma cada producto más y el tope. */
+  itemsPorPedido: { base: number; porProducto: number; maximo: number };
+  /** Laboratorio que fabrica: costo relativo, semanas de demora, adelanto, mínimo por producto y plazo para pagar el resto. */
+  laboratorio: Record<'local' | 'exterior', { costo: number; semanas: number; adelanto: number; minimo: number; plazoSemanas: number }>;
+  logistica: {
+    /** Lo que cobra el correo por un paquete chico. */
+    envioUSD: number;
+    /** Caja, relleno, etiqueta. */
+    empaqueUSD: number;
+    /** Depósito tercerizado: armado de cada pedido y guarda de cada unidad por mes. */
+    tercerizadaPedidoUSD: number;
+    tercerizadaUnidadMesUSD: number;
+    /** Depósito propio: materiales por pedido, alquiler, instalación y pedidos que arma una persona por semana. */
+    propiaPedidoUSD: number;
+    propiaAlquilerUSD: number;
+    propiaInstalacionUSD: number;
+    semanasInstalacion: number;
+    pedidosPorPersonaSemana: number;
+  };
+  /** Quién paga el envío: cuánto cambia la conversión, los productos por pedido y la parte de los envíos que paga la empresa. */
+  envio: Record<'cliente' | 'desde' | 'gratis', { conversion: number; items: number; pagaEmpresa: number }>;
+  /** Política de devoluciones: cuánto cambia la conversión y cuánto más (o menos) se devuelve. */
+  devoluciones: Record<'estricta' | 'normal' | 'generosa', { conversion: number; tasa: number }>;
+  /** Parte de lo devuelto que se puede volver a vender (lo abierto se tira). */
+  recuperoDevolucion: number;
+  /** Probabilidad de volver a comprar cuando se termina el producto; parte de los clientes que se olvida de la marca por semana. */
+  recompra: number;
+  olvidoClientesSemanal: number;
+  /** Emails y avisos de reposición: costo mensual y cuánto sube la recompra. */
+  email: { baseUSD: number; porContactoUSD: number; recompra: number };
+  /** Suscripción de reposición: parte de los clientes nuevos que se suscribe (más con más descuento) y bajas por mes. */
+  suscripcion: { baseAdhesion: number; porDescuento: number; bajaMensual: number };
+  /** Vender también en un marketplace: comisión, cargo por pedido (ellos envían), conversión y visitas que trae. */
+  marketplace: { comision: number; cargoPedidoUSD: number; conversion: number; visitas: number; canibaliza: number };
+  /** Comisión de la plataforma de pagos (además de la de la tarjeta). */
+  pasarela: number;
+  plataformaMensualUSD: number;
+  /** Anuncios por mes que la previsión al fundar supone desde que llega el primer lote (sin anuncios, una marca nueva casi no vende). */
+  publicidadArranqueUSD: number;
+  /** Diseño de la tienda y fotos al arrancar. */
+  tiendaUSD: number;
+  /** Consultas de atención por pedido y las que contesta bien una persona por semana. */
+  ticketsPorPedido: number;
+  ticketsPorPersonaSemana: number;
+  /** Plata de anuncios por mes que puede sostener una persona haciendo fotos y videos nuevos. */
+  anunciosPorCreadorUSD: number;
+  /** Fechas de ofertas (Black Friday, Hot Sale): semanas del año, cuánta más gente mira y cuánto más caros los anuncios. */
+  ofertas: { semanasUS: number[]; semanasAR: number[]; audiencia: number; costoAnuncios: number };
   calidadCompetidores: [number, number];
 }
 

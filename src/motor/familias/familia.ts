@@ -4,6 +4,7 @@
 
 import type { Metrica, ValorExplicado } from '../nucleo/explicacion';
 import type { EstadoAzar } from '../nucleo/azar';
+import type { Centavos } from '../nucleo/dinero';
 import type { Empresa, EstadoOperacion, EstadoPartida, FamiliaId, Suceso } from '../tipos';
 
 export interface OpcionesCreacion {
@@ -61,4 +62,9 @@ export interface ModuloFamilia {
   costoCierre(p: EstadoPartida, e: Empresa): number;
   /** Cambio de moneda (se le sacan ceros): escala los montos propios de la operación. */
   cambiarMoneda?(e: Empresa, escalar: (monto: number) => number): void;
+  /**
+   * Rubros que casi no venden sin anuncios: la publicidad por mes que la previsión al fundar supone
+   * (por canal; vacío mientras no tenga sentido anunciar) y cómo se cuenta en el texto.
+   */
+  publicidadArranque?(p: EstadoPartida, e: Empresa): { presupuestos: Record<string, Centavos>; texto: string };
 }

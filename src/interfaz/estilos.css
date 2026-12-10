@@ -419,3 +419,10 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
 .pestanas button.activo { color: var(--tinta); border-bottom-color: var(--acento); }
 details.desplegable summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
 details.desplegable[open] summary { margin-bottom: 8px; }
+
+/* ---------- Embudo de la tienda online ---------- */
+.embudo { display: flex; flex-direction: column; gap: 10px; }
+.fila-embudo { display: flex; flex-direction: column; gap: 3px; }
+.fila-embudo-cabeza { display: flex; justify-content: space-between; gap: 8px; font-size: 0.9rem; }
+.fila-embudo-barra { height: 10px; background: var(--superficie-2); border-radius: 5px; overflow: hidden; }
+.fila-embudo-barra > div { height: 100%; background: var(--acento); border-radius: 5px; }

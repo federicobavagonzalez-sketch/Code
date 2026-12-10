@@ -14,12 +14,14 @@ import { RUBRO_MODULO_ALARMAS } from './hogar-alarmas';
 import { FAMILIA_SOFTWARE } from './software';
 import { RUBRO_MODULO_APP } from './software-app';
 import { RUBRO_MODULO_LICENCIAS } from './software-licencias';
+import { FAMILIA_ONLINE } from './online';
 
 export const FAMILIAS: Record<FamiliaId, ModuloFamilia> = {
   software: FAMILIA_SOFTWARE,
   hogar: FAMILIA_HOGAR,
   gastronomia: FAMILIA_GASTRONOMIA,
   comercio: RUBRO_MODULO_SUPER,
+  online: FAMILIA_ONLINE,
 };
 
 /** Rubros con un módulo propio dentro de su familia. */

@@ -100,7 +100,7 @@ export const ETAPAS: Record<EtapaRonda, DatosEtapa> = {
   angeles: {
     id: 'angeles',
     nombre: 'Ronda de ángeles',
-    familias: ['hogar', 'gastronomia', 'comercio'],
+    familias: ['hogar', 'gastronomia', 'comercio', 'online'],
     orden: 1,
     montoUSD: [50_000, 750_000],
     fraccion: [0.1, 0.25],
@@ -114,7 +114,7 @@ export const ETAPAS: Record<EtapaRonda, DatosEtapa> = {
   privada: {
     id: 'privada',
     nombre: 'Ronda privada (family offices)',
-    familias: ['hogar', 'gastronomia', 'comercio'],
+    familias: ['hogar', 'gastronomia', 'comercio', 'online'],
     orden: 2,
     montoUSD: [500_000, 5_000_000],
     fraccion: [0.15, 0.3],
@@ -128,7 +128,7 @@ export const ETAPAS: Record<EtapaRonda, DatosEtapa> = {
   crecimiento: {
     id: 'crecimiento',
     nombre: 'Fondo de crecimiento',
-    familias: ['hogar', 'gastronomia', 'comercio'],
+    familias: ['hogar', 'gastronomia', 'comercio', 'online'],
     orden: 3,
     montoUSD: [5_000_000, 50_000_000],
     fraccion: [0.15, 0.35],

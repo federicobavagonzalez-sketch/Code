@@ -47,9 +47,14 @@ export function Resumen() {
   const flujo = e.libro.mes.flujo;
   const f = fechaDe(p);
 
+  // En la marca online la gente se ajusta sola con los pedidos: el primer paso es esperar el lote y anunciar.
+  const op = e.operacion;
+  const online = op.tipo === 'online';
   const primerosPasos = [
-    { hecho: gente > 0 || e.equipo.areas.some((a) => a.objetivo > 0), texto: 'Contratá a tus primeras personas', ir: 'equipo' as const },
-    { hecho: presupuestoMensualTotal(e) > 0, texto: 'Poné un presupuesto de marketing para que te conozcan', ir: 'ventas' as const },
+    op.tipo === 'online'
+      ? { hecho: op.productos.some((x) => x.stock.unidades > 0), texto: 'Esperá que llegue el primer lote del laboratorio', ir: 'operacion' as const }
+      : { hecho: gente > 0 || e.equipo.areas.some((a) => a.objetivo > 0), texto: 'Contratá a tus primeras personas', ir: 'equipo' as const },
+    { hecho: presupuestoMensualTotal(e) > 0, texto: online ? 'Cuando llegue, poné anuncios: sin ellos casi nadie entra a la tienda' : 'Poné un presupuesto de marketing para que te conozcan', ir: 'ventas' as const },
     { hecho: semanas > 2, texto: 'Revisá precios y decisiones del día a día', ir: 'operacion' as const },
     { hecho: e.historial.length > 0, texto: 'Avanzá hasta el fin de mes y mirá los números en Finanzas', ir: 'finanzas' as const },
   ];

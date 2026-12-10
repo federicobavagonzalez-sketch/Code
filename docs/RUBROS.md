@@ -297,17 +297,17 @@ Qué es cada bloque de mecánica: ver `docs/ARQUITECTURA.md`, sección 2.4.
 | Clientes | Consumidores | Consumidores |
 | Modelos de negocio | Venta única, suscripción de reposición, mayorista | Venta única, club de compras |
 | Cómo cobra | Precio por producto, kits, envío gratis desde cierto monto, suscripción con descuento, cupones | Precio fijo de catálogo por temporada, cuotas, envío por peso |
-| Margen bruto y costo variable | 55–70%; producto + envío US$ 6–12 + cobro 3% + devoluciones 5–30% | 40–50%; producto, impresión y envío de catálogos, centro de llamadas |
+| Margen bruto y costo variable | 55–70%; producto + envío US$ 6–12 + cobro 3% + devoluciones 5–30% (en el juego: la crema cuesta US$ 7 y vale US$ 32; armado US$ 3,2 + empaque US$ 1,1 + envío US$ 7,5 por pedido; un pedido deja US$ 22–30 en intermedio y US$ 8–14 en barato) | 40–50%; producto, impresión y envío de catálogos, centro de llamadas |
 | Costos fijos mínimos | ≈ US$ 5–15 k/mes | ≈ US$ 20 k/mes |
-| Inversión inicial · 1ª venta | US$ 20–100 k (primer lote, tienda, fotos) · 1–3 meses | US$ 50–200 k · 2–4 meses |
-| Capital de trabajo | El fabricante cobra 30–50% por adelantado, 2–4 meses de demora; cobrás al instante | Stock por temporada; contrarreembolso o tarjeta |
+| Inversión inicial · 1ª venta | US$ 20–100 k (primer lote, tienda, fotos) · 1–3 meses (en el juego: un producto ≈ US$ 24 k entre fórmula, tienda y primer lote de 2.000; la línea corta ≈ US$ 43 k; 8 semanas) | US$ 50–200 k · 2–4 meses |
+| Capital de trabajo | El fabricante cobra 30–50% por adelantado, 2–4 meses de demora; cobrás al instante (en el juego: laboratorio del país 40% de adelanto, 8 semanas, mínimo 1.500; de afuera 38% más barato, 16 semanas, mínimo 5.000, pagado entero al despachar y al dólar del día) | Stock por temporada; contrarreembolso o tarjeta |
 | Cuello de botella | Stock y presupuesto de anuncios | Centro de llamadas y depósito |
 | Estacionalidad | Alta (noviembre y diciembre) | Alta (Navidad = 30–40% del año) |
 | Regulación | Baja (registro de cosméticos según el país) | Baja |
 | Efecto red · escala | No · media | No · media (impresión) |
 | Barreras · competencia | Bajas; competencia altísima | Bajas–medias (listas de clientes) |
 | Ciclo de venta | Impulso | Impulso con demora (correo) |
-| Canales · costo por cliente | Redes US$ 20–80; buscadores; influencers; email (barato, para recompra) | Catálogos enviados (responde 1–3%), avisos en revistas, listas alquiladas |
+| Canales · costo por cliente | Redes US$ 20–80; buscadores; influencers; email (barato, para recompra) (en el juego: CAC de US$ 25–45 en EE. UU.; cada visita extra sale más cara; emails US$ 20 + US$ 15 cada mil clientes) | Catálogos enviados (responde 1–3%), avisos en revistas, listas alquiladas |
 | Sensibilidad al precio B / I / P | −2,0 / −1,3 / −0,6 | −1,8 / −1,2 / −0,7 |
 | Mercado EE. UU. | E-commerce ≈ US$ 1.200.000 M; marcas propias ≈ US$ 150.000 M, +10% | ≈ US$ 70.000 M en 1995; cae desde 2000 |
 | Economía · tasas · cambio · modas | ●●○ ●●○ ●●○ ●●● | ●●○ ●○○ ●○○ ●●○ |

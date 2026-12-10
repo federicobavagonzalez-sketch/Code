@@ -1,0 +1,133 @@
+// Rubro E2 — Marca propia online (cosmética natural vendida por internet).
+// Valores de referencia: EE. UU., 2026, en dólares. El motor los adapta al país.
+
+import type { DatosRubroOnline } from '../tipos';
+
+export const RUBRO_MARCA_ONLINE: DatosRubroOnline = {
+  id: 'marcaOnline',
+  familia: 'online',
+  nombre: 'Marca propia online',
+  nicho: 'Cosmética natural vendida por internet',
+  descripcion:
+    'Cremas y cuidado personal con tu marca, hechos por un laboratorio y vendidos en tu tienda online. Cobrás al instante, pero el laboratorio cobra por adelantado y tarda meses. Los anuncios traen gente, pero cuanto más querés crecer, más caro sale cada cliente. La ganancia está en los que vuelven a comprar.',
+  modelos: [{ id: 'tienda', nombre: 'Tienda online propia', descripcion: 'Tu marca, tu tienda y tus clientes: los anuncios traen gente y los emails la hacen volver.' }],
+  clientes: [{ id: 'consumidores', nombre: 'Consumidores', descripcion: 'Compran por impulso después de ver un anuncio o una recomendación, y vuelven si el producto les gustó.' }],
+  elasticidad: { barato: -2.4, intermedio: -1.7, premium: -0.9 },
+  pesoSegmento: { barato: 0.35, intermedio: 0.45, premium: 0.2 },
+  // Se recorta en las crisis, el laboratorio de afuera cobra en dólares y las modas (ingredientes, influencers) cambian rápido.
+  sensibilidad: { economia: 0.6, tasas: 0.3, tipoDeCambio: 0.6, modas: 0.7 },
+  canales: [
+    {
+      id: 'redes',
+      nombre: 'Anuncios en redes',
+      descripcion: 'Avisos en las redes sociales que llevan a tu tienda. Es una subasta: los primeros clics salen baratos; para llegar a más gente pagás cada vez más.',
+      costoPorContactoUSD: 0.9,
+      techo: 0.04,
+      demora: 1,
+      construyeMarca: 0.5,
+      nivelPrecio: 'servicios',
+    },
+    {
+      id: 'buscadores',
+      nombre: 'Anuncios en buscadores',
+      descripcion: 'Aparecés cuando alguien busca "crema natural" o el nombre de tu marca. Gente que ya quiere comprar, pero hay pocas búsquedas: crecen cuando te conocen.',
+      costoPorContactoUSD: 1.3,
+      techo: 0.02,
+      demora: 1,
+      construyeMarca: 0.2,
+      nivelPrecio: 'servicios',
+    },
+    {
+      id: 'influencers',
+      nombre: 'Influencers y contenido',
+      descripcion: 'Les mandás productos y les pagás para que muestren tu marca. Trae menos ventas al instante, pero mucha gente empieza a conocerte.',
+      costoPorContactoUSD: 0.5,
+      techo: 0.02,
+      demora: 3,
+      construyeMarca: 1.6,
+      nivelPrecio: 'servicios',
+    },
+  ],
+  cargos: [
+    { id: 'producto', nombre: 'Gerente de producto', puesto: 'disenador', habilidad: 'tecnica', descripcion: 'Desarrolla las fórmulas con el laboratorio y controla cada lote.', efecto: 'Mejores productos, menos devoluciones y menos lotes fallados.' },
+    { id: 'marketing', nombre: 'Responsable de marketing', puesto: 'directorMarketing', habilidad: 'ventas', descripcion: 'Anuncios, influencers y emails.', efecto: 'Cada peso de anuncios trae más visitas.' },
+    { id: 'operaciones', nombre: 'Gerente de operaciones', puesto: 'gerenteOperaciones', habilidad: 'gestion', descripcion: 'Stock, laboratorio, depósito y correo.', efecto: 'Envíos más baratos y más rápidos, y menos faltantes.' },
+    { id: 'finanzas', nombre: 'Administrador financiero', puesto: 'directorFinanzas', habilidad: 'finanzas', descripcion: 'Caja, laboratorio, importaciones y bancos.', efecto: 'Mejor tasa en préstamos y mejores precios del laboratorio.' },
+  ],
+  areas: [
+    { id: 'atencion', nombre: 'Atención al cliente', puesto: 'soporte', descripcion: 'Contestan consultas, reclamos y devoluciones. Si faltan, las respuestas tardan y bajan las reseñas.', rotacionAnual: 0.35, semanasContratar: 2, semanasAprendizaje: 4, productividadInicial: 0.7, escasez: 0.4 },
+    { id: 'contenido', nombre: 'Fotos, videos y anuncios', puesto: 'creadorContenido', descripcion: 'Hacen los anuncios nuevos. Sin piezas nuevas la gente se cansa de ver lo mismo y cada visita sale más cara.', rotacionAnual: 0.3, semanasContratar: 3, semanasAprendizaje: 6, productividadInicial: 0.6, escasez: 0.5 },
+    { id: 'deposito', nombre: 'Depósito y armado de pedidos', puesto: 'operarioDeposito', descripcion: 'Arman y despachan los pedidos. Solo si tenés depósito propio; si faltan, los pedidos salen tarde.', rotacionAnual: 0.45, semanasContratar: 2, semanasAprendizaje: 3, productividadInicial: 0.7, escasez: 0.4 },
+    { id: 'administracion', nombre: 'Administración', puesto: 'administrativo', descripcion: 'Pagos al laboratorio, al correo y sueldos. Hace falta cuando hay muchos pedidos.', rotacionAnual: 0.15, semanasContratar: 3, semanasAprendizaje: 6, productividadInicial: 0.6, escasez: 0.5 },
+  ],
+  valuacion: {
+    metodo: 'Múltiplo de ventas',
+    descripcion: 'Se paga entre media vez y tres veces lo que vende por año: más si crece rápido, gana plata y sus clientes vuelven a comprar; menos si depende de anuncios cada vez más caros.',
+  },
+  escala: ['Más productos (cada uno con su fórmula y su lote mínimo)', 'Marketplaces y tiendas físicas', 'Depósito propio cuando hay muchos pedidos', 'Otros países y otras marcas'],
+  nombresCompetidores: ['Raíz Pura', 'Botánica Clara', 'Selva Skin', 'Nativa Lab', 'Manzanilla & Co', 'Aloe Norte', 'Piel Viva', 'Origen Verde', 'Calma Natural', 'Hoja Blanca', 'Brote', 'Lavanda Sur'],
+  productos: [
+    { id: 'crema', nombre: 'Crema facial hidratante', descripcion: 'El producto estrella: la que más se busca y la que más se vuelve a comprar.', costoUSD: 7, precioUSD: 32, atractivo: 1, duraSemanas: 8, devolucion: 0.05, desarrolloUSD: 5_000, semanasDesarrollo: 10 },
+    { id: 'serum', nombre: 'Sérum de vitamina C', descripcion: 'Caro y con buen margen; se devuelve un poco más (a algunas pieles les cae mal).', costoUSD: 8, precioUSD: 38, atractivo: 0.85, duraSemanas: 7, devolucion: 0.07, desarrolloUSD: 6_000, semanasDesarrollo: 12 },
+    { id: 'balsamo', nombre: 'Bálsamo labial', descripcion: 'Barato: casi nadie lo busca solo, pero se suma a los pedidos.', costoUSD: 1.5, precioUSD: 9, atractivo: 0.5, duraSemanas: 5, devolucion: 0.02, desarrolloUSD: 2_000, semanasDesarrollo: 6 },
+    { id: 'shampoo', nombre: 'Shampoo sólido', descripcion: 'Sin envase de plástico: lo buscan los que cuidan el ambiente.', costoUSD: 3, precioUSD: 16, atractivo: 0.6, duraSemanas: 6, devolucion: 0.04, desarrolloUSD: 4_000, semanasDesarrollo: 8 },
+    { id: 'desodorante', nombre: 'Desodorante natural', descripcion: 'Se vuelve a comprar seguido, pero se devuelve bastante (no a todos les funciona).', costoUSD: 2.8, precioUSD: 14, atractivo: 0.65, duraSemanas: 6, devolucion: 0.09, desarrolloUSD: 4_500, semanasDesarrollo: 10 },
+    { id: 'protector', nombre: 'Protector solar mineral', descripcion: 'Se vende en verano y casi nada en invierno. Registrarlo lleva más tiempo.', costoUSD: 5, precioUSD: 27, atractivo: 0.75, duraSemanas: 8, devolucion: 0.06, desarrolloUSD: 9_000, semanasDesarrollo: 16, estacional: 'verano' },
+    { id: 'kit', nombre: 'Kit de regalo', descripcion: 'Crema, sérum y bálsamo en una caja linda. Se vende para las fiestas y el Día de la Madre; el resto del año, poco.', costoUSD: 15, precioUSD: 68, atractivo: 0.35, duraSemanas: 0, devolucion: 0.04, desarrolloUSD: 2_000, semanasDesarrollo: 6, estacional: 'regalo' },
+  ],
+  arranques: [
+    { id: 'estrella', nombre: 'Un solo producto estrella', descripcion: 'Arrancás con la crema. Menos plata en stock y todo el presupuesto en un producto; los pedidos son más chicos.', productos: ['crema'], primerLote: 2_000 },
+    { id: 'linea', nombre: 'Una línea corta', descripcion: 'Crema, sérum y bálsamo. Pedidos más grandes y más motivos para volver, pero tres fórmulas que desarrollar y tres lotes que pagar.', productos: ['crema', 'serum', 'balsamo'], primerLote: 1_500 },
+  ],
+  ajusteSegmento: {
+    // Lo barato se compra más por impulso y de a varios (si cada uno sale poco, se suman al carrito);
+    // lo caro se piensa más y se compra de a uno.
+    barato: { precio: 0.55, costo: 0.6, calidad: -10, conversion: 1.3, items: 1.3 },
+    intermedio: { precio: 1, costo: 1, calidad: 0, conversion: 1, items: 1 },
+    premium: { precio: 1.9, costo: 1.6, calidad: 12, conversion: 0.8, items: 0.9 },
+  },
+  fraccionNicho: 0.1,
+  enMercadoSemanal: 0.05,
+  conversionBase: 0.025,
+  itemsPorPedido: { base: 1.3, porProducto: 0.15, maximo: 2.2 },
+  laboratorio: {
+    local: { costo: 1, semanas: 8, adelanto: 0.4, minimo: 1_500, plazoSemanas: 4 },
+    exterior: { costo: 0.62, semanas: 16, adelanto: 0.3, minimo: 5_000, plazoSemanas: 0 },
+  },
+  logistica: {
+    envioUSD: 7.5,
+    empaqueUSD: 1.1,
+    tercerizadaPedidoUSD: 3.2,
+    tercerizadaUnidadMesUSD: 0.03,
+    propiaPedidoUSD: 0.8,
+    propiaAlquilerUSD: 4_500,
+    propiaInstalacionUSD: 35_000,
+    semanasInstalacion: 4,
+    pedidosPorPersonaSemana: 450,
+  },
+  envio: {
+    cliente: { conversion: 0.78, items: 1, pagaEmpresa: 0 },
+    desde: { conversion: 1, items: 1.12, pagaEmpresa: 0.55 },
+    gratis: { conversion: 1.12, items: 0.97, pagaEmpresa: 1 },
+  },
+  devoluciones: {
+    estricta: { conversion: 0.92, tasa: 0.6 },
+    normal: { conversion: 1, tasa: 1 },
+    generosa: { conversion: 1.08, tasa: 1.6 },
+  },
+  recuperoDevolucion: 0.3,
+  recompra: 0.22,
+  olvidoClientesSemanal: 0.03,
+  email: { baseUSD: 20, porContactoUSD: 0.015, recompra: 1.35 },
+  suscripcion: { baseAdhesion: 0.03, porDescuento: 0.4, bajaMensual: 0.1 },
+  marketplace: { comision: 0.15, cargoPedidoUSD: 4, conversion: 0.045, visitas: 0.01, canibaliza: 0.15 },
+  pasarela: 0.01,
+  plataformaMensualUSD: 120,
+  publicidadArranqueUSD: 1_000,
+  tiendaUSD: 5_000,
+  ticketsPorPedido: 0.15,
+  ticketsPorPersonaSemana: 300,
+  anunciosPorCreadorUSD: 30_000,
+  ofertas: { semanasUS: [47, 48], semanasAR: [19, 44], audiencia: 2.2, costoAnuncios: 1.7 },
+  calidadCompetidores: [45, 75],
+};

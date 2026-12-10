@@ -10,8 +10,8 @@ import type { Empresa, EstadoPartida, PaisId, RubroId } from '../src/motor/tipos
 
 export const LOGO = { forma: 'circulo' as const, color: '#1d4ed8', colorFondo: '#dbeafe', inicial: 'P' };
 
-const MODELO_PRUEBA: Record<RubroId, string> = { saas: 'suscripcion', licencias: 'licencia', app: 'suscripcion', climatizacion: 'contratos', alarmas: 'comodato', restaurante: 'propio', comidaRapida: 'propio', supermercado: 'autoservicio', ropa: 'local' };
-const CLIENTE_PRUEBA: Record<RubroId, string> = { saas: 'pymes', licencias: 'pymes', app: 'consumidores', climatizacion: 'hogares', alarmas: 'hogaresComercios', restaurante: 'consumidores', comidaRapida: 'consumidores', supermercado: 'hogares', ropa: 'consumidores' };
+const MODELO_PRUEBA: Record<RubroId, string> = { saas: 'suscripcion', licencias: 'licencia', app: 'suscripcion', climatizacion: 'contratos', alarmas: 'comodato', restaurante: 'propio', comidaRapida: 'propio', supermercado: 'autoservicio', ropa: 'local', marcaOnline: 'tienda' };
+const CLIENTE_PRUEBA: Record<RubroId, string> = { saas: 'pymes', licencias: 'pymes', app: 'consumidores', climatizacion: 'hogares', alarmas: 'hogaresComercios', restaurante: 'consumidores', comidaRapida: 'consumidores', supermercado: 'hogares', ropa: 'consumidores', marcaOnline: 'consumidores' };
 
 export function configEmpresa(p: EstadoPartida, rubro: RubroId, aporteFraccion = 0.9, extra: Partial<ConfigEmpresa> = {}): ConfigEmpresa {
   const pais = p.fundador.pais;
@@ -25,7 +25,7 @@ export function configEmpresa(p: EstadoPartida, rubro: RubroId, aporteFraccion =
     ciudad: pais === 'AR' ? (rubro === 'climatizacion' ? 'rosario' : 'buenos-aires') : rubro === 'climatizacion' ? 'phoenix' : 'atlanta',
     nicho: rubro === 'restaurante' ? 'parrilla' : undefined,
     ubicacion: rubro === 'restaurante' || rubro === 'supermercado' ? 'barrio' : rubro === 'comidaRapida' ? 'avenida' : rubro === 'ropa' ? 'calle' : undefined,
-    formato: rubro === 'comidaRapida' ? 'mostrador' : rubro === 'supermercado' ? 'almacen' : undefined,
+    formato: rubro === 'comidaRapida' ? 'mostrador' : rubro === 'supermercado' ? 'almacen' : rubro === 'marcaOnline' ? 'estrella' : undefined,
     sociedad: pais === 'AR' ? 'sas' : 'llc',
     aporte: Math.floor(p.fundador.caja * aporteFraccion),
   };
@@ -95,6 +95,12 @@ export function decisionesIniciales(p: EstadoPartida): Accion[] {
       ];
     case 'ropa':
       return [{ tipo: 'presupuestoMarketing', empresaId: id, canal: 'redes', monto: sueldo(900) }];
+    case 'marcaOnline':
+      return [
+        { tipo: 'presupuestoMarketing', empresaId: id, canal: 'redes', monto: sueldo(1500) },
+        { tipo: 'presupuestoMarketing', empresaId: id, canal: 'buscadores', monto: sueldo(400) },
+        { tipo: 'presupuestoMarketing', empresaId: id, canal: 'influencers', monto: sueldo(400) },
+      ];
   }
   return [];
 }
