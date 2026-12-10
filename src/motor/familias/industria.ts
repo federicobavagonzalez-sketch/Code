@@ -129,7 +129,7 @@ function precioKwh(p: EstadoPartida, e: Empresa): Centavos {
  * el cliente): la gente de la línea y de control, el galpón, la luz, el mantenimiento y los materiales chicos.
  * Es la base de la tarifa de fasón.
  */
-export function costoFason(p: EstadoPartida, e: Empresa, id: string): { mano: Centavos; planta: Centavos; otros: Centavos; total: Centavos; unidadesMes: number } {
+export function costoFason(p: EstadoPartida, e: Empresa, id: string): { insumo: Centavos; mano: Centavos; planta: Centavos; otros: Centavos; total: Centavos; unidadesMes: number } {
   const D = datosRubro(e);
   const dl = D.lineas.manual;
   // Una planta típica no está llena todo el año: se toma un 85% de uso.
@@ -137,17 +137,20 @@ export function costoFason(p: EstadoPartida, e: Empresa, id: string): { mano: Ce
   const pais = PAISES[e.pais];
   const sueldo = sueldoMercado(p, e.pais, D.areas[0].puesto) * (1 + pais.impuestos.cargasSociales) * (pais.aguinaldo ? 13 / 12 : 1);
   const mano = redondear(((dl.personasPorTurno + D.controlCalidad.normal.personasPorLinea) * sueldo) / unidadesMes);
-  const fijos = desdeUSD(p, e.pais, D.arranques[0].alquilerUSD, 'alquileres') + deUSD(p, e.pais, dl.energiaMesUSD + D.mantenimiento.preventivoMesUSD);
+  const fijos =
+    desdeUSD(p, e.pais, D.arranques[0].alquilerUSD, 'alquileres') +
+    deUSD(p, e.pais, dl.energiaMesUSD * (D.energiaKwhUSD[e.pais] / D.energiaKwhUSD.US)) +
+    desdeUSD(p, e.pais, D.mantenimiento.preventivoMesUSD + D.seguroMesUSD, 'servicios');
   const planta = redondear(fijos / unidadesMes);
   const otros = costoOtros(p, e, id);
-  return { mano, planta, otros, total: mano + planta + otros, unidadesMes };
+  // Si la fábrica pone el insumo, se cobra lo que cuesta comprado en el país (la forma típica de abastecerse).
+  const insumo = D.pedidos.insumoDelCliente ? 0 : costoInsumo(p, e, id, D.abastecimiento[0].id);
+  return { insumo, mano, planta, otros, total: insumo + mano + planta + otros, unidadesMes };
 }
 
 /** Lo que cobra la fábrica por un pedido de otra marca (precio por unidad, antes de lo que ajusta cada cliente). */
 export function precioPedido(p: EstadoPartida, e: Empresa, id: string): Centavos {
-  const D = datosRubro(e);
-  if (D.pedidos.insumoDelCliente) return redondear(costoFason(p, e, id).total * (1 + D.pedidos.margenFason));
-  return redondear(precioReferencia(p, e, id) * D.pedidos.precio);
+  return redondear(costoFason(p, e, id).total * (1 + datosRubro(e).pedidos.margenFason[e.pais]));
 }
 
 // ---------------- Calidad y fallas ----------------
@@ -167,7 +170,9 @@ export function calidadPlanta(p: EstadoPartida, e: Empresa): { valor: number; pa
     diseno = limitar(cap * 3, 0, 8) - 3;
   }
   const sabe = e.politicas.fundadorEnOperacion ? limitar((p.fundador.conocimiento.industria - 40) / 10, -2, 4) : 0;
-  const valor = limitar(base + control + jefe + auto + rep + diseno + sabe, 20, 95);
+  // Pagar menos que el mercado en la planta: la gente rota más y trabaja con menos cuidado.
+  const sueldo = -Math.round(sueldoBajoPlanta(e) * 25);
+  const valor = limitar(base + control + jefe + auto + rep + diseno + sabe + sueldo, 20, 95);
   const pasos = [
     `Producto ${e.segmento}: ${formatoNumero(base, 0)}`,
     ...(control !== 0 ? [`${control > 0 ? '+' : '−'} ${Math.abs(control)} por el control de calidad ${o.control}`] : []),
@@ -176,6 +181,7 @@ export function calidadPlanta(p: EstadoPartida, e: Empresa): { valor: number; pa
     ...(Math.abs(rep) >= 0.5 ? [`${rep > 0 ? '+' : '−'} ${formatoNumero(Math.abs(rep), 0)} por lo que se dice de tu fábrica (fallas y entregas)`] : []),
     ...(diseno !== 0 ? [`${diseno > 0 ? '+' : '−'} ${formatoNumero(Math.abs(diseno), 0)} por el diseño de la colección`] : []),
     ...(sabe !== 0 ? [`${sabe > 0 ? '+' : '−'} ${formatoNumero(Math.abs(sabe), 0)} por lo que sabés del oficio`] : []),
+    ...(sueldo < 0 ? [`− ${formatoNumero(-sueldo, 0)} porque en la planta pagás menos que el mercado (la gente rota y trabaja con menos cuidado; salen más fallas)`] : []),
     `Calidad: ${formatoNumero(valor, 0)} (las otras marcas tienen entre ${D.calidadCompetidores[0]} y ${D.calidadCompetidores[1]})`,
   ];
   return { valor, pasos };
@@ -189,6 +195,12 @@ function coberturaCalidad(p: EstadoPartida, e: Empresa): number {
   return limitar(capacidadArea(p, e, 'calidad').valor / nec, 0, 1);
 }
 
+/** Cuánto por debajo del mercado se le paga a la gente de la planta (0 si se paga lo que corresponde o más). */
+export function sueldoBajoPlanta(e: Empresa): number {
+  const a = e.equipo.areas.find((x) => x.id === 'produccion');
+  return a ? Math.max(0, 1 - a.nivelSueldo) : 0;
+}
+
 /** Parte de lo vendido que vuelve en garantía. */
 export function tasaFalla(p: EstadoPartida, e: Empresa, id: string): number {
   const o = op(e);
@@ -196,7 +208,7 @@ export function tasaFalla(p: EstadoPartida, e: Empresa, id: string): number {
   const listas = lineasListas(o);
   const fLinea = listas.length > 0 ? listas.reduce((s, l) => s + datosLinea(e, l).falla * (1 + l.desgaste * 0.8), 0) / listas.length : 1;
   const cob = coberturaCalidad(p, e);
-  return Math.min(0.5, datosProducto(e, id).falla * D.controlCalidad[o.control].falla * fLinea * (1 + (1 - cob) * 0.8) * (1 - bonusCargo(e, 'calidad') * 0.25) * (o.efectos.retiro > 0 ? 2 : 1) * (o.turnos === 3 ? 1.1 : 1));
+  return Math.min(0.5, datosProducto(e, id).falla * D.controlCalidad[o.control].falla * fLinea * (1 + (1 - cob) * 0.8) * (1 - bonusCargo(e, 'calidad') * 0.25) * (o.efectos.retiro > 0 ? 2 : 1) * (o.turnos === 3 ? 1.1 : 1) * (1 + sueldoBajoPlanta(e) * 2));
 }
 
 function costoGarantia(p: EstadoPartida, e: Empresa, id: string): Centavos {
@@ -925,9 +937,10 @@ function semanaPedidos(p: EstadoPartida, e: Empresa, o: EstadoIndustria, az: Est
       const [a0, a1] = D.pedidos.semanasPedido;
       const unidades = limitar(Math.round((porSemana * entre(az, a0, a1) * (0.7 + o.reputacion * 0.6)) / 50) * 50, d.pedido.minimo, d.pedido.maximo);
       // La fecha de entrega deja tiempo para coser el pedido (y comprar la tela si la pone la fábrica); los urgentes, justo.
-      const trabajo = unidades / Math.max(1, porSemana);
+      // (el cliente calcula como la fábrica: la planta rinde un 80% de lo que da en teoría)
+      const trabajo = unidades / Math.max(1, porSemana * 0.8);
       const espera = D.pedidos.insumoDelCliente ? 1 : datosAbastecimiento(e, o.abastecimiento).semanas;
-      const semanas = Math.max(s0, Math.min(s1 + 4, Math.ceil(trabajo * (urgente ? 1.15 : entre(az, 1.4, 2.2)) + espera)));
+      const semanas = Math.max(s0, Math.min(s1 + 6, Math.ceil(trabajo * (urgente ? 1.1 : entre(az, 1.4, 2.4)) + espera)));
       const precio = redondear(precioPedido(p, e, prod.id) * entre(az, 0.9, 1.08) * (1 + (o.reputacion - 0.5) * 0.15) * (urgente ? 1.15 : 1));
       const cliente = D.pedidos.clientes[enteroEntre(az, 0, D.pedidos.clientes.length - 1)];
       const x: PedidoCliente = { id: nuevoId(p, 'pc'), cliente, productoId: prod.id, unidades, precio, semanaEntrega: p.semana + semanas, vence: p.semana + 2, estado: 'ofrecido', urgente, multas: 0 };
@@ -1400,7 +1413,7 @@ function escena(_p: EstadoPartida, e: Empresa): DescripcionEscena {
   const listas = lineasListas(o);
   const util = s.minutosDisponibles > 0 ? s.minutosUsados / s.minutosDisponibles : 0;
   const etapa = listas.length === 0 ? 0 : listas.length >= 3 ? 4 : listas.length === 2 ? 3 : o.turnos >= 2 ? 2 : 1;
-  const lugares = ['Galpón en obra', 'Una línea trabajando de día', 'Una línea con turnos de noche', 'Dos líneas en el galpón', 'Una planta grande'];
+  const lugares = ['Galpón en obra', 'Una línea trabajando de día', 'Una línea trabajando en turnos', 'Dos líneas en el galpón', 'Una planta grande'];
   const stockU = o.productos.reduce((t, x) => t + x.stock.unidades, 0);
   const ef = o.efectos;
   return {
@@ -1416,7 +1429,7 @@ function escena(_p: EstadoPartida, e: Empresa): DescripcionEscena {
     actividad: ef.huelga > 0 ? 0 : util,
     luces: o.turnos >= 2,
     temporada: s.temporada,
-    alerta: ef.huelga > 0 ? 'huelga' : ef.corte > 0 ? 'corte' : o.lineas.some((l) => l.parada > 0) ? 'rotura' : activos(o).some((x) => x.insumo.unidades <= 0 && x.stock.unidades <= 0) && e.primeraVenta !== null ? 'faltaInsumo' : null,
+    alerta: ef.huelga > 0 ? 'paroPlanta' : ef.corte > 0 ? 'corte' : o.lineas.some((l) => l.parada > 0) ? 'rotura' : activos(o).some((x) => x.insumo.unidades <= 0 && x.stock.unidades <= 0) && e.primeraVenta !== null ? 'faltaInsumo' : null,
     tablero: [
       { etiqueta: 'Fabricadas/semana', valor: formatoNumero(s.fabricadas) },
       { etiqueta: 'Uso de la planta', valor: formatoPorcentaje(util, 0) },
@@ -1495,6 +1508,8 @@ function variables(p: EstadoPartida, e: Empresa): Record<string, number> {
     stockUSD: aUSD(p, e.pais, o.productos.reduce((t, x) => t + x.stock.valor, 0)),
     modas: 1,
     cicloNegativoMult: 1 + Math.max(0, -p.mundo.paises[e.pais].ciclo) * 3,
+    // Con sueldos por debajo del mercado, el gremio reclama mucho más seguido.
+    sueldoBajoMult: 1 + sueldoBajoPlanta(e) * 12,
   };
 }
 
@@ -1627,6 +1642,24 @@ function cambiarMoneda(e: Empresa, r: (x: number) => number): void {
 export const FAMILIA_INDUSTRIA: ModuloFamilia = {
   id: 'industria',
   semanasPrevision: 44,
+  areaAutomatica: (_e, id) =>
+    id === 'produccion'
+      ? 'La gente de las líneas se contrata y se despide sola con las líneas y los turnos: cambiá los turnos en "Planta".'
+      : id === 'calidad'
+        ? 'La gente de control sale de las líneas, los turnos y el nivel de control que elijas en "Planta".'
+        : id === 'administracion'
+          ? 'Administración crece sola con el tamaño de la fábrica (una persona cada 50, desde las 25).'
+          : null,
+  sueldoMinimoArea: (e, id) =>
+    id === 'produccion' || id === 'calidad'
+      ? {
+          minimo: 0.9,
+          motivo:
+            e.pais === 'AR'
+              ? 'En la planta no se puede pagar menos del 90% del mercado: es lo que fija el convenio del gremio (pagar menos termina en juicios y paros).'
+              : 'En la planta no se consigue gente por menos del 90% del mercado: las fábricas de al lado pagan más y se van.',
+        }
+      : null,
   crearOperacion,
   inversionInicial,
   semana,

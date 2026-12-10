@@ -16,6 +16,7 @@ import { familiaDe } from '../../src/motor/familias';
 import { alquilerLocal, costoObra, formato as formatoRapido, ubicacionRapida } from '../../src/motor/familias/gastronomia-rapida';
 import { formatoSuper, necesarioAbrir, plazoMaximo, ubicacionSuper } from '../../src/motor/familias/comercio-super';
 import { faseTemporada, inicioTemporada, necesarioAbrirRopa, ubicacionRopa } from '../../src/motor/familias/comercio-ropa';
+import { costoVariable, llegaATiempo, precioPedido } from '../../src/motor/familias/industria';
 import { costoDeVidaHoy, costoDeVidaPleno, sueldoBrutoParaVivir } from '../../src/motor/fundador';
 import { aplicarEnEstado, preverFundacion, type Accion, type ConfigEmpresa } from '../../src/motor/simulacion';
 import type { Empresa, EstadoOnline, EstadoPartida, PaisId, RubroId } from '../../src/motor/tipos';
@@ -92,6 +93,8 @@ export interface Bot {
   trampasProbadas?: number;
   /** Alarmas: vendedores para contratar cuando la ciudad esté por habilitarse. */
   vendedoresIniciales?: number;
+  /** Mes del último cambio de turnos (fábricas): no se cambia todos los meses. */
+  mesTurnos?: number;
 }
 
 function hacer(p: EstadoPartida, bot: Bot, a: Accion): boolean {
@@ -110,6 +113,11 @@ export function ultimos(e: Empresa, n: number) {
   const er = estadoResultados(sumarMovimientos(c));
   const k = Math.max(1, c.length);
   return { ventas: er.ventas / k, ebitda: er.ebitda / k, neto: er.resultadoNeto / k, gastos: (er.costoDirecto + er.gastosOperativos) / k, meses: c.length };
+}
+
+/** Una fábrica con marca propia desde el arranque (modelo y cliente que van con eso). */
+function marcaPropia(rubro: RubroId): Partial<ConfigEmpresa> {
+  return rubro === 'electrodomesticos' ? { formato: 'taller', modelo: 'cadenas', cliente: 'cadenas' } : { formato: 'taller', modelo: 'coleccion', cliente: 'mayoristas' };
 }
 
 export function fundar(p: EstadoPartida, bot: Bot, pais: PaisId): boolean {
@@ -132,6 +140,12 @@ export function fundar(p: EstadoPartida, bot: Bot, pais: PaisId): boolean {
         ? pf.azar
           ? [{ formato: bot.az.sig() < 0.5 ? 'estrella' : 'linea' }, { formato: 'estrella' }, { formato: 'estrella', aporte: -1 }]
           : [{ formato: 'linea' }, { formato: 'estrella' }, { formato: 'estrella', segmento: 'barato' }, { formato: 'estrella', segmento: 'barato', aporte: -1 }]
+        : bot.rubro === 'electrodomesticos' || bot.rubro === 'indumentaria'
+        ? // Una fábrica arranca chica y, casi siempre, fabricando para otras marcas (la marca propia pide mucha más caja).
+          // El azaroso a veces se larga con su marca desde el día uno.
+          pf.azar && bot.az.sig() < 0.4
+          ? [marcaPropia(bot.rubro), { formato: 'taller' }, { formato: 'taller', aporte: -1 }]
+          : [{ formato: 'taller' }, { formato: 'taller', aporte: -1 }]
         : bot.rubro === 'ropa'
         ? pf.azar
           ? [{ ubicacion: ['calle', 'shopping', 'barrio'][Math.floor(bot.az.sig() * 3)] }, { ubicacion: 'barrio' }, { ubicacion: 'barrio', aporte: -1 }]
@@ -150,7 +164,18 @@ export function fundar(p: EstadoPartida, bot: Bot, pais: PaisId): boolean {
       const disp = Math.floor(p.fundador.amigosFamiliaDisponible * p.mundo.paises[pais].indicePrecios * 0.6);
       if (disp > 0) cfg.amigos = { monto: disp, fraccion: 0.2 };
     }
+    // (las ayudas de prueba suman amigos y familia a toda fábrica: acá solo si el perfil acepta socios)
+    if (!pf.amigos) delete cfg.amigos;
     let prev = preverFundacion(p, cfg);
+    // Una fábrica no arranca sin socios: si amigos y familia piden más porcentaje, se les da hasta el 40%
+    // (y si ni así, se les pide menos plata).
+    const fabrica = bot.rubro === 'electrodomesticos' || bot.rubro === 'indumentaria';
+    for (let i = 0; i < 2 && fabrica && !prev.ok && cfg.amigos && prev.fraccionMinimaAmigos != null; i++) {
+      const fm = prev.fraccionMinimaAmigos;
+      if (fm > 0.4) cfg.amigos.monto = Math.floor((cfg.amigos.monto * 0.39) / fm);
+      cfg.amigos.fraccion = Math.min(0.4, fm + 0.01);
+      prev = preverFundacion(p, cfg);
+    }
     if (!prev.ok && cfg.amigos && /^Amigos y familia/.test(prev.motivo)) {
       delete cfg.amigos;
       prev = preverFundacion(p, cfg);
@@ -165,10 +190,15 @@ export function fundar(p: EstadoPartida, bot: Bot, pais: PaisId): boolean {
     }
     // Si falta plata (o el colchón es muy chico), un préstamo con tu garantía (salvo quien nunca se endeuda).
     // En un comercio hay que comprar la mercadería antes de venderla: se pide el colchón que aconseja el juego.
-    const conStock = bot.rubro === 'supermercado' || bot.rubro === 'ropa' || bot.rubro === 'marcaOnline';
-    const minimo = pf.nombre === 'agresivo' ? (conStock ? 6 : 2) : conStock ? 13 : 4;
+    // (una fábrica también: insumos, sueldos de la planta y clientes que pagan a 60 o 90 días)
+    const conStock = bot.rubro === 'supermercado' || bot.rubro === 'ropa' || bot.rubro === 'marcaOnline' || bot.rubro === 'electrodomesticos' || bot.rubro === 'indumentaria';
+    // (en una fábrica el gasto semanal incluye la tela y los kits que se pagan a 60 días o más: con 9 semanas alcanza
+    // si la previsión de 44 semanas no avisa que la caja se acaba)
+    const minimo = pf.nombre === 'agresivo' ? (conStock ? 6 : 2) : fabrica ? 9 : conStock ? 13 : 4;
     // (y en un comercio, si el juego avisa que la caja se acaba en los primeros meses, también)
-    const seAcaba = (x: typeof prev) => conStock && x.ok && /se queda sin caja/.test(x.aviso ?? '');
+    // (en una fábrica, si la caja recién se acaba pasado el medio año, ya vende: se arranca y se pide plata más adelante)
+    const semanaSinCaja = (x: typeof prev) => Number(/semana (\d+)/.exec(x.aviso ?? '')?.[1] ?? 0);
+    const seAcaba = (x: typeof prev) => conStock && x.ok && /se queda sin caja/.test(x.aviso ?? '') && !(fabrica && semanaSinCaja(x) >= 26);
     if (pf.deuda !== 'nunca' && ((!prev.ok && /falta/.test(prev.motivo)) || (prev.ok && prev.semanasDeCaja < minimo) || seAcaba(prev))) {
       cfg.prestamo = { monto: Math.floor(cfg.aporte * 3), plazoMeses: 48, garantiaPersonal: true };
       prev = preverFundacion(p, cfg);
@@ -266,6 +296,21 @@ function arrancar(p: EstadoPartida, bot: Bot, e: Empresa): void {
   } else if (o.tipo === 'ropa') {
     fam(p, bot, e, { tipo: 'precios', basico: Math.round(o.precios.basico * pf.precio), moda: Math.round(o.precios.moda * pf.precio) });
     if (pf.azar) fam(p, bot, e, { tipo: 'proveedor', valor: bot.az.sig() < 0.5 ? 'taller' : 'importado' });
+  } else if (o.tipo === 'industria') {
+    // Con marca propia se fija el precio de lista; fabricando para otras marcas, el precio lo pone el pedido.
+    if (o.modo === 'stock') for (const x of o.productos.filter((y) => y.estado === 'activo')) fam(p, bot, e, { tipo: 'precio', productoId: x.id, precio: Math.round(x.precio * (pf.azar ? bot.az.entre(0.85, 1.25) : pf.precio)) });
+    // A pedido, los perfiles de precio eligen qué pedidos toman (ver atenderPedidos); el resto deja que se acepten solos.
+    if (o.modo === 'pedido' && pf.precio !== 1 && !pf.azar) fam(p, bot, e, { tipo: 'autoAceptar', activo: false });
+    // El ahorrador recorta el control y el mantenimiento; el azaroso prueba cualquier cosa.
+    if (pf.nombre === 'ahorrador') {
+      fam(p, bot, e, { tipo: 'control', valor: 'basico' });
+      fam(p, bot, e, { tipo: 'mantenimiento', activo: false });
+    }
+    if (pf.azar) {
+      fam(p, bot, e, { tipo: 'control', valor: ['basico', 'normal', 'estricto'][Math.floor(bot.az.sig() * 3)] });
+      fam(p, bot, e, { tipo: 'mantenimiento', activo: bot.az.sig() < 0.6 });
+      if (o.modo === 'stock') fam(p, bot, e, { tipo: 'plan', cobertura: Math.round(bot.az.entre(4, 20)) });
+    }
   } else {
     fam(p, bot, e, { tipo: 'carta', factor: pf.precio });
   }
@@ -296,7 +341,8 @@ function marketing(p: EstadoPartida, bot: Bot, e: Empresa, inicio = false): void
     return;
   }
   // Lo que gasta en publicidad un negocio así: un súper deja 2 a 5 de cada 100 vendidos, así que pone ~1%; una tienda de ropa, ~4%.
-  const pesoRubro = o.tipo === 'super' ? 0.2 : o.tipo === 'ropa' ? 0.4 : 1;
+  // Una fábrica que trabaja para otras marcas casi no hace publicidad (alguna feria); con marca propia, algo más.
+  const pesoRubro = o.tipo === 'super' ? 0.2 : o.tipo === 'ropa' ? 0.4 : o.tipo === 'industria' ? (o.modo === 'stock' ? 0.3 : 0.08) : 1;
   // Piso para que te conozcan al arrancar: unos US$ 800 por mes (AR) o US$ 2.500 (EE.UU.), ajustado por perfil.
   const pisoUSD = (e.pais === 'AR' ? 800 : 2500) * (pf.marketing / 0.06) * pesoRubro;
   const piso = Math.round((pisoUSD / Math.max(1e-9, aUSD(p, e.pais, 100))) * 100);
@@ -526,6 +572,8 @@ export function mensual(p: EstadoPartida, bot: Bot): void {
     const semTemp = p.semana - inicioTemporada(o.temporada.n);
     if (o.temporada.revelado && o.temporada.acierto < 0.8 && faseTemporada(o, p.semana) === 'lleno' && semTemp >= 8 && pf.nombre !== 'ahorrador') fam(p, bot, e, { tipo: 'rebajas', adelantar: true });
     if (!o.curva.sistema && bot.meses >= 12 && mesesCaja > 6 && pf.nombre !== 'ahorrador') fam(p, bot, e, { tipo: 'sistemaTalles' });
+  } else if (o.tipo === 'industria') {
+    industriaMensual(p, bot, e, mesesCaja);
   } else if (o.tipo === 'gastronomia') {
     // Un local gastado pierde clientes: se remodela cuando la ambientación cae y hay caja.
     for (const l of o.locales.filter((x) => x.estado === 'abierto' && x.ambientacion < 55)) {
@@ -535,7 +583,7 @@ export function mensual(p: EstadoPartida, bot: Bot): void {
   // Con 10 personas o más, la última persona de administración no se despide (si no, se contrata y despide en loop).
   // En el súper, la ropa y la marca online la administración se busca sola: si el bot la toca, el juego la vuelve
   // a su número la semana siguiente y se paga una indemnización por mes.
-  const adminSola = e.rubro === 'supermercado' || e.rubro === 'ropa' || e.rubro === 'marcaOnline';
+  const adminSola = e.rubro === 'supermercado' || e.rubro === 'ropa' || e.rubro === 'marcaOnline' || e.operacion.tipo === 'industria';
   if (!adminSola && e.equipo.areas.some((x) => x.id === 'administracion')) ajustarArea(p, bot, e, 'administracion', carga.administracion ?? 0, totalPersonas(e) >= 10 && personas(area(e, 'administracion')) > 0 ? 1 : 0);
 
   marketing(p, bot, e);
@@ -617,9 +665,62 @@ export function mensual(p: EstadoPartida, bot: Bot): void {
   const ventasAntes = hist.length >= 15 ? estadoResultados(sumarMovimientos(hist.slice(-15, -12))).ventas : 0;
   const creciendo = ventasAntes > 0 ? (u.ventas * 3) / ventasAntes > 1.15 : u.ventas > 0;
   // (en un comercio la mercadería entra en los gastos del mes: tener poco más de un mes de caja es lo normal)
-  const mesesAlerta = o.tipo === 'super' || o.tipo === 'ropa' ? 0.6 : 1.5;
+  const mesesAlerta = o.tipo === 'super' || o.tipo === 'ropa' || o.tipo === 'industria' ? 0.6 : 1.5;
   if (pf.nombre !== 'agresivo' && !(pf.inversores && conInversores(e)) && bot.meses > 30 && anio.ebitda < 0 && mesesCaja < mesesAlerta && !creciendo && e.mora.vencido === 0) {
     hacer(p, bot, { tipo: 'cerrarEmpresa', empresaId: e.id });
+  }
+}
+
+/**
+ * Fábrica: turnos según lo ocupada que está la planta, mantenimiento cuando las máquinas se gastan,
+ * una línea más (o un galpón más grande) cuando el negocio da plata y la planta no da abasto, y la marca
+ * propia cuando sobra mucha caja (lo que hacen los talleres que crecen).
+ */
+function industriaMensual(p: EstadoPartida, bot: Bot, e: Empresa, mesesCaja: number): void {
+  const pf = bot.perfil;
+  const o = e.operacion;
+  if (o.tipo !== 'industria') return;
+  const ind = familiaDe(e).indicadores(p, e);
+  const uso = ind.utilizacion ?? 0;
+  const listas = o.lineas.filter((l) => l.semanasObra <= 0).length;
+  const u = ultimos(e, 3);
+  // Turnos: uno más si la planta está llena y se pierde trabajo por eso (pedidos que no entran, o productos sin
+  // stock); uno menos si sobra la mitad o si la caja se acaba. Como mucho un cambio cada dos meses.
+  const maxTurnos = pf.nombre === 'agresivo' || pf.expandir ? 3 : 2;
+  const perdidos = o.modo === 'pedido' ? o.pedidos.filter((x) => (x.estado === 'vencido' || x.estado === 'ofrecido') && x.vence >= p.semana - 4).length : o.productos.filter((x) => x.estado === 'activo' && x.sinStock > 0).length;
+  const quieto = bot.meses - (bot.mesTurnos ?? -99) >= 2;
+  const cambiarTurnos = (t: number) => {
+    if (fam(p, bot, e, { tipo: 'turnos', turnos: t })) bot.mesTurnos = bot.meses;
+  };
+  // (no se baja si la planta estuvo parada por una rotura: eso no es falta de trabajo)
+  const parada = o.lineas.some((l) => l.parada > 0) || (ind.fabricadas ?? 0) === 0;
+  if (listas > 0 && quieto && uso > 0.85 && perdidos >= 2 && o.turnos < maxTurnos && mesesCaja > 3) cambiarTurnos(o.turnos + 1);
+  else if (listas > 0 && quieto && o.turnos > 1 && !parada && (uso < 0.5 || (mesesCaja < 1.5 && u.ebitda < 0))) cambiarTurnos(o.turnos - 1);
+  // Mantenimiento: si las máquinas se gastan y hay caja (el ahorrador lo deja apagado mientras no se rompa nada).
+  const gastada = o.lineas.some((l) => l.desgaste > 0.35 || l.parada > 0);
+  if (!o.mantenimiento && gastada && mesesCaja > 2 && (pf.nombre !== 'ahorrador' || o.lineas.some((l) => l.parada > 0))) fam(p, bot, e, { tipo: 'mantenimiento', activo: true });
+  // Con colección propia de ropa hace falta alguien que diseñe.
+  if (e.rubro === 'indumentaria' && o.modo === 'stock' && e.equipo.areas.some((a) => a.id === 'diseno') && area(e, 'diseno').objetivo < 1) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'diseno', objetivo: 1 });
+  // Si las fallas suben, más control (salvo el ahorrador).
+  if (pf.nombre !== 'ahorrador' && (ind.fallas ?? 0) > 0.04 && o.control === 'basico') fam(p, bot, e, { tipo: 'control', valor: 'normal' });
+  // Con marca propia: el tercer canal cuando el negocio ya gana plata.
+  if (o.modo === 'stock' && pf.expandir && u.ebitda > 0 && mesesCaja > 4) {
+    const libre = Object.entries(o.canales).find(([, c]) => c.estado === 'no');
+    if (libre && bot.meses % 6 === 0) fam(p, bot, e, { tipo: 'canal', canalId: libre[0], activo: true });
+  }
+  const anio = ultimos(e, 12);
+  if (!pf.expandir || anio.meses < 12 || anio.ebitda <= 0 || bot.meses % 6 !== 0) return;
+  // Planta llena en dos o tres turnos y caja de sobra: otra línea (o ampliar el galpón si no entra).
+  const enObra = o.lineas.some((l) => l.semanasObra > 0) || o.galpon.semanasObra > 0;
+  if (!enObra && uso > 0.8 && o.turnos >= 2 && mesesCaja > 6) {
+    if (o.lineas.length < o.galpon.maxLineas) fam(p, bot, e, { tipo: 'linea', valor: caja(e.libro) > u.gastos * 18 ? 'automatica' : 'manual' });
+    else fam(p, bot, e, { tipo: 'galpon' });
+  }
+  // Marca propia: cuando la caja da para un año de gastos y el taller lleva tres años ganando plata.
+  if (o.modo === 'pedido' && bot.meses >= 36 && mesesCaja > 12 && pf.nombre !== 'ahorrador' && !o.pedidos.some((x) => x.estado === 'aceptado') && o.compras.length === 0) {
+    if (fam(p, bot, e, { tipo: 'modo', valor: 'stock' })) {
+      for (const x of o.productos.filter((y) => y.estado === 'activo')) fam(p, bot, e, { tipo: 'precio', productoId: x.id, precio: Math.round(x.precio * pf.precio) });
+    }
   }
 }
 
@@ -746,8 +847,26 @@ function estadoEnRango(e: Empresa): boolean {
   if (o.tipo === 'rapida' && (o.carta.some((x) => !Number.isFinite(x.precio) || x.precio <= 0) || !Number.isFinite(o.precioAgrandado) || o.precioAgrandado < 0)) return false;
   if (o.tipo === 'super' && (Object.values(o.precios).some((v) => !Number.isFinite(v) || v < 0.8 || v > 1.4) || ![30, 45, 60].includes(o.plazoProveedores) || o.ofertas.descuento < 0.05 || o.ofertas.descuento > 0.4)) return false;
   if (o.tipo === 'ropa' && ([o.precios.basico, o.precios.moda].some((v) => !Number.isFinite(v) || v <= 0) || o.rebajas.descuento < 0.1 || o.rebajas.descuento > 0.6 || o.rebajas.liquidacion > 0.8 || o.plan.basicos < 0 || o.plan.moda < 0)) return false;
+  if (o.tipo === 'industria' && (![1, 2, 3].includes(o.turnos) || o.productos.some((x) => !Number.isFinite(x.precio) || x.precio <= 0 || x.plan < 0 || x.stock.unidades < 0 || x.insumo.unidades < 0) || o.plan.cobertura < 2 || o.plan.cobertura > 30 || o.lineas.length > o.galpon.maxLineas)) return false;
   if (o.tipo === 'online' && (o.productos.some((x) => !Number.isFinite(x.precio) || x.precio <= 0) || o.suscripcion.descuento < 0 || o.suscripcion.descuento > 0.3 || o.descuentoOfertas < 0 || o.descuentoOfertas > 0.5 || o.compras.cobertura < 4 || o.compras.cobertura > 26)) return false;
   return true;
+}
+
+/**
+ * Fábrica a pedido sin aceptación automática: el que cobra caro toma solo los pedidos bien pagos (y deja la planta
+ * parada si no llegan); el de precio mínimo toma todo lo que deje algo, aunque no llegue a la fecha (y paga multas).
+ */
+function atenderPedidos(p: EstadoPartida, bot: Bot, e: Empresa): void {
+  const o = e.operacion;
+  if (o.tipo !== 'industria' || o.modo !== 'pedido' || o.autoAceptar) return;
+  const umbral = 0.85 + (bot.perfil.precio - 1) * 0.4;
+  for (const x of o.pedidos.filter((y) => y.estado === 'ofrecido')) {
+    const deja = x.precio > costoVariable(p, e, x.productoId);
+    const bienPago = x.precio >= precioPedido(p, e, x.productoId) * umbral;
+    const llega = bot.perfil.precio < 1 || llegaATiempo(p, e, x).llega;
+    if (deja && bienPago && llega) fam(p, bot, e, { tipo: 'pedido', pedidoId: x.id, aceptar: true });
+    else if (x.vence <= p.semana) fam(p, bot, e, { tipo: 'pedido', pedidoId: x.id, aceptar: false });
+  }
 }
 
 /** Intentos de trampa: todos tienen que ser rechazados o no dar ventaja. */
@@ -792,6 +911,15 @@ function trampas(p: EstadoPartida, bot: Bot, e: Empresa): void {
     { tipo: 'familia', empresaId: id, accion: { tipo: 'suscripcion', activa: true, descuento: 5 } },
     { tipo: 'familia', empresaId: id, accion: { tipo: 'ofertas', descuento: -3 } },
     { tipo: 'familia', empresaId: id, accion: { tipo: 'compras', cobertura: 1e6 } },
+    { tipo: 'familia', empresaId: id, accion: { tipo: 'turnos', turnos: 7 } },
+    { tipo: 'familia', empresaId: id, accion: { tipo: 'comprar', productoId: e.operacion.tipo === 'industria' ? e.operacion.productos[0].id : 'x', unidades: 1e9 } },
+    { tipo: 'familia', empresaId: id, accion: { tipo: 'comprar', productoId: e.operacion.tipo === 'industria' ? e.operacion.productos[0].id : 'x', unidades: -10 } },
+    { tipo: 'familia', empresaId: id, accion: { tipo: 'precio', productoId: e.operacion.tipo === 'industria' ? e.operacion.productos[0].id : 'x', precio: NaN } },
+    { tipo: 'familia', empresaId: id, accion: { tipo: 'pedido', pedidoId: 'no-existe', aceptar: true } },
+    { tipo: 'familia', empresaId: id, accion: { tipo: 'linea', valor: 'cuantica' } },
+    { tipo: 'familia', empresaId: id, accion: { tipo: 'cobertura', fraccion: 3 } },
+    { tipo: 'familia', empresaId: id, accion: { tipo: 'abastecimiento', valor: 'gratis' } },
+    { tipo: 'familia', empresaId: id, accion: { tipo: 'modo', valor: 'mixto' } },
   ];
   // Algunas se aceptan recortando el valor a un rango válido (o ignorando el campo inválido): eso está
   // bien, siempre que el estado quede dentro de los límites. Las demás se tienen que rechazar.
@@ -818,6 +946,7 @@ function trampas(p: EstadoPartida, bot: Bot, e: Empresa): void {
  */
 export function responderEventos(p: EstadoPartida, bot: Bot): void {
   if (bot.perfil.inversores) for (const e of empresasActivas(p)) atenderOfertas(p, bot, e);
+  for (const e of empresasActivas(p)) atenderPedidos(p, bot, e);
   for (const ev of [...p.pendientes]) {
     const op = bot.perfil.azar ? ev.opciones[Math.floor(bot.az.sig() * ev.opciones.length)] : ev.opciones[ev.opciones.length - 1];
     hacer(p, bot, { tipo: 'responderEvento', eventoId: ev.id, opcionId: op.id });

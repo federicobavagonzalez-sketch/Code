@@ -35,6 +35,9 @@ export function Equipo() {
     if (e.rubro === 'marcaOnline' && id === 'contenido') return `Se calcula sola con el presupuesto de anuncios: una persona cada ${formatoMoneda(desdeUSD(p, e.pais, RUBRO_MARCA_ONLINE.anunciosPorCreadorUSD, 'servicios'), moneda)} por mes (hoy ${objetivo}).`;
     if (e.rubro === 'marcaOnline' && id === 'deposito') return `Solo con depósito propio: se calcula con los pedidos (hoy ${objetivo}).`;
     if (e.rubro === 'marcaOnline' && id === 'administracion') return `Se busca sola cuando hay muchos pedidos (hoy ${objetivo}).`;
+    if (e.familia === 'industria' && id === 'produccion') return `Se calcula sola con las líneas y los turnos de la "Planta" (hoy ${objetivo}).`;
+    if (e.familia === 'industria' && id === 'calidad') return `Se calcula sola con el control de calidad de la "Planta": tantas personas por línea y turno (hoy ${objetivo}).`;
+    if (e.familia === 'industria' && id === 'administracion') return `Se busca sola cuando la fábrica pasa de 25 personas (hoy ${objetivo}).`;
     return null;
   };
 
@@ -97,13 +100,13 @@ export function Equipo() {
                 <Deslizador
                   etiqueta="Sueldo respecto del mercado"
                   valor={a.nivelSueldo}
-                  min={0.7}
+                  min={familiaDe(e).sueldoMinimoArea?.(e, a.id)?.minimo ?? 0.7}
                   max={1.6}
                   paso={0.05}
                   texto={`${formatoPorcentaje(a.nivelSueldo, 0)} · ${formatoMoneda(sueldo, moneda)} bruto por persona`}
                   onCambio={(v) => hacer({ tipo: 'area', empresaId: e.id, area: a.id, nivelSueldo: v }, true)}
                 />
-                <p className="secundario muychico">Pagar más: más moral, menos renuncias y contratás más rápido.</p>
+                <p className="secundario muychico">Pagar más: más moral, menos renuncias y contratás más rápido.{familiaDe(e).sueldoMinimoArea?.(e, a.id) ? ` ${familiaDe(e).sueldoMinimoArea?.(e, a.id)?.motivo}` : ''}</p>
               </div>
               <div className="pila">
                 <Interruptor valor={a.capacitacion} onCambio={(v) => hacer({ tipo: 'area', empresaId: e.id, area: a.id, capacitacion: v }, true)}>Capacitación</Interruptor>

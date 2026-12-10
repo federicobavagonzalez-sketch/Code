@@ -12,12 +12,12 @@ export const RUBRO_ELECTRODOMESTICOS: DatosRubroIndustria = {
   descripcion:
     'Armás equipos split con kits que llegan de afuera y les ponés tu marca, o los armás para otras marcas. El costo por equipo baja cuanto más usás la planta. Se vende en verano y se fabrica todo el año: la plata queda atrapada en kits y equipos esperando el calor, y las cadenas pagan a 90 días.',
   modelos: [
-    { id: 'cadenas', nombre: 'Marca propia en cadenas y distribuidores', descripcion: 'Tus equipos con tu marca: más margen, pero hacés stock para el verano y las cadenas pagan a 90 días.' },
     { id: 'otrasMarcas', nombre: 'Fabricar para otras marcas', descripcion: 'Las marcas te mandan los kits y te pagan por equipo armado. Menos plata en juego y menos margen; dependés de que te sigan encargando.' },
+    { id: 'cadenas', nombre: 'Marca propia en cadenas y distribuidores', descripcion: 'Tus equipos con tu marca: más margen, pero hacés stock para el verano y las cadenas pagan a 90 días.' },
   ],
   clientes: [
-    { id: 'cadenas', nombre: 'Cadenas y distribuidores', descripcion: 'Compran por volumen, piden bonificaciones y pagan a 60–120 días.' },
     { id: 'marcas', nombre: 'Otras marcas', descripcion: 'Te encargan lotes con fecha de entrega y multa si llegás tarde.' },
+    { id: 'cadenas', nombre: 'Cadenas y distribuidores', descripcion: 'Compran por volumen, piden bonificaciones y pagan a 60–120 días.' },
   ],
   elasticidad: { barato: -2.5, intermedio: -1.5, premium: -0.8 },
   pesoSegmento: { barato: 0.4, intermedio: 0.45, premium: 0.15 },
@@ -234,9 +234,8 @@ export const RUBRO_ELECTRODOMESTICOS: DatosRubroIndustria = {
   pedidos: {
     porVendedorSemana: 0.35,
     semanasEntrega: [6, 12],
-    precio: 0.68,
     insumoDelCliente: true,
-    margenFason: 0.45,
+    margenFason: { US: 0.2, AR: 0.4 },
     semanasPedido: [1.5, 5],
     multaSemanal: 0.02,
     cancelaTras: 6,

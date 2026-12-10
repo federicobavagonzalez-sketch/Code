@@ -19,6 +19,12 @@ function trasfondoDe(rubro: RubroId, i: number): string {
   return lista[i % lista.length];
 }
 
+/** Quiénes terminaron más ricos en una partida (si empatan, comparten el punto). */
+function mejores(celda: ResultadoBot[]): ResultadoBot[] {
+  const max = Math.max(...celda.map((r) => r.patrimonioUSD));
+  return celda.filter((r) => r.patrimonioUSD >= max - Math.max(1, Math.abs(max) * 0.001));
+}
+
 function mediana(xs: number[]): number {
   const o = [...xs].sort((a, b) => a - b);
   const m = Math.floor(o.length / 2);
@@ -61,12 +67,12 @@ export function probarRubro(rubro: RubroId): ResultadoBot[] {
   for (const pais of PAISES_PRUEBA) {
     for (let i = 0; i < semillas; i++) {
       const celda = resultados.filter((r) => r.pais === pais && r.semilla === `t${i}`);
-      const mejor = celda.reduce((a, b) => (b.patrimonioUSD > a.patrimonioUSD ? b : a));
-      ganadores.set(mejor.perfil, (ganadores.get(mejor.perfil) ?? 0) + 1);
+      const m = mejores(celda);
+      for (const r of m) ganadores.set(r.perfil, (ganadores.get(r.perfil) ?? 0) + 1 / m.length);
       celdas++;
     }
   }
-  console.log(`Quién terminó más rico (${rubro}): ${[...ganadores].map(([k, v]) => `${k} ${v}/${celdas}`).join(', ')}`);
+  console.log(`Quién terminó más rico (${rubro}): ${[...ganadores].map(([k, v]) => `${k} ${Math.round(v * 10) / 10}/${celdas}`).join(', ')}`);
   for (const [perfil, n] of ganadores) expect(n, `${perfil} gana en todas las partidas de ${rubro}`).toBeLessThan(celdas);
 
   // 4) Se puede perder y se puede ganar.
@@ -94,10 +100,10 @@ export function probarQueNingunaDomina(resultados: ResultadoBot[]): void {
   }
   const ganadores = new Map<string, number>();
   for (const c of celdas.values()) {
-    const mejor = c.reduce((a, b) => (b.patrimonioUSD > a.patrimonioUSD ? b : a));
-    ganadores.set(mejor.perfil, (ganadores.get(mejor.perfil) ?? 0) + 1);
+    const m = mejores(c);
+    for (const r of m) ganadores.set(r.perfil, (ganadores.get(r.perfil) ?? 0) + 1 / m.length);
   }
   const total = celdas.size;
-  console.log(`\nQuién terminó más rico, en las ${total} partidas: ${[...ganadores].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ')}`);
+  console.log(`\nQuién terminó más rico, en las ${total} partidas: ${[...ganadores].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${Math.round(v * 10) / 10}`).join(', ')}`);
   for (const [perfil, n] of ganadores) expect(n / total, `${perfil} gana demasiado seguido`).toBeLessThanOrEqual(0.5);
 }

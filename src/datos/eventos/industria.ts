@@ -108,7 +108,7 @@ export const EVENTOS_INDUSTRIA: DatosEvento[] = [
     ambito: 'industria',
     titulo: 'El gremio anuncia un paro',
     texto: 'El sindicato pide un bono por la inflación y amenaza con parar la planta. Darles el bono cuesta {bono}.',
-    probabilidad: { base: 0.0018, multiplica: ['cicloNegativoMult'] },
+    probabilidad: { base: 0.0018, multiplica: ['cicloNegativoMult', 'sueldoBajoMult'] },
     condiciones: [{ variable: 'gente', min: 8 }, { variable: 'fabricando', min: 1 }],
     enfriamiento: 39,
     montos: { bono: { usd: 350, precio: 'servicios', por: 'gente', variacion: 0.3 } },

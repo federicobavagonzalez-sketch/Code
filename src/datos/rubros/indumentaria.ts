@@ -69,7 +69,7 @@ export const RUBRO_INDUMENTARIA: DatosRubroIndustria = {
     {
       id: 'remera',
       nombre: 'Remera básica',
-      corto: 'remera',
+      corto: 'remeras',
       descripcion: 'Algodón peinado, cuello redondo. Rápida de coser y se vende todo el año, pero el margen es chico y todos la hacen.',
       minutos: 9,
       insumoUSD: 2.4,
@@ -86,7 +86,7 @@ export const RUBRO_INDUMENTARIA: DatosRubroIndustria = {
     {
       id: 'jean',
       nombre: 'Jean',
-      corto: 'jean',
+      corto: 'jeans',
       descripcion: 'Denim, cinco bolsillos y lavado. Más trabajo y más avíos (botones, remaches, cierre); se vende todo el año.',
       minutos: 20,
       insumoUSD: 6.5,
@@ -103,7 +103,7 @@ export const RUBRO_INDUMENTARIA: DatosRubroIndustria = {
     {
       id: 'buzo',
       nombre: 'Buzo con capucha',
-      corto: 'buzo',
+      corto: 'buzos',
       descripcion: 'Frisa de algodón y poliéster. Se vende en otoño e invierno; lo que sobra se liquida.',
       minutos: 16,
       insumoUSD: 6,
@@ -121,7 +121,7 @@ export const RUBRO_INDUMENTARIA: DatosRubroIndustria = {
     {
       id: 'camisa',
       nombre: 'Camisa de vestir',
-      corto: 'camisa',
+      corto: 'camisas',
       descripcion: 'Poplin, cuello y puños armados. Mucho trabajo de terminación; buen margen si sale prolija.',
       minutos: 20,
       insumoUSD: 4.5,
@@ -138,7 +138,7 @@ export const RUBRO_INDUMENTARIA: DatosRubroIndustria = {
     {
       id: 'vestido',
       nombre: 'Vestido de verano',
-      corto: 'vestido',
+      corto: 'vestidos',
       descripcion: 'Viscosa estampada. Se vende en primavera y verano; pasa de moda rápido y lo que sobra se liquida.',
       minutos: 18,
       insumoUSD: 5,
@@ -244,9 +244,8 @@ export const RUBRO_INDUMENTARIA: DatosRubroIndustria = {
   pedidos: {
     porVendedorSemana: 0.55,
     semanasEntrega: [4, 9],
-    precio: 0.82,
     insumoDelCliente: false,
-    margenFason: 0,
+    margenFason: { US: 0.2, AR: 0.35 },
     semanasPedido: [1, 4],
     multaSemanal: 0.03,
     cancelaTras: 4,

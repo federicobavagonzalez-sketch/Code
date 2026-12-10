@@ -69,4 +69,8 @@ export interface ModuloFamilia {
   publicidadArranque?(p: EstadoPartida, e: Empresa): { presupuestos: Record<string, Centavos>; texto: string };
   /** Semanas que simula la previsión al fundar (30 si no dice): las fábricas tardan más en mostrar si les alcanza la caja. */
   semanasPrevision?: number;
+  /** Áreas cuya cantidad de gente la decide la operación (turnos, líneas…): no se cambian a mano. Devuelve el porqué. */
+  areaAutomatica?(e: Empresa, area: string): string | null;
+  /** Sueldo mínimo de un área (parte del de mercado) y por qué no se puede pagar menos (convenio del gremio…). */
+  sueldoMinimoArea?(e: Empresa, area: string): { minimo: number; motivo: string } | null;
 }

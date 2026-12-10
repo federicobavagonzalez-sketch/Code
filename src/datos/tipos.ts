@@ -757,7 +757,7 @@ export type MateriaId = 'cobre' | 'aluminio' | 'acero' | 'algodon' | 'poliester'
 export interface DatosProductoIndustria {
   id: string;
   nombre: string;
-  /** Nombre corto para tablas y pedidos ("split 3000", "jean"). */
+  /** Nombre corto para tablas y pedidos, en plural si es un sustantivo ("split 3000", "jeans"). */
   corto: string;
   descripcion: string;
   /** Minutos de trabajo por unidad en una línea manual, con gente con experiencia. */
@@ -879,14 +879,14 @@ export interface DatosRubroIndustria extends DatosRubroBase {
     /** Pedidos que llegan por semana por cada persona de ventas (con reputación media). */
     porVendedorSemana: number;
     semanasEntrega: [number, number];
-    /** Precio respecto de tu lista (cuando compran el producto entero). */
-    precio: number;
-    /**
-     * El cliente manda el insumo principal (kits) y paga por el trabajo: lo que le cuesta una unidad a una planta
-     * típica del país (gente, galpón, luz, mantenimiento y materiales chicos) más este margen.
-     */
+    /** El cliente manda el insumo principal (kits) y paga solo el trabajo; si no, la fábrica lo compra y lo cobra. */
     insumoDelCliente: boolean;
-    margenFason: number;
+    /**
+     * Lo que pagan las marcas por unidad: lo que le cuesta a una planta típica del país (el insumo si lo pone la
+     * fábrica, gente, galpón, luz, mantenimiento y materiales chicos) más este margen. En la Argentina es mayor:
+     * importar es caro y lento, y las marcas pagan más por fabricar en el país.
+     */
+    margenFason: Record<PaisId, number>;
     /** Tamaño de un pedido: semanas de producción de tus líneas a un turno. */
     semanasPedido: [number, number];
     /** Multa por semana de atraso (parte del valor del pedido) y semanas de atraso hasta que lo cancelan. */

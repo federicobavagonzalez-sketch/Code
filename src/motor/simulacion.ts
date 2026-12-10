@@ -464,6 +464,10 @@ export function aplicarEnEstado(p: EstadoPartida, a: Accion): ResultadoAccion {
     case 'area': {
       const ar = e.equipo.areas.find((x) => x.id === a.area);
       if (!ar) return { ok: false, mensaje: 'Área desconocida.' };
+      const auto = esNumero(a.objetivo) ? familiaDe(e).areaAutomatica?.(e, ar.id) : null;
+      if (auto) return { ok: false, mensaje: auto };
+      const piso = esNumero(a.nivelSueldo) ? familiaDe(e).sueldoMinimoArea?.(e, ar.id) : null;
+      if (piso && esNumero(a.nivelSueldo) && a.nivelSueldo < piso.minimo - 1e-9) return { ok: false, mensaje: piso.motivo };
       if (esNumero(a.objetivo)) ar.objetivo = Math.round(limitar(a.objetivo, 0, 2000));
       if (esNumero(a.nivelSueldo)) ar.nivelSueldo = limitar(a.nivelSueldo, 0.7, 1.6);
       if (typeof a.capacitacion === 'boolean') ar.capacitacion = a.capacitacion;
