@@ -1,4 +1,4 @@
-// Eventos del software (SaaS).
+// Eventos del software. Sin `rubros`, valen para los tres (SaaS, licencias y app); si no, solo para los nombrados.
 
 import type { DatosEvento } from '../tipos';
 
@@ -6,6 +6,7 @@ export const EVENTOS_SOFTWARE: DatosEvento[] = [
   {
     id: 'caidaServidores',
     ambito: 'software',
+    rubros: ['saas', 'app'],
     titulo: 'Se cayó el sistema',
     texto: 'Tu plataforma está caída y los clientes no pueden trabajar. Una consultora especializada puede ayudar a levantarla hoy por {consultora}.',
     probabilidad: { base: 0.0015, suma: [{ variable: 'deudaTecnica', peso: 0.00012 }, { variable: 'usoServidores', peso: 0.0005 }], multiplica: ['sinCTO'] },
@@ -24,6 +25,7 @@ export const EVENTOS_SOFTWARE: DatosEvento[] = [
   {
     id: 'giganteGratis',
     ambito: 'software',
+    rubros: ['saas', 'app'],
     titulo: 'Un gigante regala lo mismo que vos vendés',
     texto: 'Una empresa enorme agregó una función parecida a tu producto, gratis, dentro de su paquete. Durante unos meses va a costar más conseguir clientes y algunos se van a ir a probar.',
     probabilidad: { base: 0.001 },
@@ -35,6 +37,7 @@ export const EVENTOS_SOFTWARE: DatosEvento[] = [
   {
     id: 'cambioAnuncios',
     ambito: 'software',
+    rubros: ['saas', 'app'],
     titulo: 'La plataforma de anuncios cambió las reglas',
     texto: 'La principal plataforma de anuncios cambió cómo muestra los avisos. Conseguir cada interesado cuesta bastante más que antes.',
     probabilidad: { base: 0.0015 },
@@ -57,6 +60,7 @@ export const EVENTOS_SOFTWARE: DatosEvento[] = [
   {
     id: 'pedidoAMedida',
     ambito: 'software',
+    rubros: ['saas'],
     titulo: 'Tu cliente más grande pide un desarrollo a medida',
     texto: 'Tu cliente más grande quiere una función hecha solo para su empresa. Paga {pago}, pero le saca a tu equipo unas 20 semanas de trabajo que no van al producto.',
     probabilidad: { base: 0.004 },
@@ -74,6 +78,7 @@ export const EVENTOS_SOFTWARE: DatosEvento[] = [
   {
     id: 'amenazaCuentaMayor',
     ambito: 'software',
+    rubros: ['saas'],
     titulo: 'Tu cliente más grande amenaza con irse',
     texto: 'Tu cliente más grande dice que un competidor le ofrece lo mismo más barato. Pide un 20% de descuento para quedarse.',
     probabilidad: { base: 0.001, suma: [{ variable: 'concentracion', peso: 0.012 }] },
@@ -91,6 +96,7 @@ export const EVENTOS_SOFTWARE: DatosEvento[] = [
   {
     id: 'incidenteSeguridad',
     ambito: 'software',
+    rubros: ['saas', 'app'],
     titulo: 'Incidente de seguridad',
     texto: 'Alguien accedió a datos de tus clientes. Hay que contratar especialistas ({especialistas}) y avisar a todos. Algunos clientes se van.',
     probabilidad: { base: 0.0009, suma: [{ variable: 'clientesMiles', peso: 0.0008 }], multiplica: ['sinCertificacion'] },

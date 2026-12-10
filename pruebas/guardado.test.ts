@@ -6,10 +6,10 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { deserializar, ErrorGuardado, exportarTexto, importarTexto, migrar, serializar } from '../src/guardado/formato';
 import { aplicarEnEstado, avanzar } from '../src/motor/simulacion';
-import { VERSION_FORMATO } from '../src/motor/tipos';
+import { VERSION_FORMATO, type RubroId } from '../src/motor/tipos';
 import { decisionesIniciales, invariantes, partidaCon } from './ayudas';
 
-function jugada(rubro: 'saas' | 'climatizacion' | 'restaurante', semilla: string, pais: 'AR' | 'US', semanas: number) {
+function jugada(rubro: RubroId, semilla: string, pais: 'AR' | 'US', semanas: number) {
   const p = partidaCon(rubro, semilla, pais);
   for (const a of decisionesIniciales(p)) aplicarEnEstado(p, a);
   return avanzar(p, semanas, false).estado;
@@ -35,6 +35,15 @@ describe('guardado', () => {
     expect(await importarTexto(serializar(p))).toEqual(p);
     // Seguir jugando desde lo importado da igual que seguir desde el original.
     expect(serializar(avanzar(q, 13, false).estado)).toBe(serializar(avanzar(p, 13, false).estado));
+  });
+
+  it('los rubros de producto (licencias y app) también se guardan y siguen igual', () => {
+    for (const rubro of ['licencias', 'app'] as RubroId[]) {
+      const p = jugada(rubro, `guardar-${rubro}`, 'US', 30);
+      const copia = deserializar(serializar(p));
+      expect(copia, rubro).toEqual(p);
+      expect(serializar(avanzar(copia, 20, false).estado), rubro).toBe(serializar(avanzar(p, 20, false).estado));
+    }
   });
 
   it('rechaza archivos que no son partidas, con un mensaje entendible', async () => {

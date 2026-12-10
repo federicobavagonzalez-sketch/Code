@@ -102,7 +102,7 @@ function completarTexto(t: string, datos: Record<string, number | string>, e: Em
 /** Revisa los eventos de una empresa esta semana. Como mucho, uno nuevo por semana. */
 export function semanaEventos(p: EstadoPartida, e: Empresa, az: EstadoAzar): Suceso[] {
   const vars = variablesEmpresa(p, e);
-  const candidatos = EVENTOS.filter((d) => d.ambito === 'empresa' || d.ambito === e.familia);
+  const candidatos = EVENTOS.filter((d) => (d.ambito === 'empresa' || d.ambito === e.familia) && (!d.rubros || d.rubros.includes(e.rubro)));
   for (const d of candidatos) {
     const clave = `${d.id}:${e.id}`;
     const ultima = p.ultimosEventos[clave];

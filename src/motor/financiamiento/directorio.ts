@@ -8,6 +8,7 @@ import { PAISES } from '../../datos/paises';
 import { estadoResultados, sumarMovimientos } from '../contabilidad/libro';
 import { aUSD, deUSD, limitar, monedaDe, nuevoId, RUBROS } from '../contexto';
 import { buscarCandidatos } from '../empresa/equipo';
+import { esRecurrente } from '../familias';
 import { gastar } from '../empresa/finanzas';
 import { mesesDeCaja, valuacion } from '../empresa/valuacion';
 import { entre, normal, sucede } from '../nucleo/azar';
@@ -359,7 +360,7 @@ function crearExterna(p: EstadoPartida, e: Empresa): EmpresaExterna {
   const ult = e.historial.slice(-12);
   const er = estadoResultados(sumarMovimientos(ult));
   const anualizar = ult.length > 0 ? 12 / ult.length : 0;
-  const software = e.familia === 'software';
+  const software = esRecurrente(e);
   const ventas = software ? redondear((e.historial[e.historial.length - 1]?.indicadores.mrr ?? 0) * 12) : redondear(er.ventas * anualizar);
   const deuda = -(e.libro.saldos.deudaBancaria ?? 0) - (e.libro.saldos.notasConvertibles ?? 0);
   return {

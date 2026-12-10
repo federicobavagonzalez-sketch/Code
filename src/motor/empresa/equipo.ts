@@ -90,7 +90,9 @@ export function areaDelFundador(p: EstadoPartida, e: Empresa): { area: string; r
   const r = (area: string, rendimiento: number) => ({ area, rendimiento: rendimiento * k, ...(distraido ? { distraido } : {}) });
   switch (e.familia) {
     case 'software':
-      return f.habilidades.tecnica >= 45 ? r('ingenieria', f.habilidades.tecnica / 100) : r('ventas', f.habilidades.ventas / 100);
+      if (f.habilidades.tecnica >= 45) return r('ingenieria', f.habilidades.tecnica / 100);
+      // En una app no hay vendedores: quien no programa arma el contenido.
+      return e.rubro === 'app' ? r('contenido', 0.4 + f.habilidades.ventas / 200) : r('ventas', f.habilidades.ventas / 100);
     case 'hogar':
       return f.conocimiento.hogar >= 50 ? r('tecnicos', Math.min(1, f.conocimiento.hogar / 85)) : r('atencion', 0.5 + f.habilidades.ventas / 200);
     case 'gastronomia':

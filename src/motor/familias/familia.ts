@@ -57,4 +57,6 @@ export interface ModuloFamilia {
   efectoEvento(p: EstadoPartida, e: Empresa, efecto: string, valor: number, az: EstadoAzar): string | null;
   /** Indemnizaciones si se cierra todo (para la liquidación). */
   costoCierre(p: EstadoPartida, e: Empresa): number;
+  /** Cambio de moneda (se le sacan ceros): escala los montos propios de la operación. */
+  cambiarMoneda?(e: Empresa, escalar: (monto: number) => number): void;
 }

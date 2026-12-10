@@ -2,15 +2,16 @@
 // ninguna regla (balance que cierra, sin NaN, sin plata de la nada).
 
 import { describe, expect, it } from 'vitest';
+import { RUBROS } from '../src/motor/contexto';
 import { semanaEnEstado, aplicarEnEstado } from '../src/motor/simulacion';
 import type { PaisId, RubroId } from '../src/motor/tipos';
 import { decisionesIniciales, invariantes, partidaCon, resumenAnual } from './ayudas';
 
-const RUBROS: RubroId[] = ['saas', 'climatizacion', 'restaurante'];
+const TODOS = Object.keys(RUBROS) as RubroId[];
 const PAISES: PaisId[] = ['AR', 'US'];
 
 describe('prueba de humo: 5 años por rubro y país', () => {
-  for (const rubro of RUBROS) {
+  for (const rubro of TODOS) {
     for (const pais of PAISES) {
       it(`${rubro} en ${pais}`, () => {
         const p = partidaCon(rubro, `humo-${rubro}-${pais}`, pais, 'heredero');

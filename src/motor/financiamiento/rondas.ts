@@ -17,7 +17,7 @@ import { aUSD, deUSD, fechaDe, limitar, monedaDe, nombrePersona, nuevoId } from 
 export { deUSD };
 import { gastar } from '../empresa/finanzas';
 import { mesesDeCaja } from '../empresa/valuacion';
-import { familiaDe } from '../familias';
+import { esRecurrente, familiaDe } from '../familias';
 import { elegir, enteroEntre, normal, sucede } from '../nucleo/azar';
 import { formatoMoneda, formatoNumero, formatoPorcentaje, redondear, type Centavos } from '../nucleo/dinero';
 import type { ContactoInversor, Director, Empresa, EstadoPartida, ProcesoRonda, Suceso, TermSheet } from '../tipos';
@@ -42,6 +42,11 @@ function usdHoy(p: EstadoPartida, usd: number): number {
 
 export function ajustePais(e: Empresa): (typeof AJUSTE_PAIS_INVERSION)['US'] {
   return AJUSTE_PAIS_INVERSION[e.pais as 'AR' | 'US'] ?? AJUSTE_PAIS_INVERSION.US;
+}
+
+/** Si al inversor le interesa el rubro (su familia, salvo los rubros que excluye). */
+export function invierteEnRubro(inv: Pick<DatosInversor, 'familias' | 'excluyeRubros'>, e: Pick<Empresa, 'familia' | 'rubro'>): boolean {
+  return inv.familias.includes(e.familia) && !(inv.excluyeRubros ?? []).includes(e.rubro);
 }
 
 /** Humor del mercado para tu rubro: el de los inversores del país y, en software, el del sector. */
@@ -137,7 +142,7 @@ export function metricasInversor(p: EstadoPartida, e: Empresa): MetricasInversor
   let nrr = 0;
   let clientes = 0;
   let multiploQuema = 0;
-  if (e.familia === 'software') {
+  if (esRecurrente(e)) {
     arrUSD = ind.arrUSD ?? 0;
     // Quema: lo que salió de la caja por operar e invertir (sin contar lo que pusieron los socios).
     const quemaUSD = -ult.reduce((s, c) => s + aUSD(p, e.pais, c.flujo.operativo + c.flujo.inversion), 0) * anualizar;
@@ -153,7 +158,7 @@ export function metricasInversor(p: EstadoPartida, e: Empresa): MetricasInversor
     const serie = h.map((x) => x.indicadores[clave] ?? 0);
     crec = crecimientoDeSerie(serie, e.familia === 'hogar');
     ventasUSD = serie.slice(-12).reduce((s, x) => s + x, 0) * (serie.length > 0 ? 12 / Math.min(12, serie.length) : 0);
-    clientes = e.familia === 'hogar' ? (ind.contratos ?? 0) + (ind.trabajos ?? 0) : (ind.cubiertos ?? 0) / 30;
+    clientes = e.familia === 'hogar' ? (ind.contratos ?? 0) + (ind.trabajos ?? 0) : e.familia === 'gastronomia' ? (ind.cubiertos ?? 0) / 30 : (ind.clientes ?? 0);
   }
   const margen = er.ventas > 0 ? er.ebitda / er.ventas : 0;
   return {
@@ -355,7 +360,7 @@ export function evaluarEtapa(p: EstadoPartida, e: Empresa, etapa: EtapaRonda, m:
   const humor = humorPara(p, e);
   let preMoney: Centavos;
   const fundamental = familiaDe(e).valuar(p, e).valor;
-  if (e.familia === 'software') {
+  if (esRecurrente(e)) {
     const norma = preBajo * Math.pow(preAlto / preBajo, puntaje);
     preMoney = deUSD(p, e.pais, norma * aj.valuacion * humor);
     pasos.push(
@@ -444,7 +449,7 @@ export function encajeInversor(p: EstadoPartida, e: Empresa, inv: DatosInversor,
   if (inv.tipo === 'crowdfunding') return no('Es una plataforma de crowdfunding: se usa con una campaña, no en una ronda.');
   if (inv.tipo === 'deudaVenture') return no('Presta plata: no compra acciones.');
   if (!inv.paises.includes(e.pais)) return no(`No invierte en ${PAISES[e.pais].nombre}.`);
-  if (!inv.familias.includes(e.familia)) return no('No invierte en tu rubro.');
+  if (!invierteEnRubro(inv, e)) return no('No invierte en tu rubro.');
   if (!inv.etapas.includes(etapa)) return no(`No hace ${ETAPAS[etapa].nombre}.`);
   if (inv.sede !== e.pais && inv.pideSociedadApta && !e.delaware) return no(`Invierte en ${PAISES[e.pais].nombre} solo a través de una sociedad en Delaware (EE. UU.).`);
   const soc = PAISES[e.pais].sociedades.find((s) => s.id === e.sociedad);
@@ -540,7 +545,7 @@ export function iniciarRonda(p: EstadoPartida, e: Empresa, pedido: PedidoRonda):
   }
   if (elegidos.length === 0) {
     // Lo que más se repite entre los que podrían invertir en tu rubro y país.
-    const cercanos = lista.filter((x) => x.inversor.paises.includes(e.pais) && x.inversor.familias.includes(e.familia) && x.inversor.etapas.includes(pedido.etapa));
+    const cercanos = lista.filter((x) => x.inversor.paises.includes(e.pais) && invierteEnRubro(x.inversor, e) && x.inversor.etapas.includes(pedido.etapa));
     const motivos = new Map<string, number>();
     for (const x of cercanos) {
       const m = x.encaja ? x.nota : x.motivo;
@@ -823,7 +828,7 @@ function generarTermSheet(p: EstadoPartida, e: Empresa, pr: ProcesoRonda, c: Con
   const coinversores: TermSheet['coinversores'] = [];
   let resto = monto - Math.min(monto, cheque);
   if (resto > 0) {
-    const candidatos = INVERSORES.filter((x) => x.id !== inv.id && x.etapas.includes(pr.etapa as EtapaRonda) && x.familias.includes(e.familia) && x.paises.includes(e.pais) && x.tipo !== 'crowdfunding' && x.tipo !== 'deudaVenture');
+    const candidatos = INVERSORES.filter((x) => x.id !== inv.id && x.etapas.includes(pr.etapa as EtapaRonda) && invierteEnRubro(x, e) && x.paises.includes(e.pais) && x.tipo !== 'crowdfunding' && x.tipo !== 'deudaVenture');
     for (let i = 0; i < 2 && resto > 0 && candidatos.length > 0; i++) {
       const x = elegir(az, candidatos);
       candidatos.splice(candidatos.indexOf(x), 1);
@@ -1190,7 +1195,7 @@ function revisarDiligencia(p: EstadoPartida, e: Empresa, ts: TermSheet): Suceso[
     baja = Math.max(baja, 0.15);
     pRetiro = Math.max(pRetiro, 0.25);
   }
-  const caida = e.familia === 'software' ? (mostrado.arrUSD > 0 ? real.arrUSD / mostrado.arrUSD : 1) : mostrado.ventasUSD > 0 ? real.ventasUSD / mostrado.ventasUSD : 1;
+  const caida = esRecurrente(e) ? (mostrado.arrUSD > 0 ? real.arrUSD / mostrado.arrUSD : 1) : mostrado.ventasUSD > 0 ? real.ventasUSD / mostrado.ventasUSD : 1;
   if (ts.presentacion === 'honesta' && caida < 0.85) {
     hallazgos.push('Los números empeoraron mientras negociaban.');
     baja = Math.max(baja, 0.15);
@@ -1358,7 +1363,7 @@ function agregarDirectores(p: EstadoPartida, e: Empresa, ts: TermSheet, inv: Dat
 function fijarPlan(p: EstadoPartida, e: Empresa, ts: TermSheet): string[] {
   const real = metricasInversor(p, e);
   const mostrado = deRegistro(ts.mostrado, real);
-  const software = e.familia === 'software';
+  const software = esRecurrente(e);
   // Lo que mostraste, con un techo: nadie firma triplicar más de una vez por año.
   const crec = software ? limitar(mostrado.crecimiento * 0.8, 0.5, 2) : limitar(mostrado.crecimiento * 0.8, 0.15, 0.6);
   const inicial = software ? real.arrUSD : real.ventasUSD;

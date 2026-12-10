@@ -43,6 +43,8 @@ const CASOS: [RubroId, string][] = [
   ['saas', 'inversores'],
   ['climatizacion', 'sensato'],
   ['restaurante', 'sensato'],
+  ['licencias', 'sensato'],
+  ['app', 'inversores'],
 ];
 
 describe('Cambio de moneda', () => {

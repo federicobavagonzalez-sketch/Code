@@ -211,12 +211,64 @@ Bot "inversores", software para pymes y luego para empresas grandes, 10 años (`
 | Un trimestre con el mundo completo < 2 s | ✅ con el mundo de la Fase 1 | Test de rendimiento (hoy ~15 ms por trimestre); se vuelve a medir con los 100 magnates (Fase 5) |
 | Partida exportada abre igual en compu y celular | ✅ | Test: exportar → importar → seguir da lo mismo; partidas de ejemplo en `pruebas/partidas/` |
 
-## Plan de la Fase 3 — Más rubros, tanda A (se detalla y arranca después del OK)
+## Fase 3 — Más rubros, tanda A (en curso)
 
-Once rubros, cuatro familias nuevas (ver `RUBROS.md`): software con licencia y app de consumo; alarmas y monitoreo;
-comida rápida; industria (electrodomésticos, indumentaria); biotecnología y dispositivos médicos (proyectos largos
-con aprobaciones: valen mucho sin vender y pueden caer a casi nada); marca propia online; supermercado y tienda de
-ropa. Cada familia nueva con su pantalla, sus decisiones, sus riesgos y su valuación, y bots que la prueben 30 años.
+Once rubros, cuatro familias nuevas (ver `RUBROS.md`). Cada familia nueva con su pantalla, sus decisiones, sus
+riesgos y su valuación, y bots que la prueben 30 años. Un commit por parte:
+
+| Parte | Qué | Estado |
+| --- | --- | --- |
+| 1 | Software con licencia (S1) y app de consumo (S3) | **Terminada** (2026-12-10) |
+| 2 | Alarmas y monitoreo (H2) y comida rápida (G2) | Pendiente |
+| 3 | Supermercado (C1) y tienda de ropa (C2) | Pendiente |
+| 4 | Marca propia online (E2) | Pendiente |
+| 5 | Industria: electrodomésticos (I1) e indumentaria (I2) | Pendiente |
+| 6 | Biotecnología: medicamentos (B1) y dispositivos médicos (B2) | Pendiente |
+| 7 | Escenas 2D, bots de 30 años con los 14 rubros, calibración, documentos y cierre | Pendiente |
+
+### Parte 1 — software con licencia y app de consumo (2026-12-10)
+
+- **Las tres empresas de software comparten la hoja de ruta** (funciones que se construyen en orden, calidad o
+  velocidad, deuda técnica), pero cada una vende distinto:
+  - **Software con licencia** (sistema para concesionarias): vendedores que consiguen oportunidades y las llevan
+    por demo → propuesta → cierre en semanas o meses; la licencia se cobra una vez y el mantenimiento todos los años;
+    cada venta trae un proyecto de instalación con horas de consultores (por hora o a precio cerrado, con riesgo de
+    pasarse); revendedores; grupos grandes que exigen funciones; el mercado se achica porque se pasa a la nube.
+    Se cobra a 6 semanas (pymes) o 10 (grupos).
+  - **App de consumo** (hábitos y entrenamiento): anuncios por instalación, búsqueda en la tienda y recomendaciones;
+    embudo instalación → prueba → pago; plan mensual y anual; la tienda se queda 15–30%; calificación de la tienda
+    que sube o baja según la calidad comparada con la mejor app de la categoría; primero solo iPhone (en Argentina,
+    casi todos tienen Android).
+- **Atraso en actualizaciones** (nuevo en los dos): un sistema o una app que nadie mantiene se queda atrás
+  (sistemas operativos, normas, impuestos). Mantener necesita ingenieros según la cantidad de clientes o usuarios;
+  si faltan, baja la calidad, se enojan los clientes y baja la calificación. Sin esto, una empresa podía vivir años
+  sin programadores.
+- Eventos propios de cada rubro (cambio de normas, pedidos de módulos, proyectos complicados, piratería; subas de
+  comisión de la tienda, reglas de privacidad que encarecen los anuncios, momentos virales, actualizaciones que
+  salen mal, copias de la app). Los eventos de software ahora pueden ser solo de algunos rubros.
+- Pantallas nuevas: "Sistema y ventas" (licencias) y "App y tienda" (app). Logros propios de la app (mil y cien
+  mil suscriptores).
+
+**Calibración (bots, 10 años, primeras pasadas; se repite con los 30 años en la parte 7):**
+
+| Rubro y país | Resultado |
+| --- | --- |
+| Licencias, EE. UU., arrancando con plata de la familia | 9 de 9 sobreviven (prolijo, agresivo, caro); ventas del año 10: US$ 3–33 M según la estrategia. Cobrar lo mínimo quiebra siempre |
+| Licencias, EE. UU., arrancando con US$ 92 k | ~4 de 12 sobreviven (el resto quiebra o cierra) |
+| Licencias, Argentina | Con plata de la familia, 7 de 9 sobreviven como empresas chicas (US$ 100–480 k por año); con US$ 22 k no llega (hacen falta US$ 100–300 k, como dice la ficha) |
+| App, EE. UU. | Arrancando con US$ 92 k: 5 de 12 sobreviven (ventas del año 10: US$ 2–3,6 M, calificación 3,9–4,0). Con fondos: ARR de US$ 15–25 M al año 6, con pérdidas grandes; el directorio echa al fundador a los 6,5–7,5 años |
+| App, Argentina | Con fondos, ARR de US$ 0,2–0,5 M; sin fondos no sobreviven (precios bajos y pocos iPhone) |
+
+**Lo que encontraron los bots y se corrigió:** los bots contrataban y echaban un administrativo cada mes (la carga
+de administración con cero personas era igual a la cantidad de empleados); las empresas de licencias quebraban
+antes de su primera venta (primera versión más chica, demo a mitad de camino, ciclo de venta más corto, cobro a 6
+semanas); después, licencias quedó demasiado fácil (más de la mitad del mercado y 60% de margen sin ingenieros) y la
+app también (todas llegaban a 4,8 ★): se agregó el atraso en actualizaciones, el límite de oportunidades según cuánto
+te conocen, y la calificación comparada con la mejor de la categoría.
+
+**Para revisar:** a 30 años, licencias sigue creciendo en ventas nominales pero el margen cae a ~0 hacia el año
+25–30 (el mercado se achica y los costos suben): es el destino de ese rubro, pero hay que confirmar que un buen
+jugador pueda reconvertirse (pasar a la nube llega con "comprar y vender empresas", Fase 6).
 
 ## Plan de la Fase 1 (cada parte termina con un commit)
 

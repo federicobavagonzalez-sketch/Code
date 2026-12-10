@@ -18,6 +18,7 @@ import {
   etapasDe,
   evaluarEtapa,
   inversoresPara,
+  invierteEnRubro,
   MAX_CONTACTOS,
   MAX_NEGOCIACIONES,
   metricasInversor,
@@ -188,7 +189,7 @@ function NuevaRonda({ e }: { e: Empresa }) {
   const conteo = new Map<string, number>();
   for (const x of noEncajan) {
     const inv = x.inversor;
-    if (!inv.paises.includes(e.pais) || !inv.familias.includes(e.familia) || !inv.etapas.includes(ev.etapa) || inv.tipo === 'crowdfunding' || inv.tipo === 'deudaVenture') continue;
+    if (!inv.paises.includes(e.pais) || !invierteEnRubro(inv, e) || !inv.etapas.includes(ev.etapa) || inv.tipo === 'crowdfunding' || inv.tipo === 'deudaVenture') continue;
     conteo.set(x.motivo, (conteo.get(x.motivo) ?? 0) + 1);
   }
   const motivoComun = [...conteo.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];

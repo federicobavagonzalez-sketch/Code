@@ -78,15 +78,15 @@ Qué es cada bloque de mecánica: ver `docs/ARQUITECTURA.md`, sección 2.4.
 | Cómo cobra | Licencia por puesto o servidor + 18–22% anual de mantenimiento + horas de implementación | Planes por niveles, por usuario o por uso; descuento anual; prueba gratis; contratos negociados | Mensual o anual, prueba gratis, precio por país; la tienda se queda 15–30% |
 | Margen bruto y costo variable | 85–90% licencias; 30–40% servicios | 70–85%; servidores 5–15% de los ingresos + soporte | 60–75% después de la tienda; servidores |
 | Costos fijos mínimos | 3 personas ≈ US$ 35 k/mes | 2–3 personas ≈ US$ 30 k/mes | 2 personas ≈ US$ 20 k/mes |
-| Inversión inicial · 1ª venta | US$ 100–300 k · 9–12 meses | US$ 50–300 k · 3–9 meses | US$ 30–200 k · 3–6 meses |
-| Capital de trabajo | Sin stock · cobro 60–90 días · pago 30 | Sin stock · tarjeta al instante o año por adelantado (te financia el cliente) | Sin stock · la tienda paga a 30–45 días |
+| Inversión inicial · 1ª venta | US$ 100–300 k · 6–12 meses (con una primera versión chica, la demo se muestra a mitad de camino) | US$ 50–300 k · 3–9 meses | US$ 30–200 k · 3–6 meses |
+| Capital de trabajo | Sin stock · cobro 45 días (pymes) a 60–90 (grupos) · pago 30 | Sin stock · tarjeta al instante o año por adelantado (te financia el cliente) | Sin stock · la tienda paga a 30–45 días |
 | Cuello de botella | Programadores y consultores de implementación | Ingenieros (funciones) y vendedores (grandes cuentas) | Ingenieros y presupuesto de anuncios |
 | Estacionalidad | Fuerte al cierre del año fiscal | Baja; cierres a fin de trimestre | Enero alto (propósitos); anuncios caros en diciembre |
 | Regulación | Baja | Protección de datos; certificaciones de seguridad (3–9 meses) | Privacidad y reglas de las tiendas |
 | Efecto red · escala | Bajo · alta | Bajo–medio (integraciones) · muy alta | Medio (si es social) · alta |
 | Barreras · competencia | Costo de cambiar de sistema; pocos por nicho | Costo de cambiar; muchos nichos | Bajas; competencia brutal, pocos ganan mucho |
 | Ciclo de venta | 3–9 meses | Días (pymes) a 6–12 meses (grandes) | Impulso |
-| Canales · costo por cliente | Vendedores, revendedores, ferias · US$ 20–80 k | Buscadores y contenido US$ 300–1.500 (pyme); vendedores US$ 15–50 k (grande) | Anuncios US$ 2–5 por instalación (US$ 30–80 por suscriptor); tiendas; recomendaciones |
+| Canales · costo por cliente | Vendedores, revendedores, ferias · US$ 5–15 k por concesionaria chica; US$ 20–80 k un grupo grande | Buscadores y contenido US$ 300–1.500 (pyme); vendedores US$ 15–50 k (grande) | Anuncios US$ 2–5 por instalación (US$ 30–80 por suscriptor); tiendas; recomendaciones |
 | Sensibilidad al precio B / I / P | −1,2 / −0,8 / −0,5 | −1,8 / −1,0 / −0,5 | −2,5 / −1,6 / −1,0 |
 | Mercado EE. UU. hoy | ≈ US$ 60.000 M, −5% anual | ≈ US$ 150.000 M, +12–15% (un nicho es 1–3%) | ≈ US$ 50.000 M, +8% |
 | Economía · tasas · cambio · modas | ●●○ ●○○ ●○○ ○○○ | ●○○ ●●● ●●○ ●●● | ●●○ ●●○ ●○○ ●●● |

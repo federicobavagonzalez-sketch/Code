@@ -22,6 +22,7 @@ export const RUBRO_SAAS: DatosRubroSoftware = {
   ],
   elasticidad: { barato: -2.8, intermedio: -2.0, premium: -1.2 },
   pesoSegmento: { barato: 0.45, intermedio: 0.4, premium: 0.15 },
+  recurrente: true,
   sensibilidad: { economia: 0.35, tasas: 0.9, tipoDeCambio: 0.6, modas: 0.9 },
   canales: [
     {

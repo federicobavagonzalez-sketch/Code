@@ -2,7 +2,7 @@
 
 export type PaisId = 'AR' | 'US';
 export type FamiliaId = 'software' | 'hogar' | 'gastronomia';
-export type RubroId = 'saas' | 'climatizacion' | 'restaurante';
+export type RubroId = 'saas' | 'licencias' | 'app' | 'climatizacion' | 'restaurante';
 export type Segmento = 'barato' | 'intermedio' | 'premium';
 export type Habilidad = 'tecnica' | 'ventas' | 'gestion' | 'finanzas' | 'liderazgo';
 export type MonedaId = 'ARS' | 'USD';
@@ -24,7 +24,21 @@ export type PuestoId =
   | 'directorFinanzas'
   | 'jefeTecnico'
   | 'chefEjecutivo'
-  | 'gerenteOperaciones';
+  | 'gerenteOperaciones'
+  // --- Fase 3 (tanda A) ---
+  | 'consultorImplementacion'
+  | 'creadorContenido'
+  | 'instaladorSeguridad'
+  | 'operadorMonitoreo'
+  | 'empleadoComidaRapida'
+  | 'vendedorTienda'
+  | 'operarioDeposito'
+  | 'operarioPlanta'
+  | 'ingenieroCalidad'
+  | 'disenador'
+  | 'investigador'
+  | 'especialistaRegulatorio'
+  | 'directorCientifico';
 
 export interface DatosCiudad {
   id: string;
@@ -93,6 +107,10 @@ export interface DatosPais {
   salidasRestaurantePorSemana: number;
   /** Fracción de empresas que ya usan o están dispuestas a usar software en la nube. */
   adopcionNube: number;
+  /** Fracción de la población con un celular inteligente (apps de consumo). */
+  adopcionCelular: number;
+  /** De los celulares, la parte que son iPhone (el resto, Android). */
+  cuotaIphone: number;
   /** Riesgos del país que mueven la probabilidad de algunos eventos (1 = normal). */
   riesgos: { juicios: number; inseguridad: number; burocracia: number };
   /** Cambio de moneda: cuando el dólar llega a este valor, se le sacan `ceros` ceros a la moneda. */
@@ -195,6 +213,8 @@ export interface DatosRubroBase {
   escala: string[];
   /** Nombres inventados de competidores. */
   nombresCompetidores: string[];
+  /** Los inversores lo miran por sus ingresos recurrentes (ARR) y lo valúan como startup. */
+  recurrente?: boolean;
 }
 
 // ---------- Datos propios de cada familia ----------
@@ -210,7 +230,7 @@ export interface DatosFuncion {
   /** Las grandes empresas la exigen para comprar. */
   exigidaPorGrandes?: boolean;
   /** Efecto especial además del valor. */
-  efecto?: 'cobranzas' | 'expansion' | 'segundoProducto' | 'masServidores' | 'menosSoporte';
+  efecto?: 'cobranzas' | 'expansion' | 'segundoProducto' | 'masServidores' | 'menosSoporte' | 'menosHoras' | 'web';
   requiere?: string[];
 }
 
@@ -246,6 +266,117 @@ export interface DatosRubroSoftware extends DatosRubroBase {
   cicloVentaSemanas: [number, number];
   cierreBase: number;
   clientesPorAgente: { pyme: number; grande: number };
+  calidadCompetidores: [number, number];
+}
+
+/** Una función de una app de consumo: cuánto la valora la gente y qué cambia. */
+export interface DatosFuncionApp {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  /** Semanas-ingeniero para construirla. */
+  esfuerzo: number;
+  /** Cuánto suma a la calidad que percibe la gente (0..100 entre todas). */
+  valor: number;
+  /** Efecto especial: más recomendaciones, llega a Android, retiene más, más servidores. */
+  efecto?: 'social' | 'android' | 'retencion' | 'masServidores' | 'compras';
+  requiere?: string[];
+}
+
+/** S3 — App de consumo: instalaciones → prueba → pago, y la tienda se queda una parte. */
+export interface DatosRubroApp extends DatosRubroBase {
+  funciones: DatosFuncionApp[];
+  /** Parte de la gente con celular a la que le interesa el nicho. */
+  fraccionNicho: number;
+  /** Parte de los interesados que prueba una app nueva del nicho cada año. */
+  enMercadoAnual: number;
+  /** Precio de referencia de la suscripción mensual (dólares de EE. UU.). */
+  precioMensual: Record<Segmento, number>;
+  /** La tienda se queda con una parte: menos si facturás poco por año. */
+  comisionTienda: { chica: number; grande: number; umbralAnualUSD: number };
+  /** Semanas que tarda la tienda en pagarte. */
+  semanasCobroTienda: number;
+  /** De cada 100 instalaciones, cuántas empiezan la prueba gratis (paywall al entrar). */
+  tasaPrueba: number;
+  /** De cada 100 pruebas, cuántas pasan a pagar (con producto y precio promedio). */
+  conversionPrueba: number;
+  /** Sin prueba (pagás para usarla): de cada 100 instalaciones, cuántas pagan. */
+  conversionDirecta: number;
+  /** Versión gratis: parte de los usuarios gratis activos que pasa a pagar cada mes. */
+  conversionGratisMensual: number;
+  /** Bajas mensuales de suscriptores mensuales (con producto promedio). */
+  churnMensual: number;
+  /** Parte de los suscriptores anuales que renueva al año. */
+  renovacionAnual: number;
+  /** Parte de los usuarios gratis que deja de usar la app cada mes. */
+  bajaGratisMensual: number;
+  /** Ingreso por publicidad por usuario gratis activo por mes (dólares). */
+  publicidadUSD: number;
+  /** Servidores: costo por usuario activo por mes (dólares). */
+  servidorUsuarioUSD: number;
+  /** Instalaciones por mes del año (1 = normal; enero alto por los propósitos de año nuevo). */
+  estacionalidad: number[];
+  /** Costo de los anuncios por mes del año (diciembre caro). */
+  estacionalidadAnuncios: number[];
+  /** Calificación en la tienda de una app tan buena como la mejor de la categoría (1 a 5). */
+  calificacionBase: number;
+  /** Mantener la app al día (versiones nuevas de iPhone y Android, celulares nuevos, errores): base, cuánto suma cada función y un programador cada tantos usuarios activos. */
+  actualizacion: { base: number; porFuncion: number; usuariosPorProgramador: number };
+  /** El plan anual cuesta lo mismo que estos meses del plan mensual. */
+  mesesPlanAnual: number;
+  /** Compras dentro de la app: gasto por usuario activo por mes (dólares). */
+  comprasUSD: number;
+  /** Suscriptores que atiende una persona de atención (consultas y reseñas). */
+  suscriptoresPorAgente: number;
+  calidadCompetidores: [number, number];
+}
+
+/** S1 — Software con licencia: se vende una vez, se instala con un proyecto y se cobra mantenimiento cada año. */
+export interface DatosRubroLicencias extends DatosRubroBase {
+  funciones: DatosFuncion[];
+  /** Parte de las pymes del país que son clientes posibles (concesionarias). */
+  fraccionNicho: number;
+  /** Grandes cuentas posibles (grupos con muchas sucursales), sobre las empresas grandes del país. */
+  fraccionGrandes: number;
+  /** Parte de los clientes posibles que cambia de sistema cada año. */
+  enMercadoAnual: number;
+  /** Cuánto se achica el mercado por año (la nube deja vieja la licencia). */
+  caidaMercadoAnual: number;
+  /** Precio de lista de la licencia por puesto (dólares de EE. UU.). */
+  precioPuesto: Record<Segmento, number>;
+  /** Puestos por cliente: pyme y grande. */
+  puestos: { pyme: [number, number]; grande: [number, number] };
+  /** Mantenimiento anual típico, como parte del precio de la licencia. */
+  mantenimientoTipico: number;
+  /** Parte de la licencia que se queda un revendedor. */
+  comisionRevendedor: number;
+  /** Parte de los compradores de cada semana que te acercan los revendedores. */
+  alcanceRevendedores: number;
+  /** Horas de implementación por puesto (con producto promedio). */
+  horasPorPuesto: number;
+  /** Tarifa de referencia por hora de implementación (dólares). */
+  tarifaHoraUSD: Record<Segmento, number>;
+  /** Horas que rinde un consultor por semana. */
+  horasConsultorSemana: number;
+  /** Probabilidad base de que un proyecto se pase de horas, y cuánto se pasa en promedio. */
+  riesgoPasarse: number;
+  excesoPromedio: number;
+  /** Oportunidades que genera un vendedor por mes (con marca promedio). */
+  oportunidadesPorVendedorMes: number;
+  /** Semanas que tarda una concesionaria chica en decidir (los grupos grandes, el doble). */
+  cicloVentaSemanas: [number, number];
+  /** Con qué parte de la primera versión hecha ya se puede mostrar una demo y empezar a vender. */
+  fraccionDemo: number;
+  /** Mantener el sistema al día (impuestos, normas, versiones nuevas): una base fija más un programador cada tantos clientes. */
+  actualizacion: { base: number; clientesPorProgramador: number };
+  cierreBase: number;
+  /** Bajas anuales de mantenimiento con producto y servicio promedio. */
+  bajaMantenimientoAnual: number;
+  /** Semanas de cobro de las facturas (los clientes pagan a 60–90 días). */
+  semanasCobro: { pyme: number; grande: number };
+  /** Ventas por mes del año (cierre de año fiscal alto). */
+  estacionalidad: number[];
+  clientesPorAgente: number;
   calidadCompetidores: [number, number];
 }
 
@@ -387,6 +518,8 @@ export interface DatosEvento {
   id: string;
   /** A qué empresas aplica: todas o una familia. */
   ambito: 'empresa' | FamiliaId;
+  /** Si se indica, solo para estos rubros de la familia. */
+  rubros?: RubroId[];
   titulo: string;
   texto: string;
   probabilidad: ProbabilidadEvento;
@@ -415,6 +548,8 @@ export interface DatosLogro {
   /** Variable que se mira (de la empresa, del fundador o de la familia) y el mínimo a alcanzar. */
   variable: string;
   min: number;
+  /** Si está, el logro es solo de estos rubros (por ejemplo, "cien clientes" no significa lo mismo en una app). */
+  rubros?: RubroId[];
 }
 
 export interface EntradaGlosario {
@@ -454,6 +589,8 @@ export interface DatosInversor {
   paises: PaisId[];
   /** Familias de rubros que le interesan. */
   familias: FamiliaId[];
+  /** Rubros de esas familias que no le interesan. */
+  excluyeRubros?: RubroId[];
   etapas: EtapaRonda[];
   /** Cheque típico como líder (dólares de 2026). */
   chequeUSD: [number, number];

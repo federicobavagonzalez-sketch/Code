@@ -1,3 +1,4 @@
+import { RUBROS } from '../../src/motor/contexto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -5,6 +6,8 @@ import { familiaDe } from '../../src/motor/familias';
 import { aplicarEnEstado, avanzar, avanzarSemana, nuevaPartida, semanaEnEstado } from '../../src/motor/simulacion';
 import type { EstadoPartida, RubroId } from '../../src/motor/tipos';
 import { decisionesIniciales, invariantes, partidaCon } from '../ayudas';
+
+const TODOS = Object.keys(RUBROS) as RubroId[];
 
 function jugar(p: EstadoPartida, semanas: number): void {
   for (let s = 0; s < semanas; s++) {
@@ -15,7 +18,7 @@ function jugar(p: EstadoPartida, semanas: number): void {
 
 describe('determinismo', () => {
   it('misma semilla y mismas decisiones → misma partida', () => {
-    for (const rubro of ['saas', 'climatizacion', 'restaurante'] as RubroId[]) {
+    for (const rubro of TODOS) {
       const a = partidaCon(rubro, 'det-' + rubro, 'AR');
       const b = partidaCon(rubro, 'det-' + rubro, 'AR');
       for (const x of decisionesIniciales(a)) aplicarEnEstado(a, x);
@@ -45,7 +48,7 @@ describe('determinismo', () => {
 
 describe('guardado', () => {
   it('exportar → importar → seguir da lo mismo que no haber guardado', () => {
-    for (const rubro of ['saas', 'climatizacion', 'restaurante'] as RubroId[]) {
+    for (const rubro of TODOS) {
       const a = partidaCon(rubro, 'guardar-' + rubro, 'AR');
       for (const x of decisionesIniciales(a)) aplicarEnEstado(a, x);
       jugar(a, 40);
@@ -67,7 +70,7 @@ describe('guardado', () => {
 
 describe('cada número se explica', () => {
   it('todas las métricas y la valuación traen su "¿de dónde sale?"', () => {
-    for (const rubro of ['saas', 'climatizacion', 'restaurante'] as RubroId[]) {
+    for (const rubro of TODOS) {
       const p = partidaCon(rubro, 'explicar-' + rubro, 'US');
       for (const x of decisionesIniciales(p)) aplicarEnEstado(p, x);
       jugar(p, 60);
@@ -125,7 +128,7 @@ describe('rendimiento', () => {
 describe('invariantes en partidas cortas', () => {
   it('sin NaN, balance que cierra y plata personal que cuadra', () => {
     for (const pais of ['AR', 'US'] as const) {
-      for (const rubro of ['saas', 'climatizacion', 'restaurante'] as RubroId[]) {
+      for (const rubro of TODOS) {
         const p = partidaCon(rubro, `inv-${rubro}-${pais}`, pais);
         for (const x of decisionesIniciales(p)) aplicarEnEstado(p, x);
         for (let s = 0; s < 104; s++) {

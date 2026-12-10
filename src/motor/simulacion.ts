@@ -644,6 +644,7 @@ function revisarLogros(p: EstadoPartida): Suceso[] {
     const v = variablesLogros(p, e);
     for (const l of LOGROS) {
       if (p.logros.some((x) => x.id === l.id)) continue;
+      if (l.rubros && !l.rubros.includes(e.rubro)) continue;
       if ((v[l.variable] ?? 0) >= l.min) {
         p.logros.push({ id: l.id, semana: p.semana });
         sucesos.push({ tipo: 'logro', titulo: `Logro: ${l.nombre}`, texto: l.descripcion, frena: false });

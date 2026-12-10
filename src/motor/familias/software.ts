@@ -856,7 +856,7 @@ function sobrecarga(p: EstadoPartida, e: Empresa): Record<string, number> {
   const sop = capacidadArea(p, e, 'soporte').valor;
   const nec = necesidadSoporte(o);
   // Sin nadie en soporte y con clientes que atender, el área está desbordada (10 = "falta gente").
-  return { ingenieria: 0.95, ventas: 0.9, soporte: sop > 0 ? nec / sop : nec >= 0.05 ? 10 : 0, administracion: totalPersonas(e) / Math.max(1, personas(area(e, 'administracion')) * 30) };
+  return { ingenieria: 0.95, ventas: 0.9, soporte: sop > 0 ? nec / sop : nec >= 0.05 ? 10 : 0, administracion: totalPersonas(e) / Math.max(10, personas(area(e, 'administracion')) * 30) };
 }
 
 function variables(p: EstadoPartida, e: Empresa): Record<string, number> {

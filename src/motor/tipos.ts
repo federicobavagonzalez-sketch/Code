@@ -538,6 +538,168 @@ export interface Sucursal {
   mercadoId: string;
 }
 
+// Software con licencia (S1)
+export interface ClienteLicencia {
+  id: string;
+  nombre: string;
+  puestos: number;
+  grande: boolean;
+  /** Mantenimiento anual que paga (moneda corriente). */
+  mantenimientoAnual: Centavos;
+  semanaAlta: number;
+  /** Semana en la que vence el mantenimiento (se renueva o se da de baja). */
+  renovacion: number;
+  conMantenimiento: boolean;
+  /** Ya terminó la implementación y usa el sistema. */
+  instalado: boolean;
+  /** 0..100: cómo le fue con la implementación y el soporte. */
+  satisfaccion: number;
+}
+
+export interface ProyectoImplementacion {
+  id: string;
+  clienteId: string;
+  nombre: string;
+  horasPresupuestadas: number;
+  /** Las que de verdad va a llevar (no se sabe hasta que se pasa del presupuesto). */
+  horasNecesarias: number;
+  horasHechas: number;
+  precioFijo: boolean;
+  /** Precio por hora (por hora) o total (precio fijo), moneda corriente. */
+  tarifa: Centavos;
+  montoFijo: Centavos;
+  /** Lo facturado hasta ahora. */
+  facturado: Centavos;
+  semanaInicio: number;
+}
+
+export interface OportunidadLicencia {
+  id: string;
+  nombre: string;
+  puestos: number;
+  grande: boolean;
+  semanasCiclo: number;
+  semanasTranscurridas: number;
+  etapa: 'calificacion' | 'demo' | 'propuesta' | 'negociacion';
+  /** Llegó por un revendedor (se queda con una parte de la licencia). */
+  revendedor: boolean;
+}
+
+export interface MesLicencias {
+  cierres: number;
+  perdidas: number;
+  licencias: Centavos;
+  mantenimiento: Centavos;
+  servicios: Centavos;
+  bajasMantenimiento: number;
+  clientesInicio: number;
+  horasPasadas: number;
+  horasHechas: number;
+  gastoAdquisicion: Centavos;
+}
+
+export interface EstadoLicencias {
+  tipo: 'licencias';
+  funciones: FuncionProducto[];
+  hojaDeRuta: string[];
+  deudaTecnica: number;
+  velocidad: number;
+  asignacionDeuda: number;
+  precios: {
+    /** Licencia por puesto (moneda corriente). */
+    puesto: Centavos;
+    /** Mantenimiento anual como parte del precio de la licencia. */
+    mantenimiento: number;
+    /** Precio de una hora de implementación. */
+    hora: Centavos;
+    implementacion: 'porHora' | 'precioFijo';
+    /** Descuento máximo que aceptás dar para cerrar. */
+    descuentoMaximo: number;
+  };
+  /** A quién le vendés: concesionarias chicas y medianas y/o grupos grandes. */
+  vendeA: { pymes: boolean; grandes: boolean };
+  /** Vender también con revendedores (más oportunidades; se quedan con una parte). */
+  revendedores: boolean;
+  /** Semanas-ingeniero comprometidas en adaptaciones obligatorias o a medida. */
+  aMedidaPendiente: number;
+  /** 0–100: cuánto se atrasó el sistema en actualizaciones (impuestos, normas, versiones) por falta de programadores. */
+  desactualizacion: number;
+  clientes: ClienteLicencia[];
+  proyectos: ProyectoImplementacion[];
+  oportunidades: OportunidadLicencia[];
+  caida: number;
+  gigante: number;
+  /** Clientes que se pasaron a la nube por un evento (acelera la caída del mercado). */
+  nube: number;
+  costoAnuncios: number;
+  semana: { leads: number; oportunidades: number; cierres: number; perdidas: number; licencias: Centavos; servicios: Centavos; horasHechas: number; horasPedidas: number };
+  meses: MesLicencias[];
+  mesActual: MesLicencias;
+}
+
+// App de consumo (S3)
+export interface CohorteApp {
+  semana: number;
+  suscriptores: number;
+  /** Lo que paga cada suscriptor por mes (anual: el precio del año dividido 12). */
+  precioMes: Centavos;
+  anual: boolean;
+}
+
+export interface MesApp {
+  instalaciones: number;
+  instalacionesPagas: number;
+  nuevos: number;
+  bajas: number;
+  suscriptoresInicio: number;
+  mrrInicio: Centavos;
+  mrrPerdido: Centavos;
+  gastoAdquisicion: Centavos;
+  comisionTienda: Centavos;
+  ventasBrutas: Centavos;
+}
+
+export interface EstadoApp {
+  tipo: 'app';
+  funciones: FuncionProducto[];
+  hojaDeRuta: string[];
+  deudaTecnica: number;
+  velocidad: number;
+  asignacionDeuda: number;
+  /** 0–100: cuánto se atrasó la app en actualizaciones (versiones nuevas de los sistemas, celulares nuevos). */
+  desactualizacion: number;
+  precios: {
+    mensual: Centavos;
+    /** Precio del plan anual (se cobra todo junto). */
+    anual: Centavos;
+    prueba: 'ninguna' | 'prueba7' | 'gratis';
+    /** Mostrar publicidad a los usuarios gratis. */
+    publicidad: boolean;
+  };
+  /** Cuánto insistís con notificaciones: suben las conversiones, bajan las reseñas (0..1). */
+  notificaciones: number;
+  cohortes: CohorteApp[];
+  usuariosGratis: number;
+  /** Calificación en la tienda (1 a 5) y cantidad de reseñas. */
+  calificacion: number;
+  resenas: number;
+  /** Semanas que quedan de app destacada en la tienda. */
+  destacada: number;
+  /** Semanas que quedan de un momento viral. */
+  viral: number;
+  caida: number;
+  disponibilidad: number[];
+  costoAnuncios: number;
+  gigante: number;
+  /** Cambio de comisión de la tienda (puntos que se suman o restan). */
+  ajusteComision: number;
+  /** Facturación bruta de los últimos 12 meses en dólares (para saber si pagás la comisión chica). */
+  ventasAnualesUSD: number;
+  semana: { instalaciones: number; pagas: number; organicas: number; recomendaciones: number; pruebas: number; nuevos: number; bajas: number; mrrNuevo: Centavos; mrrPerdido: Centavos; activos: number };
+  meses: MesApp[];
+  mesActual: MesApp;
+}
+
 export interface EstadoHogar {
   tipo: 'hogar';
   sucursales: Sucursal[];
@@ -643,7 +805,7 @@ export interface EstadoGastronomia {
   meses: { cubiertos: number; ventasComida: Centavos; costoComida: Centavos; personal: Centavos }[];
 }
 
-export type EstadoOperacion = EstadoSoftware | EstadoHogar | EstadoGastronomia;
+export type EstadoOperacion = EstadoSoftware | EstadoLicencias | EstadoApp | EstadoHogar | EstadoGastronomia;
 
 // ---------------- Empresa ----------------
 

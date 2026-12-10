@@ -17,13 +17,14 @@ const FORMAS: Logo['forma'][] = ['circulo', 'cuadrado', 'triangulo', 'hexagono',
 const COLORES = ['#e4572e', '#f2a541', '#2a9d8f', '#3a86ff', '#8338ec', '#ef476f', '#06a77d', '#ffbe0b'];
 const FONDOS = ['#1d3557', '#2b2d42', '#264653', '#3d405b', '#432818', '#14213d'];
 
-const QUE_TIENE: Record<RubroId, string> = {
+const QUE_TIENE: Partial<Record<RubroId, string>> = {
+  licencias: 'Ventas de meses a concesionarias, proyectos de instalación con horas que se pueden pasar del presupuesto y mantenimiento que se cobra todos los años. Cobrás a 60–90 días. Clave: no quedarte sin caja antes de la primera venta y que los clientes renueven.',
+  app: 'Una app para el celular: cada instalación cuesta plata en anuncios y la tienda se queda con una parte de cada pago. La mayoría deja de pagar en pocos meses. Clave: las reseñas, la prueba gratis y que conseguir un suscriptor cueste menos de lo que deja.',
   saas: 'Sin local ni stock: tu costo son los ingenieros. La plata entra de a poco cada mes y se acumula. Clave: que los clientes no se vayan (churn) y que conseguirlos no cueste más de lo que dejan.',
   climatizacion: 'Técnicos, camionetas y equipos importados. Muy de temporada: en verano no das abasto y en invierno sobra gente. Clave: la agenda, el stock y los contratos de mantenimiento.',
   restaurante: 'Un local con obra, alquiler, cocina y salón. Margen finito: comida más personal tienen que quedar abajo de dos tercios de las ventas. Clave: la carta, la ocupación y las reseñas.',
 };
 
-const FAMILIA_CONOCIMIENTO: Record<RubroId, 'software' | 'hogar' | 'gastronomia'> = { saas: 'software', climatizacion: 'hogar', restaurante: 'gastronomia' };
 
 const TAMANIOS = [
   { mesas: 24, nombre: 'Mínimo', descripcion: 'Seis mesas y mostrador para llevar. Lo justo para arrancar con poca plata; si se llena, no hay dónde crecer.' },
@@ -118,11 +119,11 @@ export function FundarEmpresa() {
                 <span className="t">{RUBROS[id].nombre}</span>
                 <span className="d">{RUBROS[id].nicho}</span>
                 <span className="d">{RUBROS[id].descripcion}</span>
-                <span className="d">Lo que sabés del rubro: <b>{f.conocimiento[FAMILIA_CONOCIMIENTO[id]]}/100</b></span>
+                <span className="d">Lo que sabés del rubro: <b>{f.conocimiento[RUBROS[id].familia]}/100</b></span>
               </button>
             ))}
           </div>
-          <p className="nota" style={{ marginTop: 12 }}>{QUE_TIENE[rubro]}</p>
+          <p className="nota" style={{ marginTop: 12 }}>{QUE_TIENE[rubro] ?? r.descripcion}</p>
         </div>
       )}
 

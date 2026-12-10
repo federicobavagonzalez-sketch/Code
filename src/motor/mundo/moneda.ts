@@ -12,6 +12,7 @@ import type { PaisId } from '../../datos/tipos';
 import { TODAS_LAS_CUENTAS, type Cuenta, type Libro } from '../contabilidad/libro';
 import { formatoNumero } from '../nucleo/dinero';
 import { PREFIJO_EVENTO } from '../financiamiento/directorio';
+import { familiaDe } from '../familias';
 import type { Empresa, EstadoPartida, EstadoPais, MovimientosFundador, Suceso } from '../tipos';
 
 /** Cuánto más caros están los precios desde que empezó la partida (1 = igual), sin contar los ceros que se le sacaron a la moneda. */
@@ -221,7 +222,9 @@ function cambiarEmpresa(p: EstadoPartida, e: Empresa, factor: number): void {
     }
   }
 
-  cambiarOperacion(e, factor);
+  const modulo = familiaDe(e);
+  if (modulo.cambiarMoneda) modulo.cambiarMoneda(e, (x) => r(x, factor));
+  else cambiarOperacion(e, factor);
 
   // Eventos pendientes de esta empresa: los montos del caso.
   for (const ev of p.pendientes) {
@@ -271,7 +274,7 @@ function cambiarOperacion(e: Empresa, factor: number): void {
       m.ingresoContratos = r(m.ingresoContratos, factor);
       m.ingresoTotal = r(m.ingresoTotal, factor);
     }
-  } else {
+  } else if (o.tipo === 'gastronomia') {
     for (const c of o.carta) c.precio = r(c.precio, factor);
     o.precioMenuDelDia = r(o.precioMenuDelDia, factor);
     o.cubierto = r(o.cubierto, factor);

@@ -1,7 +1,9 @@
 // Ayudas para leer datos y convertir montos según el país y la inflación.
 
 import { PAISES } from '../datos/paises';
+import { RUBRO_APP } from '../datos/rubros/app';
 import { RUBRO_CLIMATIZACION } from '../datos/rubros/climatizacion';
+import { RUBRO_LICENCIAS } from '../datos/rubros/licencias';
 import { RUBRO_RESTAURANTE } from '../datos/rubros/restaurante';
 import { RUBRO_SAAS } from '../datos/rubros/saas';
 import type { DatosCiudad, DatosPais, DatosRubroBase, PuestoId, RubroId } from '../datos/tipos';
@@ -13,6 +15,8 @@ import type { Empresa, EstadoPais, EstadoPartida, PaisId } from './tipos';
 
 export const RUBROS: Record<RubroId, DatosRubroBase> = {
   saas: RUBRO_SAAS,
+  licencias: RUBRO_LICENCIAS,
+  app: RUBRO_APP,
   climatizacion: RUBRO_CLIMATIZACION,
   restaurante: RUBRO_RESTAURANTE,
 };

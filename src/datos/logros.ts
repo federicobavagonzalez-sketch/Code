@@ -15,7 +15,9 @@ export const LOGROS: DatosLogro[] = [
   { id: 'segundoLocal', nombre: 'Segundo local', descripcion: 'Abriste tu segundo restaurante.', variable: 'locales', min: 2 },
   { id: 'cadena', nombre: 'Una cadena', descripcion: 'Cinco locales abiertos con tu marca.', variable: 'locales', min: 5 },
   { id: 'segundaCiudad', nombre: 'Otra ciudad', descripcion: 'Tu empresa de climatización llegó a otra ciudad.', variable: 'sucursales', min: 2 },
-  { id: 'cienClientes', nombre: 'Cien clientes', descripcion: 'Cien empresas pagan por tu software.', variable: 'clientes', min: 100 },
-  { id: 'milClientes', nombre: 'Mil clientes', descripcion: 'Mil empresas pagan por tu software.', variable: 'clientes', min: 1000 },
+  { id: 'cienClientes', nombre: 'Cien clientes', descripcion: 'Cien empresas pagan por tu software.', variable: 'clientes', min: 100, rubros: ['saas', 'licencias'] },
+  { id: 'milClientes', nombre: 'Mil clientes', descripcion: 'Mil empresas pagan por tu software.', variable: 'clientes', min: 1000, rubros: ['saas', 'licencias'] },
+  { id: 'milSuscriptores', nombre: 'Mil suscriptores', descripcion: 'Mil personas pagan todos los meses por tu app.', variable: 'clientes', min: 1000, rubros: ['app'] },
+  { id: 'cienMilSuscriptores', nombre: 'Cien mil suscriptores', descripcion: 'Cien mil personas pagan por tu app: una ciudad entera.', variable: 'clientes', min: 100_000, rubros: ['app'] },
   { id: 'millonarioUSD', nombre: 'Tu primer millón', descripcion: 'Tu patrimonio personal pasó el millón de dólares.', variable: 'patrimonioFundadorUSD', min: 1_000_000 },
 ];

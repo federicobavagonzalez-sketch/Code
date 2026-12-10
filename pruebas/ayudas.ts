@@ -10,14 +10,17 @@ import type { Empresa, EstadoPartida, PaisId, RubroId } from '../src/motor/tipos
 
 export const LOGO = { forma: 'circulo' as const, color: '#1d4ed8', colorFondo: '#dbeafe', inicial: 'P' };
 
+const MODELO_PRUEBA: Record<RubroId, string> = { saas: 'suscripcion', licencias: 'licencia', app: 'suscripcion', climatizacion: 'contratos', restaurante: 'propio' };
+const CLIENTE_PRUEBA: Record<RubroId, string> = { saas: 'pymes', licencias: 'pymes', app: 'consumidores', climatizacion: 'hogares', restaurante: 'consumidores' };
+
 export function configEmpresa(p: EstadoPartida, rubro: RubroId, aporteFraccion = 0.9, extra: Partial<ConfigEmpresa> = {}): ConfigEmpresa {
   const pais = p.fundador.pais;
   const base: ConfigEmpresa = {
     nombre: `Prueba ${rubro}`,
     logo: LOGO,
     rubro,
-    modelo: rubro === 'saas' ? 'suscripcion' : rubro === 'climatizacion' ? 'contratos' : 'propio',
-    cliente: rubro === 'saas' ? 'pymes' : rubro === 'climatizacion' ? 'hogares' : 'consumidores',
+    modelo: MODELO_PRUEBA[rubro],
+    cliente: CLIENTE_PRUEBA[rubro],
     segmento: 'intermedio',
     ciudad: pais === 'AR' ? (rubro === 'climatizacion' ? 'rosario' : 'buenos-aires') : rubro === 'climatizacion' ? 'phoenix' : 'atlanta',
     nicho: rubro === 'restaurante' ? 'parrilla' : undefined,
@@ -47,6 +50,19 @@ export function decisionesIniciales(p: EstadoPartida): Accion[] {
         { tipo: 'area', empresaId: id, area: 'soporte', objetivo: 1 },
         { tipo: 'presupuestoMarketing', empresaId: id, canal: 'buscadores', monto: sueldo(2500) },
         { tipo: 'presupuestoMarketing', empresaId: id, canal: 'contadores', monto: sueldo(800) },
+      ];
+    case 'licencias':
+      return [
+        { tipo: 'area', empresaId: id, area: 'ingenieria', objetivo: 3 },
+        { tipo: 'area', empresaId: id, area: 'ventas', objetivo: 1 },
+        { tipo: 'area', empresaId: id, area: 'implementacion', objetivo: 1 },
+        { tipo: 'presupuestoMarketing', empresaId: id, canal: 'ferias', monto: sueldo(1500) },
+      ];
+    case 'app':
+      return [
+        { tipo: 'area', empresaId: id, area: 'ingenieria', objetivo: 2 },
+        { tipo: 'area', empresaId: id, area: 'contenido', objetivo: 1 },
+        { tipo: 'presupuestoMarketing', empresaId: id, canal: 'redes', monto: sueldo(2000) },
       ];
     case 'climatizacion':
       return [

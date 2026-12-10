@@ -69,6 +69,8 @@ export const INVERSORES: DatosInversor[] = [
     sede: 'AR',
     paises: ['AR'],
     familias: ['software'],
+    // Los fondos de riesgo no ponen plata en licencias: es un mercado que se achica.
+    excluyeRubros: ['licencias'],
     etapas: ['preseed', 'seed'],
     chequeUSD: [150_000, 1_500_000],
     nivel: 2,
@@ -83,6 +85,8 @@ export const INVERSORES: DatosInversor[] = [
     sede: 'AR',
     paises: ['AR'],
     familias: ['software'],
+    // Los fondos de riesgo no ponen plata en licencias: es un mercado que se achica.
+    excluyeRubros: ['licencias'],
     etapas: ['preseed', 'seed'],
     chequeUSD: [100_000, 800_000],
     nivel: 1,
@@ -97,6 +101,8 @@ export const INVERSORES: DatosInversor[] = [
     sede: 'AR',
     paises: ['AR', 'US'],
     familias: ['software'],
+    // Los fondos de riesgo no ponen plata en licencias: es un mercado que se achica.
+    excluyeRubros: ['licencias'],
     etapas: ['seed', 'serieA', 'serieB'],
     chequeUSD: [1_000_000, 15_000_000],
     nivel: 3,
@@ -111,6 +117,8 @@ export const INVERSORES: DatosInversor[] = [
     sede: 'AR',
     paises: ['AR', 'US'],
     familias: ['software'],
+    // Los fondos de riesgo no ponen plata en licencias: es un mercado que se achica.
+    excluyeRubros: ['licencias'],
     etapas: ['serieA', 'serieB', 'serieC'],
     chequeUSD: [5_000_000, 40_000_000],
     nivel: 2,
@@ -138,7 +146,9 @@ export const INVERSORES: DatosInversor[] = [
     tipo: 'privateEquity',
     sede: 'AR',
     paises: ['AR'],
-    familias: ['hogar', 'gastronomia'],
+    familias: ['hogar', 'gastronomia', 'software'],
+    // En software, solo el que ya gana plata con licencias y mantenimiento.
+    excluyeRubros: ['saas', 'app'],
     etapas: ['privada', 'crecimiento'],
     chequeUSD: [2_000_000, 20_000_000],
     nivel: 2,
@@ -225,6 +235,8 @@ export const INVERSORES: DatosInversor[] = [
     sede: 'US',
     paises: ['US'],
     familias: ['software'],
+    // Los fondos de riesgo no ponen plata en licencias: es un mercado que se achica.
+    excluyeRubros: ['licencias'],
     etapas: ['preseed', 'seed'],
     chequeUSD: [250_000, 2_000_000],
     nivel: 2,
@@ -239,6 +251,8 @@ export const INVERSORES: DatosInversor[] = [
     sede: 'US',
     paises: ['US', 'AR'],
     familias: ['software'],
+    // Los fondos de riesgo no ponen plata en licencias: es un mercado que se achica.
+    excluyeRubros: ['licencias'],
     etapas: ['preseed', 'seed'],
     chequeUSD: [500_000, 4_000_000],
     nivel: 3,
@@ -253,6 +267,8 @@ export const INVERSORES: DatosInversor[] = [
     sede: 'US',
     paises: ['US'],
     familias: ['software'],
+    // Los fondos de riesgo no ponen plata en licencias: es un mercado que se achica.
+    excluyeRubros: ['licencias'],
     etapas: ['seed'],
     chequeUSD: [1_000_000, 5_000_000],
     nivel: 1,
@@ -267,6 +283,8 @@ export const INVERSORES: DatosInversor[] = [
     sede: 'US',
     paises: ['US'],
     familias: ['software'],
+    // Los fondos de riesgo no ponen plata en licencias: es un mercado que se achica.
+    excluyeRubros: ['licencias'],
     etapas: ['serieA', 'serieB'],
     chequeUSD: [5_000_000, 25_000_000],
     nivel: 3,
@@ -281,6 +299,8 @@ export const INVERSORES: DatosInversor[] = [
     sede: 'US',
     paises: ['US', 'AR'],
     familias: ['software'],
+    // Los fondos de riesgo no ponen plata en licencias: es un mercado que se achica.
+    excluyeRubros: ['licencias'],
     etapas: ['serieA', 'serieB', 'serieC'],
     chequeUSD: [8_000_000, 40_000_000],
     nivel: 2,
@@ -295,6 +315,8 @@ export const INVERSORES: DatosInversor[] = [
     sede: 'US',
     paises: ['US', 'AR'],
     familias: ['software'],
+    // Los fondos de riesgo no ponen plata en licencias: es un mercado que se achica.
+    excluyeRubros: ['licencias'],
     etapas: ['seed', 'serieA'],
     chequeUSD: [2_000_000, 15_000_000],
     nivel: 2,
@@ -309,6 +331,8 @@ export const INVERSORES: DatosInversor[] = [
     sede: 'US',
     paises: ['US'],
     familias: ['software'],
+    // Los fondos de riesgo no ponen plata en licencias: es un mercado que se achica.
+    excluyeRubros: ['licencias'],
     etapas: ['serieB', 'serieC'],
     chequeUSD: [20_000_000, 80_000_000],
     nivel: 3,
@@ -323,6 +347,8 @@ export const INVERSORES: DatosInversor[] = [
     sede: 'US',
     paises: ['US'],
     familias: ['software'],
+    // Los fondos de riesgo no ponen plata en licencias: es un mercado que se achica.
+    excluyeRubros: ['licencias'],
     etapas: ['serieC', 'serieD'],
     chequeUSD: [40_000_000, 200_000_000],
     nivel: 2,
@@ -337,6 +363,8 @@ export const INVERSORES: DatosInversor[] = [
     sede: 'US',
     paises: ['US', 'AR'],
     familias: ['software'],
+    // Los fondos de riesgo no ponen plata en licencias: es un mercado que se achica.
+    excluyeRubros: ['licencias'],
     etapas: ['serieC', 'serieD'],
     chequeUSD: [80_000_000, 300_000_000],
     nivel: 3,
@@ -364,7 +392,9 @@ export const INVERSORES: DatosInversor[] = [
     tipo: 'privateEquity',
     sede: 'US',
     paises: ['US'],
-    familias: ['hogar', 'gastronomia'],
+    familias: ['hogar', 'gastronomia', 'software'],
+    // En software, solo el que ya gana plata con licencias y mantenimiento.
+    excluyeRubros: ['saas', 'app'],
     etapas: ['privada', 'crecimiento'],
     chequeUSD: [5_000_000, 60_000_000],
     nivel: 2,

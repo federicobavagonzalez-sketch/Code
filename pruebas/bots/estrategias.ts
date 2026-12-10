@@ -4,8 +4,9 @@
 
 import { caja, estadoResultados, sumarMovimientos } from '../../src/motor/contabilidad/libro';
 import { PAISES } from '../../src/datos/paises';
+import { RUBRO_LICENCIAS } from '../../src/datos/rubros/licencias';
 import { aUSD, empresasActivas } from '../../src/motor/contexto';
-import { area, personas, sueldoArea } from '../../src/motor/empresa/equipo';
+import { area, personas, sueldoArea, totalPersonas } from '../../src/motor/empresa/equipo';
 import { evaluarPrestamo, gananciasDistribuibles } from '../../src/motor/empresa/finanzas';
 import { mesesDeCaja } from '../../src/motor/empresa/valuacion';
 import { ofertaDeudaVenture } from '../../src/motor/financiamiento/fuentes';
@@ -79,6 +80,8 @@ export interface Bot {
   /** Cuántos meses lleva la empresa actual. */
   meses: number;
   rechazos: string[];
+  /** Veces que el fundador puso más plata de sus ahorros en la empresa actual. */
+  aportes?: number;
   /** Trampas que el juego aceptó (tendría que rechazarlas todas). */
   trampasAceptadas?: string[];
   /** Cuántas trampas probó. */
@@ -158,6 +161,7 @@ export function fundar(p: EstadoPartida, bot: Bot, pais: PaisId): boolean {
       continue;
     }
     bot.meses = 0;
+    bot.aportes = 0;
     const e = empresasActivas(p)[0];
     arrancar(p, bot, e);
     return true;
@@ -177,6 +181,15 @@ function arrancar(p: EstadoPartida, bot: Bot, e: Empresa): void {
     hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'ingenieria', objetivo: Math.max(p.fundador.habilidades.tecnica >= 60 ? 0 : 1, Math.min(3, Math.round(posibles * pf.dotacion))) });
     const pr = o.precios;
     fam(p, bot, e, { tipo: 'precios', basico: pr.basico * pf.precio, pro: pr.pro * pf.precio, porUsuario: pr.porUsuario * pf.precio, empresa: pr.empresa * pf.precio });
+  } else if (o.tipo === 'licencias' || o.tipo === 'app') {
+    const costoIng = sueldoArea(p, e, area(e, 'ingenieria')) * 1.35;
+    // Las licencias necesitan un sistema grande antes de vender: la caja se estira a 7 meses en vez de 14.
+    const posibles = Math.floor(caja(e.libro) / Math.max(1, costoIng * (o.tipo === 'licencias' ? 7 : 14)));
+    // Las licencias necesitan un sistema grande antes de la primera venta: con caja para 8 meses, se suma un programador.
+    const minimoIng = p.fundador.habilidades.tecnica < 60 || (o.tipo === 'licencias' && caja(e.libro) > costoIng * 8) ? 1 : 0;
+    hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'ingenieria', objetivo: Math.max(minimoIng, Math.min(3, Math.round(posibles * pf.dotacion))) });
+    if (o.tipo === 'licencias') fam(p, bot, e, { tipo: 'precios', puesto: o.precios.puesto * pf.precio, hora: o.precios.hora * pf.precio });
+    else fam(p, bot, e, { tipo: 'precios', mensual: o.precios.mensual * pf.precio, anual: o.precios.anual * pf.precio });
   } else if (o.tipo === 'hogar') {
     const pr = o.precios;
     fam(p, bot, e, {
@@ -195,6 +208,14 @@ function arrancar(p: EstadoPartida, bot: Bot, e: Empresa): void {
   marketing(p, bot, e, true);
 }
 
+/** Con producto lanzado (en licencias alcanza con una demo: la primera versión a la mitad). */
+function puedeVender(o: Empresa['operacion']): boolean {
+  if (!('funciones' in o)) return true;
+  const mvp = o.funciones.find((f) => f.id === 'mvp');
+  if (!mvp) return true;
+  return mvp.estado === 'lanzada' || (o.tipo === 'licencias' && mvp.progreso >= RUBRO_LICENCIAS.funciones.find((f) => f.id === 'mvp')!.esfuerzo * RUBRO_LICENCIAS.fraccionDemo);
+}
+
 function marketing(p: EstadoPartida, bot: Bot, e: Empresa, inicio = false): void {
   const pf = bot.perfil;
   const canales = Object.keys(e.marketing.presupuestos);
@@ -202,7 +223,7 @@ function marketing(p: EstadoPartida, bot: Bot, e: Empresa, inicio = false): void
   const u = ultimos(e, 3);
   // En software no tiene sentido hacer publicidad antes de tener producto.
   const o = e.operacion;
-  if (o.tipo === 'software' && !o.funciones.some((f) => f.id === 'mvp' && f.estado === 'lanzada')) {
+  if ('funciones' in o && !puedeVender(o)) {
     for (const c of canales) if (e.marketing.presupuestos[c] > 0) hacer(p, bot, { tipo: 'presupuestoMarketing', empresaId: e.id, canal: c, monto: 0 });
     return;
   }
@@ -273,6 +294,33 @@ export function mensual(p: EstadoPartida, bot: Bot): void {
     const minimo = lanzado || p.fundador.habilidades.tecnica >= 60 ? 0 : 1;
     if (mesesCaja < (lanzado ? 3 : 1.5) && ingA.objetivo > minimo && u.ebitda < 0) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'ingenieria', objetivo: ingA.objetivo - 1 });
     ajustarArea(p, bot, e, 'soporte', carga.soporte ?? 0, 0);
+  } else if (o.tipo === 'app' && pf.inversores && conInversores(e)) {
+    crecerStartup(p, bot, e, u.ventas, u.gastos, u.ebitda);
+    const lanzado = o.funciones.some((f) => f.id === 'mvp' && f.estado === 'lanzada');
+    if (lanzado) ajustarArea(p, bot, e, 'contenido', carga.contenido ?? 0, 1, 8);
+    ajustarArea(p, bot, e, 'soporte', carga.soporte ?? 0, 0);
+  } else if (o.tipo === 'app' || o.tipo === 'licencias') {
+    // Ingeniería según lo que vende (la app por sus suscripciones; las licencias por sus ventas del mes).
+    const ingresoUSD = o.tipo === 'app' ? aUSD(p, e.pais, familiaDe(e).indicadores(p, e).mrr) : aUSD(p, e.pais, u.ventas);
+    const ingA = area(e, 'ingenieria');
+    const costoIng = sueldoArea(p, e, ingA) * 1.35;
+    const ing = Math.round((1 + ingresoUSD / (o.tipo === 'app' ? 12_000 : 30_000)) * pf.dotacion);
+    const lanzado = o.funciones.some((f) => f.id === 'mvp' && f.estado === 'lanzada');
+    if (lanzado) {
+      // Con el sistema en la calle, ingeniería según lo que pide mantenerlo al día (más uno para funciones nuevas).
+      ajustarArea(p, bot, e, 'ingenieria', carga.ingenieria ?? 0, mesesCaja > 2 ? 1 : 0, mesesCaja > 3 ? 200 : Math.max(1, personas(ingA)));
+    } else if (mesesCaja > 9 && ing > ingA.objetivo && caja(e.libro) > costoIng * 12) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'ingenieria', objetivo: ingA.objetivo + 1 });
+    const minimo = lanzado || p.fundador.habilidades.tecnica >= 60 ? 0 : 1;
+    if (mesesCaja < (lanzado ? 3 : 1.5) && ingA.objetivo > minimo && u.ebitda < 0) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'ingenieria', objetivo: ingA.objetivo - 1 });
+    if (o.tipo === 'licencias' && puedeVender(o)) {
+      // Un primer vendedor apenas hay producto; después, según las oportunidades abiertas.
+      // Con poca caja no se suman vendedores (cada uno tarda meses en traer su primera venta).
+      const vendedores = personas(area(e, 'ventas'));
+      ajustarArea(p, bot, e, 'ventas', carga.ventas ?? 0, mesesCaja > 4 ? 1 : 0, mesesCaja > 4 ? 60 : Math.max(1, vendedores));
+      ajustarArea(p, bot, e, 'implementacion', carga.implementacion ?? 0, o.proyectos.length > 0 ? 1 : 0, mesesCaja > 2 ? 80 : Math.max(1, personas(area(e, 'implementacion'))));
+    }
+    if (o.tipo === 'app' && lanzado && (mesesCaja > 6 || (carga.contenido ?? 0) > 5)) ajustarArea(p, bot, e, 'contenido', carga.contenido ?? 0, mesesCaja > 3 ? 1 : 0, 6);
+    ajustarArea(p, bot, e, 'soporte', carga.soporte ?? 0, 0);
   } else if (o.tipo === 'hogar') {
     for (const s of o.sucursales.filter((x) => x.estado === 'operando')) {
       const ocup = carga.tecnicos ?? 0;
@@ -295,7 +343,8 @@ export function mensual(p: EstadoPartida, bot: Bot): void {
       if (mesesCaja > 3) fam(p, bot, e, { tipo: 'remodelar', localId: l.id });
     }
   }
-  if (e.equipo.areas.some((x) => x.id === 'administracion')) ajustarArea(p, bot, e, 'administracion', carga.administracion ?? 0, 0);
+  // Con 10 personas o más, la última persona de administración no se despide (si no, se contrata y despide en loop).
+  if (e.equipo.areas.some((x) => x.id === 'administracion')) ajustarArea(p, bot, e, 'administracion', carga.administracion ?? 0, totalPersonas(e) >= 10 && personas(area(e, 'administracion')) > 0 ? 1 : 0);
 
   marketing(p, bot, e);
 
@@ -307,6 +356,14 @@ export function mensual(p: EstadoPartida, bot: Bot): void {
       const monto = Math.floor(ev.montoMaximo * (pf.deuda === 'maxima' ? 1 : 0.6));
       if (monto > Math.max(1, u.gastos * 0.5)) hacer(p, bot, { tipo: 'pedirPrestamo', empresaId: e.id, monto, plazoMeses: 36, garantiaPersonal: true });
     }
+  }
+  // Si falta poco para vender (o ya vende y crece) y el banco no alcanza, quien tiene ahorros pone una parte más (dos veces como mucho).
+  const casiVende = 'funciones' in o && !o.funciones.some((f) => f.id === 'mvp' && f.estado === 'lanzada') && puedeVender(o);
+  const creceYa = u.ventas > 0 && u.meses >= 3 && ultimos(e, 1).ventas >= u.ventas / 3;
+  const reserva = costoDeVidaPleno(p) * 6;
+  if (pf.deuda !== 'nunca' && mesesCaja < 1.5 && (bot.aportes ?? 0) < 2 && (casiVende || creceYa) && p.fundador.caja > reserva + u.gastos) {
+    const monto = Math.floor(Math.min(p.fundador.caja - reserva, u.gastos * 4));
+    if (hacer(p, bot, { tipo: 'aporteFundador', empresaId: e.id, monto })) bot.aportes = (bot.aportes ?? 0) + 1;
   }
   if (pf.dividendos && mesesCaja > 5 && u.ebitda > 0) {
     const sobra = Math.min(gananciasDistribuibles(e), c - u.gastos * 4);
@@ -351,31 +408,32 @@ function financiar(p: EstadoPartida, bot: Bot, e: Empresa, accion: Record<string
 /** Con plata de inversores: contrata hasta gastar la caja en unos 20 meses; si la caja se achica, recorta. */
 function crecerStartup(p: EstadoPartida, bot: Bot, e: Empresa, ventas: number, gastos: number, ebitda: number): void {
   const o = e.operacion;
-  if (o.tipo !== 'software') return;
+  if (o.tipo !== 'software' && o.tipo !== 'app') return;
   const c = caja(e.libro);
   // Lo que puede gastar por mes: lo que vende más la caja repartida en unos 20 meses.
   const presupuesto = ventas + c / MESES_OBJETIVO;
   const runway = mesesDeCaja(e).meses;
   const ing = area(e, 'ingenieria');
-  const ven = area(e, 'ventas');
+  const ven = e.equipo.areas.find((x) => x.id === 'ventas');
   const arrUSD = aUSD(p, e.pais, familiaDe(e).indicadores(p, e).mrr) * 12;
   // Con un millón de dólares de ingresos recurrentes (en Argentina, donde el mercado de pymes es mucho
   // más chico, con 300.000), sale también a buscar empresas grandes.
-  if (!o.vendeA.grandes && arrUSD > (e.pais === 'AR' ? 300_000 : 1_000_000)) fam(p, bot, e, { tipo: 'vendeA', pymes: true, grandes: true });
+  if (o.tipo === 'software' && !o.vendeA.grandes && arrUSD > (e.pais === 'AR' ? 300_000 : 1_000_000)) fam(p, bot, e, { tipo: 'vendeA', pymes: true, grandes: true });
   // Las empresas grandes piden la certificación de seguridad.
-  if (o.vendeA.grandes && o.certificacion.estado === 'no' && runway > 9) fam(p, bot, e, { tipo: 'certificar' });
+  if (o.tipo === 'software' && o.vendeA.grandes && o.certificacion.estado === 'no' && runway > 9) fam(p, bot, e, { tipo: 'certificar' });
+  const conVentas = o.tipo === 'software' && o.vendeA.grandes;
   if (gastos < presupuesto * 0.85 && runway > 9) {
     // Como mucho un 20% más de gente por mes (contratar y entrenar lleva tiempo). Ingeniería, hasta
     // lo que el producto aprovecha (unas 6 personas más una cada US$ 300.000 de ingresos recurrentes);
     // el resto va a ventas, que es lo que trae clientes grandes.
     const topeIng = Math.round(6 + arrUSD / 300_000);
     if (ing.objetivo < topeIng) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'ingenieria', objetivo: Math.min(topeIng, ing.objetivo + Math.max(1, Math.round(personas(ing) * 0.2))) });
-    if (o.vendeA.grandes) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'ventas', objetivo: ven.objetivo + Math.max(1, Math.round(personas(ven) * 0.2)) });
+    if (conVentas && ven) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'ventas', objetivo: ven.objetivo + Math.max(1, Math.round(personas(ven) * 0.2)) });
   } else if (runway < 6 && ebitda < 0 && !levantandoAhora(e)) {
     // Sin plata a la vista: recorta un 15% para estirar la caja.
     const menos = (a: typeof ing, minimo: number) => Math.max(minimo, Math.floor(personas(a) * 0.85));
     hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'ingenieria', objetivo: menos(ing, 1) });
-    if (personas(ven) > 0) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'ventas', objetivo: menos(ven, 0) });
+    if (ven && personas(ven) > 0) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'ventas', objetivo: menos(ven, 0) });
   }
 }
 
@@ -450,6 +508,8 @@ function estadoEnRango(e: Empresa): boolean {
   if (o.tipo === 'hogar' && (numeros(o.precios).some((v) => !Number.isFinite(v) || v < 0) || o.precios.margenEquipo > 1)) return false;
   if (o.tipo === 'software' && [o.precios.basico, o.precios.pro, o.precios.porUsuario, o.precios.empresa].some((v) => !Number.isFinite(v) || v <= 0)) return false;
   if (o.tipo === 'gastronomia' && o.carta.some((x) => !Number.isFinite(x.precio) || x.precio <= 0)) return false;
+  if (o.tipo === 'licencias' && ([o.precios.puesto, o.precios.hora].some((v) => !Number.isFinite(v) || v <= 0) || o.precios.mantenimiento > 0.4 || o.precios.descuentoMaximo > 0.5)) return false;
+  if (o.tipo === 'app' && [o.precios.mensual, o.precios.anual].some((v) => !Number.isFinite(v) || v <= 0)) return false;
   return true;
 }
 

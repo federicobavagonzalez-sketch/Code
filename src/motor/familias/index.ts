@@ -1,10 +1,15 @@
 // Registro de familias: de cada empresa se obtiene el módulo que maneja su operación.
+// Dentro de una familia, un rubro puede tener su propio módulo (la app y el software con licencia
+// comparten la familia del software, pero funcionan distinto).
 
-import type { Empresa, FamiliaId } from '../tipos';
+import { RUBROS } from '../contexto';
+import type { Empresa, FamiliaId, RubroId } from '../tipos';
 import type { ModuloFamilia } from './familia';
 import { FAMILIA_GASTRONOMIA } from './gastronomia';
 import { FAMILIA_HOGAR } from './hogar';
 import { FAMILIA_SOFTWARE } from './software';
+import { RUBRO_MODULO_APP } from './software-app';
+import { RUBRO_MODULO_LICENCIAS } from './software-licencias';
 
 export const FAMILIAS: Record<FamiliaId, ModuloFamilia> = {
   software: FAMILIA_SOFTWARE,
@@ -12,6 +17,17 @@ export const FAMILIAS: Record<FamiliaId, ModuloFamilia> = {
   gastronomia: FAMILIA_GASTRONOMIA,
 };
 
-export function familiaDe(e: Pick<Empresa, 'familia'>): ModuloFamilia {
-  return FAMILIAS[e.familia];
+/** Rubros con un módulo propio dentro de su familia. */
+const MODULOS_RUBRO: Partial<Record<RubroId, ModuloFamilia>> = {
+  app: RUBRO_MODULO_APP,
+  licencias: RUBRO_MODULO_LICENCIAS,
+};
+
+export function familiaDe(e: Pick<Empresa, 'familia' | 'rubro'>): ModuloFamilia {
+  return MODULOS_RUBRO[e.rubro] ?? FAMILIAS[e.familia];
+}
+
+/** Los inversores lo miran por sus ingresos recurrentes (ARR), como a una startup de software. */
+export function esRecurrente(e: Pick<Empresa, 'rubro'>): boolean {
+  return RUBROS[e.rubro].recurrente === true;
 }
