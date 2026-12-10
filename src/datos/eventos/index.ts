@@ -7,7 +7,8 @@ import { EVENTOS_HOGAR } from './hogar';
 import { EVENTOS_ALARMAS } from './alarmas';
 import { EVENTOS_APP } from './app';
 import { EVENTOS_COMIDA_RAPIDA } from './comida-rapida';
+import { EVENTOS_COMERCIO } from './comercio';
 import { EVENTOS_LICENCIAS } from './licencias';
 import { EVENTOS_SOFTWARE } from './software';
 
-export const EVENTOS: DatosEvento[] = [...EVENTOS_EMPRESA, ...EVENTOS_SOFTWARE, ...EVENTOS_LICENCIAS, ...EVENTOS_APP, ...EVENTOS_HOGAR, ...EVENTOS_ALARMAS, ...EVENTOS_GASTRONOMIA, ...EVENTOS_COMIDA_RAPIDA];
+export const EVENTOS: DatosEvento[] = [...EVENTOS_EMPRESA, ...EVENTOS_SOFTWARE, ...EVENTOS_LICENCIAS, ...EVENTOS_APP, ...EVENTOS_HOGAR, ...EVENTOS_ALARMAS, ...EVENTOS_GASTRONOMIA, ...EVENTOS_COMIDA_RAPIDA, ...EVENTOS_COMERCIO];

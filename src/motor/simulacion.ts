@@ -207,7 +207,7 @@ export function preverFundacion(p0: EstadoPartida, c: ConfigEmpresa): PrevisionF
   let motivo = ok
     ? ''
     : `Con esa plata no alcanza ni para pagar lo comprometido: te faltan al menos ${formatoMoneda(compromisos - caja, moneda)}, y conviene sumar un colchón para los primeros meses (sueldos, alquiler, mercadería). Poné más plata, conseguí socios o un préstamo, o elegí algo más chico.`;
-  // Cuánto se gasta por semana ya en marcha: se simulan hasta 26 semanas en la copia (con el mundo completo,
+  // Cuánto se gasta por semana ya en marcha: se simulan hasta 30 semanas en la copia (con el mundo completo,
   // sin contratar a nadie más ni hacer publicidad). El gasto se mide en las semanas 13 a 16, cuando ya
   // terminó la obra, la habilitación o el desarrollo inicial; el resto sirve para ver si la caja llega
   // hasta que se empieza a vender (las cuotas de una obra pueden vencer antes de abrir).
@@ -222,7 +222,7 @@ export function preverFundacion(p0: EstadoPartida, c: ConfigEmpresa): PrevisionF
     let semanasPrevias = 0;
     let semanaVenta = -1;
     let semanaSinCaja = -1;
-    for (let i = 0; i < 26 && e.estado === 'operando'; i++) {
+    for (let i = 0; i < 30 && e.estado === 'operando'; i++) {
       const antes = { ...e.libro.saldos };
       semanaEnEstado(p);
       if (semanaVenta < 0 && e.primeraVenta != null) semanaVenta = i;
@@ -250,7 +250,7 @@ export function preverFundacion(p0: EstadoPartida, c: ConfigEmpresa): PrevisionF
     }
     if (semanaSinCaja >= 0 && (semanaVenta < 0 || semanaSinCaja < semanaVenta)) {
       // Se queda sin plata antes de vender: no tiene sentido fundar así.
-      const hasta = (semanaVenta < 0 ? 26 : semanaVenta) + 4;
+      const hasta = (semanaVenta < 0 ? 30 : semanaVenta) + 4;
       const pagos = pagosFundacion.filter((x) => x.semana <= p0.semana + hasta).reduce((a, x) => a + x.monto, 0);
       const previo = semanasPrevias > 0 ? gastoPrevio / semanasPrevias : gastoSemanal;
       const faltan = redondear(pagos + previo * hasta - caja);
@@ -657,7 +657,8 @@ function variablesLogros(p: EstadoPartida, e: Empresa): Record<string, number> {
   }
   v.mesesGanando = racha;
   v.sucursales = e.operacion.tipo === 'hogar' ? e.operacion.sucursales.filter((s) => s.estado === 'operando').length : 0;
-  v.locales = e.operacion.tipo === 'gastronomia' ? e.operacion.locales.filter((l) => l.estado === 'abierto').length : 0;
+  const op = e.operacion;
+  v.locales = op.tipo === 'gastronomia' || op.tipo === 'rapida' || op.tipo === 'super' || op.tipo === 'ropa' ? (op.locales as { estado: string }[]).filter((l) => l.estado === 'abierto').length : 0;
   const f = p.fundador;
   v.patrimonioFundadorUSD = aUSD(p, f.pais, f.caja - f.deuda + patrimonioEnEmpresas(p));
   return v;

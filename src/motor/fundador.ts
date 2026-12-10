@@ -96,6 +96,7 @@ export function trabajoPosible(p: EstadoPartida): { puesto: string; sueldoBase: 
     { puesto: 'vendedorEmpresas', nombre: 'Ventas a empresas', nivel: f.habilidades.ventas },
     { puesto: 'tecnicoClima', nombre: 'Técnica en climatización', nivel: f.conocimiento.hogar },
     { puesto: 'cocinero', nombre: 'Cocina', nivel: f.conocimiento.gastronomia },
+    { puesto: 'vendedorTienda', nombre: 'Atención en un comercio', nivel: (f.conocimiento.comercio ?? 0) * 0.7 + f.habilidades.ventas * 0.3 },
     { puesto: 'administrativo', nombre: 'Administración', nivel: (f.habilidades.gestion + f.habilidades.finanzas) / 2 },
   ];
   // El mejor sueldo que te pagarían: el de mercado ajustado por lo que sabés. Para un puesto

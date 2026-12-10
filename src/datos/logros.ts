@@ -12,7 +12,7 @@ export const LOGROS: DatosLogro[] = [
   { id: 'rentable', nombre: 'Números en verde', descripcion: 'Tres meses seguidos ganando plata.', variable: 'mesesGanando', min: 3 },
   { id: 'ventasMillon', nombre: 'Un millón de dólares', descripcion: 'Vendiste el equivalente a un millón de dólares en un año.', variable: 'ventasAnioUSD', min: 1_000_000 },
   { id: 'ventasDiezMillones', nombre: 'Diez millones de dólares', descripcion: 'Vendiste el equivalente a diez millones de dólares en un año.', variable: 'ventasAnioUSD', min: 10_000_000 },
-  { id: 'segundoLocal', nombre: 'Segundo local', descripcion: 'Abriste tu segundo restaurante.', variable: 'locales', min: 2 },
+  { id: 'segundoLocal', nombre: 'Segundo local', descripcion: 'Abriste tu segundo local.', variable: 'locales', min: 2 },
   { id: 'cadena', nombre: 'Una cadena', descripcion: 'Cinco locales abiertos con tu marca.', variable: 'locales', min: 5 },
   { id: 'segundaCiudad', nombre: 'Otra ciudad', descripcion: 'Tu empresa de climatización llegó a otra ciudad.', variable: 'sucursales', min: 2 },
   { id: 'cienClientes', nombre: 'Cien clientes', descripcion: 'Cien empresas pagan por tu software.', variable: 'clientes', min: 100, rubros: ['saas', 'licencias'] },

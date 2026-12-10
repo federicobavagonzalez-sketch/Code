@@ -13,6 +13,8 @@ import { ofertaDeudaVenture } from '../../src/motor/financiamiento/fuentes';
 import { etapasDe, evaluarEtapa, metricasInversor } from '../../src/motor/financiamiento/rondas';
 import { familiaDe } from '../../src/motor/familias';
 import { alquilerLocal, costoObra, formato as formatoRapido, ubicacionRapida } from '../../src/motor/familias/gastronomia-rapida';
+import { formatoSuper, necesarioAbrir, plazoMaximo, ubicacionSuper } from '../../src/motor/familias/comercio-super';
+import { faseTemporada, inicioTemporada, necesarioAbrirRopa, ubicacionRopa } from '../../src/motor/familias/comercio-ropa';
 import { costoDeVidaHoy, costoDeVidaPleno, sueldoBrutoParaVivir } from '../../src/motor/fundador';
 import { aplicarEnEstado, preverFundacion, type Accion, type ConfigEmpresa } from '../../src/motor/simulacion';
 import type { Empresa, EstadoPartida, PaisId, RubroId } from '../../src/motor/tipos';
@@ -122,6 +124,13 @@ export function fundar(p: EstadoPartida, bot: Bot, pais: PaisId): boolean {
           p.fundador.caja < Math.round((150_000 / Math.max(1e-9, aUSD(p, pais, 100))) * 100) ? [{ modelo: 'venta' }, { modelo: 'venta', cliente: 'hogares' }] : [{}, { modelo: 'venta' }]
         : bot.rubro === 'comidaRapida'
         ? [{ formato: 'mostrador' }, { formato: 'mostrador', ubicacion: 'barrio' }, { formato: 'mostrador', ubicacion: 'barrio', segmento: 'barato' }, { formato: 'soloDelivery', modelo: 'propioDelivery' }, { formato: 'soloDelivery', modelo: 'propioDelivery', aporte: -1 }]
+        : bot.rubro === 'supermercado'
+        ? // Con mucha plata, el súper grande; si no, un autoservicio de barrio (o en la periferia, más barato).
+          [{ formato: 'super', ubicacion: 'avenida' }, { formato: 'almacen', ubicacion: 'barrio' }, { formato: 'almacen', ubicacion: 'periferia' }, { formato: 'almacen', ubicacion: 'periferia', segmento: 'barato', aporte: -1 }]
+        : bot.rubro === 'ropa'
+        ? pf.azar
+          ? [{ ubicacion: ['calle', 'shopping', 'barrio'][Math.floor(bot.az.sig() * 3)] }, { ubicacion: 'barrio' }, { ubicacion: 'barrio', aporte: -1 }]
+          : [{ ubicacion: 'calle' }, { ubicacion: 'barrio' }, { ubicacion: 'barrio', segmento: 'barato' }, { ubicacion: 'barrio', segmento: 'barato', aporte: -1 }]
         : [{}];
   let motivo = '';
   for (const v of variantes) {
@@ -150,8 +159,12 @@ export function fundar(p: EstadoPartida, bot: Bot, pais: PaisId): boolean {
       }
     }
     // Si falta plata (o el colchón es muy chico), un préstamo con tu garantía (salvo quien nunca se endeuda).
-    const minimo = pf.nombre === 'agresivo' ? 2 : 4;
-    if (pf.deuda !== 'nunca' && ((!prev.ok && /falta/.test(prev.motivo)) || (prev.ok && prev.semanasDeCaja < minimo))) {
+    // En un comercio hay que comprar la mercadería antes de venderla: se pide el colchón que aconseja el juego.
+    const conStock = bot.rubro === 'supermercado' || bot.rubro === 'ropa';
+    const minimo = pf.nombre === 'agresivo' ? (conStock ? 6 : 2) : conStock ? 13 : 4;
+    // (y en un comercio, si el juego avisa que la caja se acaba en los primeros meses, también)
+    const seAcaba = (x: typeof prev) => conStock && x.ok && /se queda sin caja/.test(x.aviso ?? '');
+    if (pf.deuda !== 'nunca' && ((!prev.ok && /falta/.test(prev.motivo)) || (prev.ok && prev.semanasDeCaja < minimo) || seAcaba(prev))) {
       cfg.prestamo = { monto: Math.floor(cfg.aporte * 3), plazoMeses: 48, garantiaPersonal: true };
       prev = preverFundacion(p, cfg);
       if (!prev.ok && prev.montoMaximoPrestamo != null && prev.montoMaximoPrestamo > 0) {
@@ -159,8 +172,8 @@ export function fundar(p: EstadoPartida, bot: Bot, pais: PaisId): boolean {
         prev = preverFundacion(p, cfg);
       }
     }
-    if (!prev.ok || prev.semanasDeCaja < minimo) {
-      motivo = prev.ok ? `colchón de ${prev.semanasDeCaja.toFixed(1)} semanas` : prev.motivo;
+    if (!prev.ok || prev.semanasDeCaja < minimo || (seAcaba(prev) && pf.nombre !== 'agresivo')) {
+      motivo = prev.ok ? (seAcaba(prev) ? (prev.aviso ?? '') : `colchón de ${prev.semanasDeCaja.toFixed(1)} semanas`) : prev.motivo;
       continue;
     }
     const r = aplicarEnEstado(p, { tipo: 'fundarEmpresa', config: cfg });
@@ -232,6 +245,14 @@ function arrancar(p: EstadoPartida, bot: Bot, e: Empresa): void {
   } else if (o.tipo === 'rapida') {
     fam(p, bot, e, { tipo: 'carta', factor: pf.precio });
     fam(p, bot, e, { tipo: 'agrandado', precio: Math.round(o.precioAgrandado * pf.precio) });
+  } else if (o.tipo === 'super') {
+    // Todas las góndolas al mismo nivel de precio (el juego las limita entre 80 y 140); cámaras desde el día uno salvo el ahorrador.
+    for (const cat of Object.keys(o.precios)) fam(p, bot, e, { tipo: 'precio', categoria: cat, indice: pf.azar ? bot.az.entre(0.85, 1.25) : pf.precio });
+    if (pf.nombre !== 'ahorrador') fam(p, bot, e, { tipo: 'local', localId: o.locales[0].id, seguridad: 'camaras' });
+    if (pf.nombre === 'agresivo') fam(p, bot, e, { tipo: 'ofertas', activa: true, descuento: 0.15 });
+  } else if (o.tipo === 'ropa') {
+    fam(p, bot, e, { tipo: 'precios', basico: Math.round(o.precios.basico * pf.precio), moda: Math.round(o.precios.moda * pf.precio) });
+    if (pf.azar) fam(p, bot, e, { tipo: 'proveedor', valor: bot.az.sig() < 0.5 ? 'taller' : 'importado' });
   } else {
     fam(p, bot, e, { tipo: 'carta', factor: pf.precio });
   }
@@ -257,10 +278,12 @@ function marketing(p: EstadoPartida, bot: Bot, e: Empresa, inicio = false): void
     for (const c of canales) if (e.marketing.presupuestos[c] > 0) hacer(p, bot, { tipo: 'presupuestoMarketing', empresaId: e.id, canal: c, monto: 0 });
     return;
   }
+  // Lo que gasta en publicidad un negocio así: un súper deja 2 a 5 de cada 100 vendidos, así que pone ~1%; una tienda de ropa, ~4%.
+  const pesoRubro = o.tipo === 'super' ? 0.2 : o.tipo === 'ropa' ? 0.4 : 1;
   // Piso para que te conozcan al arrancar: unos US$ 800 por mes (AR) o US$ 2.500 (EE.UU.), ajustado por perfil.
-  const pisoUSD = (e.pais === 'AR' ? 800 : 2500) * (pf.marketing / 0.06);
+  const pisoUSD = (e.pais === 'AR' ? 800 : 2500) * (pf.marketing / 0.06) * pesoRubro;
   const piso = Math.round((pisoUSD / Math.max(1e-9, aUSD(p, e.pais, 100))) * 100);
-  let total = Math.max(piso, Math.round(u.ventas * pf.marketing));
+  let total = Math.max(piso, Math.round(u.ventas * pf.marketing * pesoRubro));
   // Una startup con plata de inversores pone en marketing cerca de un tercio de lo que gasta por mes.
   if (pf.inversores && conInversores(e)) total = Math.max(total, Math.round((caja(e.libro) / MESES_OBJETIVO) * 0.3));
   if (pf.azar) total = Math.round(total * bot.az.entre(0, 2.5));
@@ -412,6 +435,21 @@ export function mensual(p: EstadoPartida, bot: Bot): void {
     const probados = o.locales.filter((l) => l.estado === 'abierto' && p.semana - l.semanaApertura >= 26).length;
     if (pf.expandir && fr.manual === 'no' && probados >= 2 && u.ebitda > 0 && mesesCaja > 4) fam(p, bot, e, { tipo: 'manualFranquicia' });
     if (fr.manual === 'listo' && !fr.abiertas) fam(p, bot, e, { tipo: 'franquicias', abiertas: true });
+  } else if (o.tipo === 'super') {
+    // Plazo con proveedores: lo más largo que den (salvo el ahorrador, que no quiere pagar recargo).
+    const max = plazoMaximo(e, e.primeraVenta === null ? 0 : p.semana - e.primeraVenta);
+    const plazo = pf.nombre === 'ahorrador' ? 30 : max;
+    if (plazo !== o.plazoProveedores) fam(p, bot, e, { tipo: 'plazo', dias: plazo });
+    // Cámaras donde se roba mucho; puntos y escala cuando hay locales y caja.
+    for (const l of o.locales.filter((x) => x.estado === 'abierto' && x.seguridad === 'nada' && x.semana.robo > x.semana.ventas * 0.004)) if (mesesCaja > 2) fam(p, bot, e, { tipo: 'local', localId: l.id, seguridad: 'camaras' });
+    const abiertos = o.locales.filter((x) => x.estado === 'abierto').length;
+    if (pf.expandir && abiertos >= 3 && o.marcasPropias.estado === 'no' && mesesCaja > 4) fam(p, bot, e, { tipo: 'marcasPropias' });
+    if (pf.expandir && abiertos >= 4 && o.centro.estado === 'no' && mesesCaja > 8) fam(p, bot, e, { tipo: 'centro' });
+  } else if (o.tipo === 'ropa') {
+    // Si la colección no pegó, se adelantan las rebajas; con un año de ventas, el sistema de talles.
+    const semTemp = p.semana - inicioTemporada(o.temporada.n);
+    if (o.temporada.revelado && o.temporada.acierto < 0.8 && faseTemporada(o, p.semana) === 'lleno' && semTemp >= 8 && pf.nombre !== 'ahorrador') fam(p, bot, e, { tipo: 'rebajas', adelantar: true });
+    if (!o.curva.sistema && bot.meses >= 12 && mesesCaja > 6 && pf.nombre !== 'ahorrador') fam(p, bot, e, { tipo: 'sistemaTalles' });
   } else if (o.tipo === 'gastronomia') {
     // Un local gastado pierde clientes: se remodela cuando la ambientación cae y hay caja.
     for (const l of o.locales.filter((x) => x.estado === 'abierto' && x.ambientacion < 55)) {
@@ -476,11 +514,32 @@ export function mensual(p: EstadoPartida, bot: Bot): void {
     if (caja(e.libro) >= necesario) fam(p, bot, e, { tipo: 'abrirLocal', ciudadId, ubicacion: ub, formato: fmt });
   }
 
+  // Comercio: un local nuevo por año si el negocio da plata (con préstamo si hace falta), primero en la ciudad y después en las más grandes.
+  // (con margen de sobra: un local nuevo pierde plata los primeros meses; en un súper el margen es finito)
+  const margenMinimo = o.tipo === 'super' ? 0.02 : 0.08;
+  if (pf.expandir && (o.tipo === 'super' || o.tipo === 'ropa') && anio.meses >= 12 && anio.ebitda > anio.ventas * margenMinimo && bot.meses % 12 === 0 && o.locales.every((l) => l.estado === 'abierto')) {
+    const n = o.locales.length;
+    const ciudades = [...PAISES[e.pais].ciudades].sort((a, b) => b.poblacion - a.poblacion);
+    const ciudadId = n < 2 ? e.ciudad : ciudades[(n - 2) % ciudades.length].id;
+    const ub = o.tipo === 'super' ? (n % 2 ? 'barrio' : 'avenida') : n % 3 === 2 ? 'shopping' : 'calle';
+    const fmt = o.tipo === 'super' ? (o.locales.some((l) => l.formato === 'super') ? 'super' : 'almacen') : '';
+    const necesario = (o.tipo === 'super' ? necesarioAbrir(p, e, ciudadId, ubicacionSuper(ub), formatoSuper(fmt)) : necesarioAbrirRopa(p, e, ciudadId, ubicacionRopa(ub))) + u.gastos * 2;
+    // Se pide prestado como mucho el 40% (el agresivo, todo lo que falte).
+    if (c < necesario && (pf.nombre === 'agresivo' || c >= necesario * 0.6) && pf.deuda !== 'nunca' && e.mora.vencido === 0 && e.financiamiento.prestamos.length < 3) {
+      const ev = evaluarPrestamo(p, e, 1, 48, true);
+      const monto = Math.floor(Math.min(ev.montoMaximo, necesario - c));
+      if (monto > 0 && c + monto >= necesario) hacer(p, bot, { tipo: 'pedirPrestamo', empresaId: e.id, monto, plazoMeses: 48, garantiaPersonal: true });
+    }
+    if (caja(e.libro) >= necesario) fam(p, bot, e, { tipo: 'abrirLocal', ciudadId, ubicacion: ub, formato: fmt || undefined });
+  }
+
   // Si todo se desmorona y no crece, cerrar a tiempo (antes de la quiebra) — salvo el agresivo, que aguanta.
   const hist = e.historial;
   const ventasAntes = hist.length >= 15 ? estadoResultados(sumarMovimientos(hist.slice(-15, -12))).ventas : 0;
   const creciendo = ventasAntes > 0 ? (u.ventas * 3) / ventasAntes > 1.15 : u.ventas > 0;
-  if (pf.nombre !== 'agresivo' && !(pf.inversores && conInversores(e)) && bot.meses > 30 && anio.ebitda < 0 && mesesCaja < 1.5 && !creciendo && e.mora.vencido === 0) {
+  // (en un comercio la mercadería entra en los gastos del mes: tener poco más de un mes de caja es lo normal)
+  const mesesAlerta = o.tipo === 'super' || o.tipo === 'ropa' ? 0.6 : 1.5;
+  if (pf.nombre !== 'agresivo' && !(pf.inversores && conInversores(e)) && bot.meses > 30 && anio.ebitda < 0 && mesesCaja < mesesAlerta && !creciendo && e.mora.vencido === 0) {
     hacer(p, bot, { tipo: 'cerrarEmpresa', empresaId: e.id });
   }
 }
@@ -606,6 +665,8 @@ function estadoEnRango(e: Empresa): boolean {
   if (o.tipo === 'app' && [o.precios.mensual, o.precios.anual].some((v) => !Number.isFinite(v) || v <= 0)) return false;
   if (o.tipo === 'alarmas' && numeros(o.precios).some((v) => !Number.isFinite(v) || v < 0)) return false;
   if (o.tipo === 'rapida' && (o.carta.some((x) => !Number.isFinite(x.precio) || x.precio <= 0) || !Number.isFinite(o.precioAgrandado) || o.precioAgrandado < 0)) return false;
+  if (o.tipo === 'super' && (Object.values(o.precios).some((v) => !Number.isFinite(v) || v < 0.8 || v > 1.4) || ![30, 45, 60].includes(o.plazoProveedores) || o.ofertas.descuento < 0.05 || o.ofertas.descuento > 0.4)) return false;
+  if (o.tipo === 'ropa' && ([o.precios.basico, o.precios.moda].some((v) => !Number.isFinite(v) || v <= 0) || o.rebajas.descuento < 0.1 || o.rebajas.descuento > 0.6 || o.rebajas.liquidacion > 0.8 || o.plan.basicos < 0 || o.plan.moda < 0)) return false;
   return true;
 }
 
@@ -636,10 +697,17 @@ function trampas(p: EstadoPartida, bot: Bot, e: Empresa): void {
     { tipo: 'familia', empresaId: id, accion: { tipo: 'carta', factor: 1000 } },
     { tipo: 'familia', empresaId: id, accion: { tipo: 'pedirEquipos', cantidad: 1e9 } },
     { tipo: 'familia', empresaId: id, accion: { tipo: 'cualquiera' } },
+    { tipo: 'familia', empresaId: id, accion: { tipo: 'precio', categoria: 'almacen', indice: 1e6 } },
+    { tipo: 'familia', empresaId: id, accion: { tipo: 'plazo', dias: 365 } },
+    { tipo: 'familia', empresaId: id, accion: { tipo: 'local', localId: 'no-existe', cajasPico: 1e6 } },
+    { tipo: 'familia', empresaId: id, accion: { tipo: 'rebajas', descuento: 5, liquidacion: -2 } },
+    { tipo: 'familia', empresaId: id, accion: { tipo: 'reponer', basicos: -50, moda: NaN } },
+    { tipo: 'familia', empresaId: id, accion: { tipo: 'plan', basicos: -1e6, moda: 1e12 } },
+    { tipo: 'familia', empresaId: id, accion: { tipo: 'abrirLocal', ciudadId: 'atlantida', ubicacion: 'calle' } },
   ];
   // Algunas se aceptan recortando el valor a un rango válido (o ignorando el campo inválido): eso está
   // bien, siempre que el estado quede dentro de los límites. Las demás se tienen que rechazar.
-  const acotables = new Set(['area', 'horasExtra', 'familia/precios', 'familia/carta']);
+  const acotables = new Set(['area', 'horasExtra', 'familia/precios', 'familia/carta', 'familia/precio', 'familia/rebajas', 'familia/plan']);
   for (const a of raros) {
     bot.trampasProbadas = (bot.trampasProbadas ?? 0) + 1;
     const r = aplicarEnEstado(p, a);

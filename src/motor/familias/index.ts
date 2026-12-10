@@ -5,6 +5,8 @@
 import { RUBROS } from '../contexto';
 import type { Empresa, FamiliaId, RubroId } from '../tipos';
 import type { ModuloFamilia } from './familia';
+import { RUBRO_MODULO_ROPA } from './comercio-ropa';
+import { RUBRO_MODULO_SUPER } from './comercio-super';
 import { FAMILIA_GASTRONOMIA } from './gastronomia';
 import { RUBRO_MODULO_RAPIDA } from './gastronomia-rapida';
 import { FAMILIA_HOGAR } from './hogar';
@@ -17,6 +19,7 @@ export const FAMILIAS: Record<FamiliaId, ModuloFamilia> = {
   software: FAMILIA_SOFTWARE,
   hogar: FAMILIA_HOGAR,
   gastronomia: FAMILIA_GASTRONOMIA,
+  comercio: RUBRO_MODULO_SUPER,
 };
 
 /** Rubros con un módulo propio dentro de su familia. */
@@ -25,6 +28,7 @@ const MODULOS_RUBRO: Partial<Record<RubroId, ModuloFamilia>> = {
   licencias: RUBRO_MODULO_LICENCIAS,
   alarmas: RUBRO_MODULO_ALARMAS,
   comidaRapida: RUBRO_MODULO_RAPIDA,
+  ropa: RUBRO_MODULO_ROPA,
 };
 
 export function familiaDe(e: Pick<Empresa, 'familia' | 'rubro'>): ModuloFamilia {

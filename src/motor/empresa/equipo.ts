@@ -101,6 +101,10 @@ export function areaDelFundador(p: EstadoPartida, e: Empresa): { area: string; r
       // En la comida rápida todos están en la línea: cocina, caja y mostrador.
       if (e.rubro === 'comidaRapida') return r('equipo', f.conocimiento.gastronomia >= 50 ? Math.min(1.1, f.conocimiento.gastronomia / 80) : 0.6 + f.habilidades.gestion / 400);
       return f.conocimiento.gastronomia >= 50 ? r('cocina', Math.min(1.1, f.conocimiento.gastronomia / 80)) : r('salon', 0.5 + f.habilidades.ventas / 200);
+    case 'comercio':
+      // En la tienda de ropa, el fundador atiende; en el súper, quien sabe del rubro maneja los frescos y el resto, una caja.
+      if (e.rubro === 'ropa') return r('vendedores', 0.6 + f.habilidades.ventas / 250);
+      return f.conocimiento.comercio >= 50 ? r('frescos', Math.min(1.1, f.conocimiento.comercio / 80)) : r('cajas', 0.6 + f.habilidades.gestion / 400);
   }
 }
 

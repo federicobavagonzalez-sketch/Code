@@ -8,7 +8,7 @@ import type { EtapaRonda, FamiliaId, Habilidad, Instrumento, PaisId, RubroId, Se
 
 export type { EtapaRonda, FamiliaId, Habilidad, Instrumento, PaisId, RubroId, Segmento };
 
-export const VERSION_FORMATO = 2;
+export const VERSION_FORMATO = 3;
 
 // ---------------- Mundo ----------------
 
@@ -1001,7 +1001,187 @@ export interface EstadoRapida {
   meses: MesRapida[];
 }
 
-export type EstadoOperacion = EstadoSoftware | EstadoLicencias | EstadoApp | EstadoHogar | EstadoGastronomia | EstadoAlarmas | EstadoRapida;
+// Supermercado (C1)
+export interface LocalSuper {
+  id: string;
+  nombre: string;
+  ciudadId: string;
+  ubicacion: string;
+  formato: string;
+  estado: 'enObra' | 'habilitando' | 'abierto';
+  semanasRestantes: number;
+  semanaApertura: number;
+  alquilerMensual: Centavos;
+  /** Cajas abiertas en la hora pico (el resto del día, la mitad). */
+  cajasPico: number;
+  cajasAuto: boolean;
+  seguridad: 'nada' | 'camaras' | 'guardia';
+  /** Mercadería en góndola y depósito, a costo. */
+  stock: Centavos;
+  resenas: { promedio: number; cantidad: number };
+  conocimiento: number;
+  clausura: number;
+  obrasEnLaCalle: number;
+  semanasParaRenovar: number;
+  mercadoId: string;
+  semana: {
+    ventas: Centavos;
+    compras: number;
+    ticket: Centavos;
+    costo: Centavos;
+    merma: Centavos;
+    robo: Centavos;
+    /** Parte de lo que se quiso comprar y no estaba en la góndola. */
+    quiebre: number;
+    /** Compras por hora en la hora pico, las que pueden pasar las cajas y minutos de fila. */
+    demandaPicoHora: number;
+    capacidadPicoHora: number;
+    esperaPico: number;
+    perdidos: number;
+    participacion: number;
+    calidad: number;
+  };
+  mes: { ventas: Centavos; costo: Centavos; merma: Centavos; personal: Centavos; alquiler: Centavos; otros: Centavos; compras: number };
+  ebitdaMeses: Centavos[];
+}
+
+export interface MesSuper {
+  ventas: Centavos;
+  costo: Centavos;
+  merma: Centavos;
+  compras: number;
+  personal: Centavos;
+}
+
+export interface EstadoSuper {
+  tipo: 'super';
+  locales: LocalSuper[];
+  /** Precio de cada categoría respecto del precio de referencia del mercado (1 = igual). */
+  precios: Record<string, number>;
+  surtido: 'acotado' | 'normal' | 'amplio';
+  stockPolitica: 'justo' | 'normal' | 'holgado';
+  horario: 'reducido' | 'normal' | 'extendido';
+  /** Días a los que le pagás a los proveedores (30, 45 o 60) y semanas que te exigen pagar al contado. */
+  plazoProveedores: number;
+  contadoSemanas: number;
+  ofertas: { activa: boolean; descuento: number };
+  puntos: { activo: boolean; semanas: number };
+  marcasPropias: { estado: 'no' | 'desarrollando' | 'si'; semanas: number };
+  centro: { estado: 'no' | 'enObra' | 'si'; semanas: number; stock: Centavos };
+  /** Índice de los precios de los proveedores respecto de la referencia (sube con la inflación de alimentos). */
+  indiceProveedores: number;
+  semana: { ventas: Centavos; costo: Centavos; merma: Centavos; compras: number; perdidos: number };
+  mesActual: MesSuper;
+  meses: MesSuper[];
+}
+
+// Tienda de ropa (C2)
+export interface LocalRopa {
+  id: string;
+  nombre: string;
+  ciudadId: string;
+  ubicacion: string;
+  estado: 'enObra' | 'habilitando' | 'abierto';
+  semanasRestantes: number;
+  semanaApertura: number;
+  alquilerMensual: Centavos;
+  alquilerPorcentaje: number;
+  /** Vidriera: 1 recién armada; se gasta con las semanas. */
+  vidriera: number;
+  resenas: { promedio: number; cantidad: number };
+  conocimiento: number;
+  clausura: number;
+  obrasEnLaCalle: number;
+  semanasParaRenovar: number;
+  mercadoId: string;
+  semana: {
+    peatones: number;
+    entran: number;
+    compran: number;
+    prendas: number;
+    basicos: number;
+    moda: number;
+    ventas: Centavos;
+    costo: Centavos;
+    /** Parte de los que querían algo y no encontraron su talle o color. */
+    sinTalle: number;
+    /** Clientes que se fueron sin comprar porque el local estaba lleno (probadores y caja). */
+    lleno: number;
+    atencion: number;
+  };
+  mes: { ventas: Centavos; costo: Centavos; personal: Centavos; alquiler: Centavos; otros: Centavos; prendas: number };
+  ebitdaMeses: Centavos[];
+}
+
+/** Prendas en stock de una línea y lo que costaron en total. */
+export interface LineaStockRopa {
+  unidades: number;
+  valor: Centavos;
+}
+
+export interface PedidoRopa {
+  id: string;
+  /** Temporada para la que se compró (número correlativo) y de dónde viene. */
+  temporada: number;
+  origen: 'taller' | 'importado' | 'mayorista' | 'reposicion';
+  basicos: number;
+  moda: number;
+  costoBasico: Centavos;
+  costoModa: Centavos;
+  semanaLlegada: number;
+  /** Lo pagado de seña (queda como mercadería en camino). */
+  sena: Centavos;
+}
+
+export interface TemporadaRopa {
+  n: number;
+  /** 'oi' otoño-invierno, 'pv' primavera-verano. */
+  nombre: 'oi' | 'pv';
+  semanaInicio: number;
+  /** Qué tanto gustó la moda (1 = lo normal); se sabe a las pocas semanas. */
+  acierto: number;
+  revelado: boolean;
+  /** Sin colección propia: se le compra a mayoristas de a poco. */
+  deMayorista: boolean;
+  modaComprada: number;
+  modaVendida: number;
+  basicosVendidos: number;
+  ventas: Centavos;
+  liquidado: number;
+  perdidaOutlet: Centavos;
+}
+
+export interface MesRopa {
+  ventas: Centavos;
+  costo: Centavos;
+  prendas: number;
+  /** Prendas que se pedirían en una semana común (sin fiestas ni rebajas, a precio de lista, colección "normal"). */
+  pedidas: number;
+  personal: Centavos;
+  rebajas: Centavos;
+}
+
+export interface EstadoRopa {
+  tipo: 'ropa';
+  locales: LocalRopa[];
+  /** Precio de lista de cada línea (moneda corriente). */
+  precios: { basico: Centavos; moda: Centavos };
+  rebajas: { descuento: number; liquidacion: number; adelantadas: boolean };
+  proveedor: 'taller' | 'importado';
+  stock: { basicos: LineaStockRopa; moda: LineaStockRopa };
+  pedidos: PedidoRopa[];
+  temporada: TemporadaRopa;
+  /** Plan de compra de la próxima temporada (prendas). Con `auto`, el encargado de compras lo calcula. */
+  plan: { auto: boolean; basicos: number; moda: number; pedido: boolean };
+  curva: { sistema: boolean; semanasDatos: number };
+  vidrieraAuto: boolean;
+  historiaTemporadas: TemporadaRopa[];
+  semana: { ventas: Centavos; costo: Centavos; prendas: number; entran: number; compran: number };
+  mesActual: MesRopa;
+  meses: MesRopa[];
+}
+
+export type EstadoOperacion = EstadoSoftware | EstadoLicencias | EstadoApp | EstadoHogar | EstadoGastronomia | EstadoAlarmas | EstadoRapida | EstadoSuper | EstadoRopa;
 
 // ---------------- Empresa ----------------
 

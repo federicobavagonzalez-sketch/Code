@@ -1,8 +1,8 @@
 // Tipos de los archivos de datos. Solo describen la forma de los datos: no hay lógica acá.
 
 export type PaisId = 'AR' | 'US';
-export type FamiliaId = 'software' | 'hogar' | 'gastronomia';
-export type RubroId = 'saas' | 'licencias' | 'app' | 'climatizacion' | 'alarmas' | 'restaurante' | 'comidaRapida';
+export type FamiliaId = 'software' | 'hogar' | 'gastronomia' | 'comercio';
+export type RubroId = 'saas' | 'licencias' | 'app' | 'climatizacion' | 'alarmas' | 'restaurante' | 'comidaRapida' | 'supermercado' | 'ropa';
 export type Segmento = 'barato' | 'intermedio' | 'premium';
 export type Habilidad = 'tecnica' | 'ventas' | 'gestion' | 'finanzas' | 'liderazgo';
 export type MonedaId = 'ARS' | 'USD';
@@ -78,8 +78,8 @@ export interface DatosPais {
   spreadBancario: number;
   /** Volatilidad de la economía (1 = normal; más alto = crisis más frecuentes y fuertes). */
   volatilidad: number;
-  /** Precios locales relativos a EE. UU., en dólares (servicios, comida, software, alquileres). */
-  nivelPrecios: { servicios: number; gastronomia: number; software: number; alquileres: number; obras: number };
+  /** Precios locales relativos a EE. UU., en dólares (servicios, comida, software, alquileres, obras y ropa). */
+  nivelPrecios: { servicios: number; gastronomia: number; software: number; alquileres: number; obras: number; indumentaria: number };
   /** Cuánto más caro (en dólares) sale un bien importado por impuestos y fletes. */
   recargoImportados: number;
   impuestos: {
@@ -105,6 +105,12 @@ export interface DatosPais {
   ciudades: DatosCiudad[];
   /** Frecuencia de comidas en restaurantes de servicio completo, por persona por semana. */
   salidasRestaurantePorSemana: number;
+  /** Prendas que compra una persona por año, relativo a EE. UU. (la ropa cara y los sueldos bajos hacen comprar menos). */
+  comprasRopaRelativas: number;
+  /** Lo que cobran las tarjetas al comercio por cada venta (fracción del total cobrado). */
+  comisionTarjetas: number;
+  /** Lo que le cuesta al comercio vender en cuotas sin interés (fracción de lo vendido así). */
+  costoCuotasSinInteres: number;
   /** Fracción de empresas que ya usan o están dispuestas a usar software en la nube. */
   adopcionNube: number;
   /** Fracción de la población con un celular inteligente (apps de consumo). */
@@ -506,6 +512,140 @@ export interface DatosRubroRapida extends DatosRubroBase {
   serviciosMensualesUSD: number;
   /** Franquicias: escribir el manual, derecho de entrada, regalías, fondo de publicidad y cuántos locales controla un supervisor. */
   franquicia: { manualUSD: number; semanasManual: number; derechoUSD: number; regalias: number; fondoPublicidad: number; localesPorSupervisor: number; interesadosAnio: number };
+  calidadCompetidores: [number, number];
+}
+
+// ---------- Comercio físico (familia 4) ----------
+
+/** Dónde está un local de comercio: cuánta gente pasa o vive cerca, cuánto cuesta y cuánta competencia hay. */
+export interface DatosUbicacionComercio {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  /** Gente que pasa o que vive cerca, relativa a la ubicación típica (1). */
+  trafico: number;
+  alquiler: number;
+  /** Parte de las ventas que se lleva el dueño del local (shoppings). */
+  alquilerPorcentaje: number;
+  competencia: number;
+  /** Horas por día que está abierto (los shoppings abren más). */
+  horas?: number;
+}
+
+/** Una categoría de la góndola del supermercado. */
+export interface DatosCategoriaSuper {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  /** Parte de lo que compra un hogar en el súper que es de esta categoría. */
+  participacion: number;
+  /** Margen bruto con el precio de referencia del mercado. */
+  margen: number;
+  /** Mermas (vencimientos, roturas) como parte del costo de lo que se vende, sin contar robos. */
+  merma: number;
+  /** Parte (a costo) de lo que se vende que se pierde por robos si no hay seguridad. */
+  robo: number;
+  /** Días de stock que hay que tener en la góndola y el depósito. */
+  diasStock: number;
+  /** Cuánto mira la gente el precio de esta categoría para decidir dónde comprar (los "productos gancho"). */
+  pesoImagen: number;
+}
+
+export interface DatosFormatoSuper {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  m2: number;
+  /** Cajas que entran en el local. */
+  cajas: number;
+  obraUSD: number;
+  alquilerUSD: number;
+  /** Hogares que tiene cerca y qué parte de sus compras puede hacer acá como máximo (el resto lo compra en otro lado). */
+  hogaresZona: number;
+  techo: number;
+  /** Compra promedio por visita, en dólares. */
+  ticketUSD: number;
+  /** Luz (heladeras y frío), limpieza y mantenimiento por mes. */
+  serviciosUSD: number;
+  /** Personas mínimas en frescos y en administración. */
+  minimoFrescos: number;
+  administracion: number;
+  semanasObra: number;
+}
+
+/** Supermercado (C1): góndola por categoría, mermas, cajas en la hora pico y capital de trabajo a favor. */
+export interface DatosRubroSuper extends DatosRubroBase {
+  categorias: DatosCategoriaSuper[];
+  formatos: DatosFormatoSuper[];
+  ubicaciones: DatosUbicacionComercio[];
+  ajusteSegmento: Record<Segmento, { precio: number; obra: number; alcance: number; calidad: number }>;
+  /** Lo que gasta un hogar por semana en el súper (comida, bebidas, limpieza), en dólares de EE. UU. */
+  gastoHogarSemanaUSD: number;
+  /** Compras por hora que pasa una caja y parte de las compras de la semana que caen en la hora más cargada. */
+  comprasPorCajaHora: number;
+  fraccionHoraPico: number;
+  /** Ventas por semana que repone una persona y ventas de frescos que atiende una persona (dólares). */
+  ventasPorRepositorUSD: number;
+  ventasFrescosPorPersonaUSD: number;
+  /** Cuánto cuesta (más) pagarle a los proveedores a 45 o a 60 días. */
+  /** Lo que cobra el proveedor por los días de más (sobre 30): la tasa del país más este margen anual. */
+  recargoPlazo: { margenAnual: number };
+  seguridad: { camarasUSD: number; camarasMensualUSD: number; guardiaMensualUSD: number };
+  puntos: { costoVentas: number; mensualUSD: number };
+  marcasPropias: { desarrolloUSD: number; semanas: number; parte: number; ahorroCosto: number; descuento: number };
+  centroDistribucion: { obraUSD: number; alquilerUSD: number; semanas: number; ahorroCosto: number; personas: number; personasPorLocal: number };
+  calidadCompetidores: [number, number];
+}
+
+/** Una línea de prendas de la tienda de ropa. */
+export interface DatosLineaRopa {
+  costoUSD: number;
+  precioUSD: number;
+}
+
+/** Tienda de ropa (C2): temporadas, colecciones compradas por adelantado, curva de talles y rebajas. */
+export interface DatosRubroRopa extends DatosRubroBase {
+  ubicaciones: DatosUbicacionComercio[];
+  /** Por segmento: precio, costo y obra relativos; prendas por compra, conversión y clientes que atiende cada vendedor (lo barato es más autoservicio). */
+  ajusteSegmento: Record<Segmento, { precio: number; costo: number; obra: number; prendas: number; conversion: number; atencion: number }>;
+  m2: number;
+  obraUSD: number;
+  alquilerUSD: number;
+  semanasObra: number;
+  horasAbierto: number;
+  /** Gente que pasa por la puerta por semana en una calle comercial de una ciudad de ~2 millones. */
+  peatonesSemana: number;
+  /** De los que pasan, cuántos entran; de los que entran, cuántos compran; y prendas por compra. */
+  entradaBase: number;
+  conversionBase: number;
+  prendasPorTicket: number;
+  /** Parte de las ventas que se cobra en cuotas sin interés (donde existen). */
+  ventasEnCuotas: number;
+  basicos: DatosLineaRopa;
+  moda: DatosLineaRopa;
+  /** Parte de lo que se vende que es moda (el resto, básicos que se venden todo el año). */
+  fraccionModa: number;
+  /** Cómo se compra: taller nacional, importado o mayorista (de urgencia), con su costo relativo y demora. */
+  compra: {
+    /** pagosSemanas: a cuántas semanas de que llega la colección se paga cada parte del resto (después de la seña). */
+    taller: { costo: number; semanas: number; pagosSemanas: number[] };
+    importado: { costo: number; semanas: number };
+    mayorista: { costo: number; semanas: number; acierto: number };
+    reposicion: { costo: number; semanas: number };
+    sena: number;
+  };
+  /** Semanas de la temporada a precio lleno, de rebajas y de liquidación. */
+  fases: { lleno: number; rebajas: number; liquidacion: number };
+  /** Lo que se recupera de la moda que sobra al final de la temporada (se vende a un outlet). */
+  recuperoOutlet: number;
+  /** Parte de los clientes que encuentra su talle con la curva estándar y con la ajustada por datos de ventas. */
+  curva: { estandar: number; datos: number; sistemaUSD: number; mensualUSD: number };
+  vidrieraUSD: number;
+  /** Visitantes por hora que atiende bien un vendedor. */
+  visitantesPorVendedorHora: number;
+  /** Clientes por hora que entran cómodos por cada m² (probadores, caja); más que eso, se van sin comprar. */
+  clientesPorHoraM2: number;
+  serviciosUSD: number;
   calidadCompetidores: [number, number];
 }
 

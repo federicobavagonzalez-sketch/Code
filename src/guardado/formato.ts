@@ -2,6 +2,7 @@
 // versión y, si el juego cambia, las migraciones llevan las partidas viejas a la versión nueva.
 // Sin dependencias del navegador más allá de CompressionStream (también existe en Node 18+).
 
+import { TRASFONDOS } from '../datos/trasfondos';
 import { extrasFase2 } from '../motor/financiamiento/capital';
 import { crearAzar } from '../motor/nucleo/azar';
 import { VERSION_FORMATO, type EstadoPartida } from '../motor/tipos';
@@ -27,6 +28,16 @@ export const MIGRACIONES: Record<number, (x: Objeto) => Objeto> = {
       const libro = e.libro as { saldos: Objeto };
       if (libro.saldos.notasConvertibles == null) libro.saldos.notasConvertibles = 0;
       for (const h of (e.historial ?? []) as { saldos: Objeto }[]) if (h.saldos && h.saldos.notasConvertibles == null) h.saldos.notasConvertibles = 0;
+    }
+    return x;
+  },
+  // 2 → 3 (Fase 3, comercio): el fundador sabe algo de comercios según su historia.
+  2: (x) => {
+    const f = x.fundador as Objeto | undefined;
+    const con = f?.conocimiento as Objeto | undefined;
+    if (f && con && typeof con.comercio !== 'number') {
+      const t = TRASFONDOS.find((y) => y.id === f.trasfondo);
+      con.comercio = t?.conocimiento.comercio ?? 20;
     }
     return x;
   },

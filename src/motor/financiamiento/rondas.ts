@@ -158,7 +158,7 @@ export function metricasInversor(p: EstadoPartida, e: Empresa): MetricasInversor
     const serie = h.map((x) => x.indicadores[clave] ?? 0);
     crec = crecimientoDeSerie(serie, e.rubro === 'climatizacion');
     ventasUSD = serie.slice(-12).reduce((s, x) => s + x, 0) * (serie.length > 0 ? 12 / Math.min(12, serie.length) : 0);
-    clientes = e.rubro === 'alarmas' ? (ind.abonados ?? 0) : e.rubro === 'comidaRapida' ? (ind.pedidos ?? 0) / 20 : e.familia === 'hogar' ? (ind.contratos ?? 0) + (ind.trabajos ?? 0) : e.familia === 'gastronomia' ? (ind.cubiertos ?? 0) / 30 : (ind.clientes ?? 0);
+    clientes = e.rubro === 'alarmas' ? (ind.abonados ?? 0) : e.rubro === 'comidaRapida' ? (ind.pedidos ?? 0) / 20 : e.rubro === 'supermercado' ? (ind.compras ?? 0) / 12 : e.rubro === 'ropa' ? (ind.prendas ?? 0) / 4 : e.familia === 'hogar' ? (ind.contratos ?? 0) + (ind.trabajos ?? 0) : e.familia === 'gastronomia' ? (ind.cubiertos ?? 0) / 30 : (ind.clientes ?? 0);
   }
   const margen = er.ventas > 0 ? er.ebitda / er.ventas : 0;
   return {
