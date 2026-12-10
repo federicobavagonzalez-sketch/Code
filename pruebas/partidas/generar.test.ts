@@ -1,6 +1,7 @@
 // Genera las partidas de ejemplo de esta carpeta. No corre con los tests normales:
 //   GENERAR_PARTIDAS=1 npx vitest run pruebas/partidas/generar.test.ts
-// Rehacerlas solo cuando cambia el formato (y agregar la migración correspondiente).
+// Rehacerlas solo cuando cambia el formato (y agregar la migración correspondiente). Antes de rehacerlas,
+// copiar las viejas a una carpeta con su versión (como partidas/v1) para seguir probando la migración.
 
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -8,6 +9,7 @@ import { it } from 'vitest';
 import { serializar } from '../../src/guardado/formato';
 import { aplicarEnEstado, avanzar } from '../../src/motor/simulacion';
 import { decisionesIniciales, partidaCon } from '../ayudas';
+import { jugada } from '../motor/ayudas-rondas';
 
 const EJEMPLOS = [
   { archivo: 'saas-argentina-6-meses.json', rubro: 'saas', pais: 'AR', semanas: 26 },
@@ -22,4 +24,7 @@ it.runIf(process.env.GENERAR_PARTIDAS === '1')('genera las partidas de ejemplo',
     const final = avanzar(p, ej.semanas, false).estado;
     writeFileSync(join(__dirname, ej.archivo), serializar(final));
   }
+  // Una startup de software con inversores: rondas, SAFE, tabla con series y directorio.
+  const { p } = jugada('saas', 'US', 'ejemplo-startup', 52 * 3, 'inversores');
+  writeFileSync(join(__dirname, 'saas-estados-unidos-con-inversores-3-anios.json'), serializar(p));
 });

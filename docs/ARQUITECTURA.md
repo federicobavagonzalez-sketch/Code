@@ -179,7 +179,7 @@ Cada evento es un dato con:
 - Cada empresa lleva sus libros en la moneda del país donde opera; las conversiones usan el tipo de cambio del día del juego.
 - Inflación y tipo de cambio por país salen de los datos (historia aproximada) o del generador (economía aleatoria).
 - La interfaz puede mostrar cualquier monto también en "dólares de hoy" (ajustados por inflación de EE. UU.).
-- Monedas que cambiaron de nombre o quitaron ceros (por ejemplo austral → peso en Argentina) se modelan como **cambio de denominación** en una fecha: se divide todo por la misma cifra y se avisa en las noticias. Detalle en la Fase 7.
+- Monedas que cambiaron de nombre o quitaron ceros (por ejemplo austral → peso en Argentina) se modelan como **cambio de denominación** en una fecha: se divide todo por la misma cifra y se avisa en las noticias. Hecho en la Fase 2 (`src/motor/mundo/moneda.ts`): con la economía aleatoria se dispara a fin de mes cuando el dólar pasa un umbral que es dato del país (Argentina: 10.000 → se sacan 3 ceros). Se dividen los saldos, las listas que los respaldan (cobros, pagos, préstamos, notas, bienes), la tabla de accionistas, las rondas, los precios, los sueldos y la historia; los montos del año base (costo de vida, sueldo de mercado) no, porque se multiplican por el índice de precios, que también se divide. Los centavos que no cierran al redondear van a resultados acumulados. Con las épocas (Fase 7), las fechas históricas.
 
 ### 2.11 Guardado y versiones de partida
 

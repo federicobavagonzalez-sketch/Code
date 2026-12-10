@@ -5,8 +5,8 @@
 | Fase | Qué | Estado |
 | --- | --- | --- |
 | 0 | Plan, sin código | **Aprobada** (2026-12-09) |
-| 1 | Primer juego jugable (SaaS, aires, restaurante) | **Terminada** (2026-12-09), esperando prueba y OK |
-| 2 | Financiamiento completo | Pendiente |
+| 1 | Primer juego jugable (SaaS, aires, restaurante) | **Terminada** (2026-12-09); OK para seguir ("segui") |
+| 2 | Financiamiento completo | **Terminada** (2026-12-10), esperando prueba y OK |
 | 3 | Más rubros (en 4 tandas: A, B, C, D) | Pendiente |
 | 4 | Bolsa | Pendiente |
 | 5 | Patrimonio y ranking | Pendiente |
@@ -109,42 +109,110 @@ Resultado de la última corrida:
 | 2026-12-09 | Límite de crédito personal y plan de pagos | Sin límite, la deuda crecía sin fin; en la vida real te cortan el crédito y se renegocia. |
 | 2026-12-09 | La previsión de fundar simula 16 semanas en una copia | Es la forma honesta de saber cuánto gasta el negocio ya en marcha (obra, habilitación o desarrollo incluidos). |
 
+## Fase 2 — qué se hizo (2026-12-09 y 10)
+
+- **Inversores inventados con personalidad** (27): ángeles, redes de ángeles, fondos semilla, de capital de riesgo,
+  de crecimiento, family offices, private equity y plataformas de crowdfunding. Cada uno con países, rubros, etapas,
+  cheque, dureza, paciencia, cuánto ayuda y cuánto se mete.
+- **Tabla de accionistas de verdad**: acciones preferidas por serie, SAFE y notas convertibles (con tope y descuento),
+  rondas con precio (pool de opciones antes o después de la plata, anti-dilución por promedio o total), venta de
+  acciones del fundador, vesting del fundador, votos y **waterfall** (quién cobra qué si se vende la empresa,
+  con preferencias 1x/2x, participativas con tope y prioridad entre series).
+- **Levantar plata como en la vida real**: qué mira cada etapa (pre-seed a Serie D en software; ángeles, ronda privada
+  y fondos de crecimiento en aires y restaurantes), a quién contactar, reuniones semana a semana, term sheets que
+  dependen del fondo y de la competencia, negociación punto por punto, due diligence que descubre el maquillaje y
+  cierre con directorio, vesting y un plan prometido. Mientras levantás plata rendís la mitad en la operación.
+- **Otras fuentes**: deuda para startups (con warrants), aceleradoras, subsidios y concursos, crowdfunding de
+  acciones, ronda puente de tus socios y cambio de sociedad (SA, C-Corp, Delaware desde Argentina).
+- **Directorio**: se reúne cada trimestre, te mide contra el plan, la caja y el mercado, deja un acta con los
+  motivos, te advierte y, si perdés la mayoría, **te echa**. Los inversores tienen vetos (dividendos, deuda grande,
+  sueldos, emitir acciones, cerrar). La empresa sigue sin vos: crece, te diluye, quiebra o la venden y cobrás
+  según el waterfall.
+- **Pantalla "Inversores y socios"** con todo lo anterior, cada número con su "¿de dónde sale?", simulador de venta
+  y 30 términos nuevos en el glosario.
+- **Parte 5 (cierre)**: un bot nuevo, "inversores", que juega como una startup (levanta rondas cuando le falta caja
+  o cuando llega a la etapa siguiente, contesta ofertas, negocia si hay competencia y gasta lo levantado en gente y
+  publicidad); controles de la tabla de accionistas en cada mes de cada bot; partidas de ejemplo nuevas (una startup
+  con inversores) y las viejas guardadas en `pruebas/partidas/v1/` para probar que siguen abriendo.
+- **Cambio de moneda en la Argentina**: cuando el dólar pasa los 10.000 pesos, se le sacan 3 ceros al peso (como en
+  1970, 1983, 1985 y 1992). Todo se divide por mil: precios, sueldos, saldos, deudas, valuaciones, rondas y también
+  los meses pasados, para poder compararlos. Sale una noticia y la partida se frena para que la leas.
+
+### Medición: software a US$ 100 millones de ingresos recurrentes (ARR)
+
+Bot "inversores", software para pymes y luego para empresas grandes, 10 años (`DIAG_STARTUP=1`, ver CLAUDE.md):
+
+| País | Resultado en 6 partidas |
+| --- | --- |
+| EE. UU. | Llega a US$ 100 M de ARR en **6,4 a 7,4 años** en las 6. A los 10 años: US$ 190 a 310 M. Levanta seed, Serie A, B, C y D; el fundador termina con 20–25% de la empresa. A los 30 años, el directorio lo echa entre los años 13 y 17 (cuando el crecimiento se frena contra el tamaño del mercado) y los fondos venden la empresa. |
+| Argentina | Máximo de US$ 2,5 a 5,6 M de ARR: el mercado local es chico. Tres siguen operando, a dos fundadores los echa el directorio y una quiebra. |
+
+### Lo que encontraron los bots y se corrigió (parte 5)
+
+| Problema | Corrección |
+| --- | --- |
+| Las ventas a empresas grandes tenían un tope fijo de 60 negocios en curso (con 80 vendedores, casi nada para cada uno) | Cada vendedor lleva hasta ~20 negocios; el techo ahora es el mercado real: empresas medianas y grandes del país × las que usan la nube × las del nicho, de las que un 8% revisa su sistema cada año y como mucho la mitad te atiende. |
+| Sin ese tope, una empresa llegaba a miles de millones | Con el techo del mercado y una tasa de cierre de negocios más realista (base 30%: entre 20 y 35% según producto, certificación y precio). |
+| Las cuentas grandes sumaban usuarios para siempre | Se amplían durante sus primeros 6 años y después se estabilizan. |
+| Rondas tardías a 30 veces los ingresos recurrentes | En las rondas tardías pesan tus números (múltiplo del ARR): 30% en la Serie A, 55% en la B, 75% en la C y 90% en la D. Hoy una Serie D se hace a 8–12 veces el ARR. |
+| Los fondos no miraban cuánto quemás | Nuevo punto "eficiencia": dólares quemados por cada dólar nuevo de ARR (se tolera 3 en la Serie A y 1,5 en la D). |
+| Un área de soporte sin nadie aparecía "sin carga" (y nadie contrataba) | Ahora figura "Sin nadie: hace falta gente". |
+| En la Argentina, después de unos 26 años de inflación, los montos en centavos pasaban el máximo que la computadora suma sin errores (el balance hubiera dejado de cerrar) | Cambio de moneda, como en la realidad: se le sacan 3 ceros al peso cuando el dólar pasa los 10.000. Un test compara una partida con y sin el cambio: en dólares da lo mismo y el balance cierra al centavo. |
+| (Partes 3 y 4) El consumo de caja contaba como ingreso la plata de socios y préstamos; el directorio ofrecía recortar un consumo de cero | El consumo mira solo lo que sale por operar e invertir; recortar aparece solo si hay consumo. |
+
+## Decisiones de la Fase 2 (con su motivo)
+
+| Fecha | Decisión | Motivo |
+| --- | --- | --- |
+| 2026-12-09 | Formato de partida v2, con migración automática desde v1 | Las partidas de la Fase 1 siguen abriendo. |
+| 2026-12-09 | Un flujo de azar propio para todo lo financiero | Decidir rondas no cambia el resto de la partida (mismas ventas con la misma semilla). |
+| 2026-12-09 | La valuación de tu parte = la mayor entre la del rubro, el patrimonio contable y la marca de la última ronda (se sostiene 12 meses y después baja 2% por mes; a la mitad si queda poca caja) | Es como valúan los fondos sus participaciones; evita que tu patrimonio salte de un mes a otro. |
+| 2026-12-09 | Solo se negocia lo que te conviene (más valuación, menos preferencia, menos asientos...) | Pedir algo en tu contra no tiene sentido y confundía. |
+| 2026-12-09 | Cuando el directorio te echa podés fundar otra empresa | Seguís siendo accionista de la anterior, pero ya no la manejás. |
+| 2026-12-10 | El techo de las ventas a empresas grandes sale de la cantidad de empresas del país | Principio 1: el tope fijo no tenía causa y escondía que el mercado no tenía tamaño. |
+| 2026-12-10 | En rondas tardías la valuación pesa más tus números que la tabla de la etapa | Así pasa en la realidad y evita valuaciones absurdas. |
+| 2026-12-10 | Cambio de moneda en la Argentina (dólar a 10.000 → se sacan 3 ceros), dato del país | Es lo que pasó en la historia argentina y mantiene los montos en un tamaño que la computadora suma sin errores. Los centavos que no cierran al redondear (unos pocos) van a resultados acumulados. |
+
 ## Límites conocidos (para revisar en fases siguientes)
 
-- **Software a US$ 100 millones de ARR en 7–10 años**: sin fondos de inversión no se llega. El mejor bot llega a
-  ~US$ 2,5 millones de ARR a los 10 años y ~US$ 50 millones a los 30 (agresivo, EE. UU.). La Fase 2 trae los fondos;
-  ahí se vuelve a medir.
-- **La estrategia agresiva en software en EE. UU.** gana casi siempre en ese país (en Argentina no). Es coherente con
-  el rubro (crecer rápido es lo que paga), pero le falta riesgo; la Fase 2 suma presión de inversores y directorio.
-- **Trasfondo gastronómico**: abrir un restaurante cuesta casi todos tus ahorros más amigos, familia y banco; con poca
-  caja, muchos quiebran en el primer año. Es la desventaja del trasfondo, pero conviene confirmarlo jugando.
-- **Recién recibido de la facultad**: arranca con muy poca plata y casi nunca logra sostener un negocio sin trabajar
-  antes unos años. Ídem: confirmar jugando.
+- **En EE. UU., una startup de software con fondos bien llevada llega casi siempre a US$ 100 M** (6 de 6 partidas del
+  bot). Le falta más riesgo de mercado: competidores que reaccionan a lo grande, crisis del sector. Se revisa en la
+  Fase 7 (mundo y ciclos) y jugando.
+- **Desde Argentina, un software no pasa de unos pocos millones de dólares** porque solo vende en el país; vender
+  afuera llega con la expansión a otros países (Fase 7). La sociedad en Delaware ya permite que entren fondos de EE. UU.
+- **Sin fondos, software en EE. UU.**: el bot agresivo llega a ~US$ 135 M de ventas en 30 años (antes ~50 M: ahora
+  contrata soporte, lo que baja las bajas de clientes). Es un camino lento y posible, como en la realidad.
+- Crowdfunding: solo de acciones (la preventa con recompensas no está).
+- Drag-along: hoy solo cambia el texto de la venta; las ventas forzadas y las compras por fondos de private equity
+  llegan con la Fase 6 (comprar y vender empresas). La salida a bolsa, con la Fase 4.
+- La empresa que sigue sin vos se diluye sin aplicar la anti-dilución de las series (modelo mensual simplificado).
+- **Trasfondo gastronómico** y **recién recibido**: siguen siendo los arranques más difíciles (ver Fase 1); confirmar jugando.
 - Los bots juegan con reglas simples: no son buenos jugadores; sirven para encontrar errores y estrategias que ganen siempre.
+  (Ejemplo: después de vender una empresa, el bot pone el 80% de su fortuna en la siguiente.)
 
-## Lista "Cómo sé que está bien hecho" — estado al cerrar la Fase 1
+## Lista "Cómo sé que está bien hecho" — estado al cerrar la Fase 2
 
 | Punto | Estado | Cómo se verifica |
 | --- | --- | --- |
 | Dos rubros distintos no comparten pantalla ni decisiones de precio | ✅ (3 rubros) | Pantallas y acciones propias por familia; se suma cada rubro nuevo en la Fase 3 |
-| SaaS bien manejado llega a ~US$ 100 M de ARR en 7–10 años | ❌ todavía | Necesita fondos (Fase 2); hoy el techo sin fondos es ~US$ 2,5 M a 10 años |
+| SaaS bien manejado llega a ~US$ 100 M de ARR en 7–10 años | ✅ en EE. UU. | Bot "inversores": 6,4–7,4 años en 6 de 6 partidas. Desde Argentina no (mercado chico) hasta poder vender afuera (Fase 7) |
 | Aires: gana antes, crece más lento, escala por sucursales/franquicias/compras | ✅ en parte | Gana desde el primer año y crece por sucursales; franquicias y compras en Fases 3 y 6 |
 | Restaurante: gana poco por local y crece de a un local | ✅ | Bots: ~5–10% de EBITDA por local, se abre de a un local |
 | Biotecnológica: vale miles de millones sin vender y puede caer casi a cero | Pendiente | Fase 3 (tanda A) + Fase 4 |
 | Ninguna estrategia fija domina | ✅ | `npm run bots`: la más ganadora terminó primera en 8 de 36 grupos |
-| Se puede quebrar y te pueden echar | ✅ quiebra / pendiente despido | Bots: quiebras en los 3 rubros; el directorio llega en la Fase 2 |
+| Se puede quebrar y te pueden echar | ✅ | Bots: quiebras en los 3 rubros; el directorio echa al fundador (tests y bots, en EE. UU. y Argentina) |
 | Ningún número importante sin explicación | ✅ | Test "cada número se explica" |
-| Dilución y waterfall = cuenta a mano | ✅ dilución / pendiente waterfall | Test de amigos y familia; waterfall en la Fase 2 |
+| Dilución y waterfall = cuenta a mano | ✅ | Tests con cuentas a mano (rondas, SAFE, notas, anti-dilución, preferencias); en cada mes de cada bot, una venta reparte exactamente su precio |
 | Llegar al top 100 lleva décadas | Pendiente | Fase 5 |
 | Un trimestre con el mundo completo < 2 s | ✅ con el mundo de la Fase 1 | Test de rendimiento (hoy ~15 ms por trimestre); se vuelve a medir con los 100 magnates (Fase 5) |
 | Partida exportada abre igual en compu y celular | ✅ | Test: exportar → importar → seguir da lo mismo; partidas de ejemplo en `pruebas/partidas/` |
 
-## Plan de la Fase 2 — Financiamiento completo (se detalla y arranca después del OK)
+## Plan de la Fase 3 — Más rubros, tanda A (se detalla y arranca después del OK)
 
-Ángeles, SAFE y notas convertibles, fondos de pre-seed a Serie D (inventados, con personalidad), term sheets
-negociables (valuación, preferencia de liquidación, anti-dilución, asientos en el directorio), tabla de accionistas,
-waterfall a la venta, directorio que puede echarte, aceleradoras y subsidios. Con eso se vuelve a medir el camino
-del software a US$ 100 M de ARR.
+Once rubros, cuatro familias nuevas (ver `RUBROS.md`): software con licencia y app de consumo; alarmas y monitoreo;
+comida rápida; industria (electrodomésticos, indumentaria); biotecnología y dispositivos médicos (proyectos largos
+con aprobaciones: valen mucho sin vender y pueden caer a casi nada); marca propia online; supermercado y tienda de
+ropa. Cada familia nueva con su pantalla, sus decisiones, sus riesgos y su valuación, y bots que la prueben 30 años.
 
 ## Plan de la Fase 1 (cada parte termina con un commit)
 

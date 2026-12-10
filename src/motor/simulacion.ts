@@ -38,6 +38,7 @@ import { parteFundador } from './financiamiento/waterfall';
 import { marcaVigente, mesesDeCaja, valuacion } from './empresa/valuacion';
 import { cierreMesFundador, crearFundador, movimientosVacios, trabajoPosible } from './fundador';
 import { avanzarClima, avanzarEconomia, crearMundo } from './mundo/economia';
+import { revisarCambioDeMoneda } from './mundo/moneda';
 import { crearFlujos } from './nucleo/azar';
 import { textoFecha } from './nucleo/calendario';
 import { formatoMoneda, formatoNumero, formatoPorcentaje, redondear, type Centavos } from './nucleo/dinero';
@@ -731,6 +732,10 @@ export function semanaEnEstado(p: EstadoPartida): Suceso[] {
     const personales = [...cierreMesFundador(p, patrimonioEnEmpresas(p)), ...revisarLogros(p)];
     agregarNoticias(p, personales);
     todos.push(...personales);
+    // Con el mes ya cerrado en todos los libros, si algún país le saca ceros a su moneda, es ahora.
+    const moneda = revisarCambioDeMoneda(p);
+    agregarNoticias(p, moneda);
+    todos.push(...moneda);
   }
   p.semana++;
   return todos;

@@ -7,6 +7,7 @@ import { TRASFONDOS } from '../../datos/trasfondos';
 import { fechaDe, monedaDe, RUBROS } from '../../motor/contexto';
 import { costoDeVidaHoy, edadFundador, tasaDeudaPersonal, trabajoPosible } from '../../motor/fundador';
 import { textoFase } from '../../motor/mundo/economia';
+import { indiceDesdeElInicio } from '../../motor/mundo/moneda';
 import { fecha, textoFecha } from '../../motor/nucleo/calendario';
 import { formatoMoneda, formatoMonedaCorto, formatoNumero, formatoPorcentaje } from '../../motor/nucleo/dinero';
 import { parteFundador } from '../../motor/financiamiento/waterfall';
@@ -139,7 +140,8 @@ export function Vos() {
                 <tr><td><Termino id="inflacion">Inflación anual</Termino></td><td className="n">{formatoPorcentaje(pais.inflacionAnual, 1)}</td></tr>
                 {f.pais !== 'US' && <tr><td><Termino id="tipoDeCambio">Dólar</Termino></td><td className="n">{formatoMoneda(Math.round(pais.tipoDeCambio * 100), moneda)}</td></tr>}
                 <tr><td>Tasa de interés de referencia</td><td className="n">{formatoPorcentaje(pais.tasaBase, 1)}</td></tr>
-                <tr><td>Precios desde que empezaste</td><td className="n">+{formatoPorcentaje(pais.indicePrecios - 1, 0)}</td></tr>
+                <tr><td>Precios desde que empezaste</td><td className="n">+{formatoPorcentaje(indiceDesdeElInicio(pais) - 1, 0)}</td></tr>
+                {(pais.escalaMoneda ?? 1) > 1 && <tr><td><Termino id="cambioDeMoneda">Cambios de moneda</Termino></td><td className="n">{formatoNumero(pais.escalaMoneda ?? 1, 0)} pesos viejos = 1 de hoy</td></tr>}
               </tbody>
             </table>
           </div>

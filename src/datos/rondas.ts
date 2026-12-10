@@ -46,6 +46,8 @@ export const ETAPAS: Record<EtapaRonda, DatosEtapa> = {
     terminos: { preferencia: 1, participativa: false, asientos: 1, independiente: true, vetos: true, vestingFundador: true, pool: 0.12 },
     semanasDiligencia: 5,
     gastosUSD: 70_000,
+    pesoNumeros: 0.3,
+    quemaTolerada: 3,
   },
   serieB: {
     id: 'serieB',
@@ -60,6 +62,8 @@ export const ETAPAS: Record<EtapaRonda, DatosEtapa> = {
     terminos: { preferencia: 1, participativa: false, asientos: 1, independiente: false, vetos: true, vestingFundador: false, pool: 0.1 },
     semanasDiligencia: 6,
     gastosUSD: 150_000,
+    pesoNumeros: 0.55,
+    quemaTolerada: 2.5,
   },
   serieC: {
     id: 'serieC',
@@ -74,6 +78,8 @@ export const ETAPAS: Record<EtapaRonda, DatosEtapa> = {
     terminos: { preferencia: 1, participativa: false, asientos: 1, independiente: false, vetos: true, vestingFundador: false, pool: 0.08 },
     semanasDiligencia: 8,
     gastosUSD: 300_000,
+    pesoNumeros: 0.75,
+    quemaTolerada: 2,
   },
   serieD: {
     id: 'serieD',
@@ -88,6 +94,8 @@ export const ETAPAS: Record<EtapaRonda, DatosEtapa> = {
     terminos: { preferencia: 1, participativa: false, asientos: 0, independiente: false, vetos: true, vestingFundador: false, pool: 0.06 },
     semanasDiligencia: 8,
     gastosUSD: 500_000,
+    pesoNumeros: 0.9,
+    quemaTolerada: 1.5,
   },
   angeles: {
     id: 'angeles',

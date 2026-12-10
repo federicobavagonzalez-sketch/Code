@@ -13,10 +13,11 @@ Lo central: **cada rubro se siente distinto de verdad** (pantallas, precios, cos
 
 ## Fase actual
 
-- Fase 0 (plan): aprobada el 2026-12-09 ("OK a todo").
-- **Fase 1 — primer juego jugable: terminada, esperando que la pruebe quien encargó el juego.**
-  No arrancar la Fase 2 sin su OK. Resultados, límites conocidos y plan en `docs/PROGRESO.md`.
-- Países de la Fase 1: Argentina y Estados Unidos. Época: solo el presente (2026). Una empresa a la vez.
+- Fase 0 (plan): aprobada el 2026-12-09 ("OK a todo"). Fase 1 (primer juego jugable): OK el 2026-12-09 ("segui").
+- **Fase 2 — financiamiento completo: terminada, esperando que la pruebe quien encargó el juego.**
+  No arrancar la Fase 3 sin su OK. Resultados, límites conocidos y plan en `docs/PROGRESO.md`.
+- Países: Argentina y Estados Unidos. Época: solo el presente (2026). Una empresa a la vez que manejás
+  (si el directorio te echa, seguís de accionista y podés fundar otra).
 
 ## Cómo trabajar con quien encargó el juego
 
@@ -93,8 +94,11 @@ Lo central: **cada rubro se siente distinto de verdad** (pantallas, precios, cos
 
 - `npm install` (una vez) · `npm run dev` (juego en http://localhost:5173) · `npm run build` (versión publicable en `dist/`).
 - `npm test`: tests del motor, humo, rendimiento y guardado (segundos).
-- `npm run bots`: bots jugando 30 años en los 3 rubros, 2 países, 8 estrategias (unos minutos). Ajustes: `SEMILLAS=10 ANIOS=40`.
+- `npm run bots`: bots jugando 30 años en los 3 rubros, 2 países, 9 estrategias (una, "inversores", levanta rondas) (unos minutos). Ajustes: `SEMILLAS=10 ANIOS=40`.
 - Calibración (tabla para mirar a ojo): `CALIBRAR=1 npx vitest run --config vitest.bots.config.ts pruebas/bots/calibracion.test.ts --reporter=verbose`, con filtros `RUBRO`, `PAIS`, `PERFIL` (separados por coma), `ANIOS`, `SEMILLAS`, `TRASFONDO`, `DETALLE=1`.
 - Diagnóstico de resultados por año: `DIAG=1 RUBRO=… PAIS=… PERFIL=… npx vitest run --config vitest.bots.config.ts pruebas/bots/diagnostico.test.ts --reporter=verbose`.
-- Regenerar partidas de ejemplo (si cambia el formato): `GENERAR_PARTIDAS=1 npx vitest run pruebas/partidas/generar.test.ts`.
+- Startups con inversores año por año (ARR, rondas, parte del fundador): `DIAG_STARTUP=1 PAIS=US,AR ANIOS=10 SEMILLAS=6 npx vitest run --config vitest.bots.config.ts pruebas/bots/startups.test.ts --reporter=verbose` (`SAAS=1` detalle de clientes y equipo, `DETALLE=1` rechazos).
+- Cómo ven los inversores a una empresa cada 6 meses: `DIAG_RONDAS=1 RUBRO=… PAIS=… PERFIL=…` con `pruebas/bots/rondas-diag.test.ts`; una ronda paso a paso: `VER=1 ETAPA=… INST=… MONTO=…` con `pruebas/bots/ronda-ver.test.ts`.
+- Partidas para mirar la interfaz (con directorio, oferta, advertencia, sin vos): `UI_PARTIDAS=carpeta npx vitest run --config vitest.bots.config.ts pruebas/bots/partida-ui.test.ts`.
+- Regenerar partidas de ejemplo (si cambia el formato; antes copiar las viejas a `pruebas/partidas/vN/`): `GENERAR_PARTIDAS=1 npx vitest run pruebas/partidas/generar.test.ts`.
 - Link privado de prueba: `npm run build` y publicar `dist/` con la herramienta de artefactos (index.html + assets/).

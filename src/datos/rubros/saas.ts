@@ -121,8 +121,11 @@ export const RUBRO_SAAS: DatosRubroSoftware = {
   comisionCobro: 0.03,
   certificacion: { costoUSD: 60_000, semanas: 26, renovacionUSD: 30_000 },
   oportunidadesPorVendedorMes: 2.6,
+  enMercadoAnualGrandes: 0.08,
+  alcanceMaximoGrandes: 0.5,
+  aniosExpansionGrande: 6,
   cicloVentaSemanas: [12, 36],
-  cierreBase: 0.5,
+  cierreBase: 0.3,
   clientesPorAgente: { pyme: 450, grande: 25 },
   calidadCompetidores: [38, 66],
 };

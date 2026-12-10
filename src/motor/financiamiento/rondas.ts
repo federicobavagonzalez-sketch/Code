@@ -84,6 +84,11 @@ export interface MetricasInversor {
   margenEbitda: number;
   /** Retención neta de ingresos (software). 0 si no aplica. */
   nrr: number;
+  /**
+   * Software: plata quemada en los últimos 12 meses por cada dólar nuevo de ingresos recurrentes
+   * ("burn multiple"). 0 si no quema plata; 9 si quema sin sumar ingresos.
+   */
+  multiploQuema: number;
   mesesCaja: number;
   meses: number;
   clientes: number;
@@ -131,8 +136,14 @@ export function metricasInversor(p: EstadoPartida, e: Empresa): MetricasInversor
   let arrUSD = 0;
   let nrr = 0;
   let clientes = 0;
+  let multiploQuema = 0;
   if (e.familia === 'software') {
     arrUSD = ind.arrUSD ?? 0;
+    // Quema: lo que salió de la caja por operar e invertir (sin contar lo que pusieron los socios).
+    const quemaUSD = -ult.reduce((s, c) => s + aUSD(p, e.pais, c.flujo.operativo + c.flujo.inversion), 0) * anualizar;
+    const arrAntes = h.length > ult.length ? (h[h.length - ult.length - 1].indicadores.arrUSD ?? 0) : 0;
+    const nuevoArr = (arrUSD - arrAntes) * anualizar;
+    multiploQuema = quemaUSD <= 0 ? 0 : nuevoArr <= 0 ? 9 : Math.min(9, quemaUSD / nuevoArr);
     crec = crecimientoDeSerie([...h.map((x) => x.indicadores.arrUSD ?? 0)], false);
     ventasUSD = aUSD(p, e.pais, er.ventas) * anualizar;
     nrr = fam.metricas(p, e).find((m) => m.id === 'nrr')?.valor ?? 0;
@@ -154,6 +165,7 @@ export function metricasInversor(p: EstadoPartida, e: Empresa): MetricasInversor
     ebitdaUSD: ventasUSD * margen,
     margenEbitda: margen,
     nrr,
+    multiploQuema,
     mesesCaja: Number.isFinite(caja.meses) ? caja.meses : 99,
     meses: h.length,
     clientes,
@@ -177,6 +189,7 @@ export function numerosMostrados(m: MetricasInversor, presentacion: ProcesoRonda
     ebitdaUSD: m.ebitdaUSD + Math.abs(m.ventasUSD) * 0.08,
     margenEbitda: m.margenEbitda + 0.08,
     nrr: m.nrr > 0 ? m.nrr + 0.12 : 0,
+    multiploQuema: m.multiploQuema * 0.7,
   };
 }
 
@@ -277,6 +290,18 @@ export function evaluarEtapa(p: EstadoPartida, e: Empresa, etapa: EtapaRonda, m:
       add('crecimiento', 'Crecimiento', nivelCrec(min.crecimiento ?? 0.5), 0.4, `Crecimiento anual: ${crecTxt} (se espera ${formatoPorcentaje(min.crecimiento ?? 0.5, 0)} o más).`, `Les parece poco el crecimiento para una ${d.nombre} (${crecTxt} por año).`);
       add('retencion', 'Retención', m.nrr > 0 ? limitar(0.5 + (m.nrr - 1) * 2.5, 0, 1) : 0.35, 0.1, m.nrr > 0 ? `Retención neta de ingresos: ${formatoPorcentaje(m.nrr, 0)}.` : 'Sin datos de retención todavía.', 'Les preocupa cuántos clientes se van: la retención es baja.');
       add('equipo', 'Equipo', limitar(eq.valor + Math.min(0.2, e.equipo.ejecutivos.length * 0.06), 0, 1), 0.1, `Equipo: ${formatoNumero(eq.valor * 100, 0)}/100 y ${e.equipo.ejecutivos.length} ejecutivos.`, 'Quieren ver un equipo directivo más armado (directores de cada área).');
+      // Eficiencia: cuánta plata quemás por cada dólar nuevo de ingresos recurrentes. Cuanto más
+      // avanzada la ronda, menos se tolera (y más pesa).
+      const tolera = d.quemaTolerada ?? 3;
+      const efic = m.multiploQuema <= 0 ? 1 : limitar(0.5 + 0.5 * Math.log2(tolera / Math.max(0.05, m.multiploQuema)), 0, 1);
+      add(
+        'eficiencia',
+        'Eficiencia',
+        efic,
+        0.05 + 0.05 * d.orden - 0.1,
+        m.multiploQuema <= 0 ? 'No estás quemando plata.' : `Quemás ${formatoNumero(m.multiploQuema, 1)} dólares por cada dólar nuevo de ingresos recurrentes (en una ${d.nombre} se tolera hasta ${formatoNumero(tolera, 1)}).`,
+        `Queman mucha plata para lo que crecen: ${formatoNumero(m.multiploQuema, 1)} dólares por cada dólar nuevo de ingresos recurrentes.`,
+      );
       break;
     }
     case 'angeles': {
@@ -338,6 +363,15 @@ export function evaluarEtapa(p: EstadoPartida, e: Empresa, etapa: EtapaRonda, m:
     );
     if (aj.valuacion !== 1) pasos.push(`× ${formatoNumero(aj.valuacion, 2)} por el país (riesgo y mercado más chico).`);
     pasos.push(`× ${formatoNumero(humor, 2)} por el humor de los inversores (euforia > 1, sequía < 1).`);
+    // En las rondas tardías se paga por los números (un múltiplo de los ingresos recurrentes), no por la etapa.
+    const w = d.pesoNumeros ?? 0;
+    if (w > 0 && fundamental > 0) {
+      const porEtapa = preMoney;
+      preMoney = redondear(Math.exp((1 - w) * Math.log(porEtapa) + w * Math.log(fundamental)));
+      pasos.push(
+        `En una ${d.nombre} pesan sobre todo tus números: ${formatoPorcentaje(w, 0)} lo que vale la empresa por sus métricas (${formatoMoneda(fundamental, moneda)}) y ${formatoPorcentaje(1 - w, 0)} lo típico de la etapa (${formatoMoneda(porEtapa, moneda)}) → ${formatoMoneda(preMoney, moneda)}.`,
+      );
+    }
     if (fundamental * 0.9 > preMoney) {
       preMoney = redondear(fundamental * 0.9);
       pasos.push(`Pero tus números ya valen más: se toma el 90% de la valuación por métricas (${formatoMoneda(fundamental, moneda)}).`);
@@ -550,6 +584,7 @@ function aRegistro(m: MetricasInversor): Record<string, number> {
     ebitdaUSD: m.ebitdaUSD,
     margenEbitda: m.margenEbitda,
     nrr: m.nrr,
+    multiploQuema: m.multiploQuema,
     clientes: m.clientes,
     productoLanzado: m.productoLanzado ? 1 : 0,
   };
@@ -565,6 +600,7 @@ function deRegistro(r: Record<string, number>, real: MetricasInversor): Metricas
     ebitdaUSD: r.ebitdaUSD ?? real.ebitdaUSD,
     margenEbitda: r.margenEbitda ?? real.margenEbitda,
     nrr: r.nrr ?? real.nrr,
+    multiploQuema: r.multiploQuema ?? real.multiploQuema,
     clientes: r.clientes ?? real.clientes,
     productoLanzado: (r.productoLanzado ?? 0) > 0 || real.productoLanzado,
   };

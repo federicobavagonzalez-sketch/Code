@@ -385,9 +385,18 @@ function semana(p: EstadoPartida, e: Empresa, az: EstadoAzar): Suceso[] {
   if (listo && o.vendeA.grandes) {
     const capVentas = capacidadArea(p, e, 'ventas', bonusCom).valor;
     const ferias = (e.marketing.gastoEfectivo['ferias'] ?? 0) > 0 ? 0.3 : 0;
-    const ritmo = capVentas * D.oportunidadesPorVendedorMes * MESES_POR_SEMANA * (0.4 + e.marketing.conocimiento * 1.5 + ferias) * (1 + bonusCom);
+    const ritmoVendedores = capVentas * D.oportunidadesPorVendedorMes * MESES_POR_SEMANA * (0.4 + e.marketing.conocimiento * 1.5 + ferias) * (1 + bonusCom);
+    // El mercado de empresas grandes es chico: de las del nicho que todavía no son clientes ni están
+    // hablando con vos, solo algunas revisan su sistema cada año, y no todas te van a atender.
+    // Con muchos vendedores te acercás a ese techo (rendimientos decrecientes).
+    const potencialG = dp.empresasGrandes * dp.adopcionNube * D.fraccionNicho;
+    const libres = Math.max(0, potencialG - o.cuentas.length - o.oportunidades.length);
+    const techoG = (libres * D.enMercadoAnualGrandes * D.alcanceMaximoGrandes) / 52;
+    const ritmo = techoG > 0 ? techoG * (1 - Math.exp(-ritmoVendedores / techoG)) : 0;
     const nuevasOp = poisson(az, ritmo);
-    for (let i = 0; i < nuevasOp && o.oportunidades.length < 60; i++) {
+    // Cada vendedor lleva unas 20 oportunidades abiertas como mucho.
+    const tope = Math.max(60, Math.ceil(capVentas * 20));
+    for (let i = 0; i < nuevasOp && o.oportunidades.length < tope; i++) {
       const [umin, umax] = D.usuariosGrande;
       const usuarios = Math.round(limitar(Math.exp(Math.log(umin) + (Math.log(umax) - Math.log(umin)) * Math.pow(entre(az, 0, 1), 1.6)), umin, umax));
       const ciclo = Math.round(entre(az, D.cicloVentaSemanas[0], D.cicloVentaSemanas[1]) * (1 + (usuarios / umax) * 0.4) * (1 - bonusCom * 0.4));
@@ -475,9 +484,11 @@ function semana(p: EstadoPartida, e: Empresa, az: EstadoAzar): Suceso[] {
       s.mrrPerdido += c.mrr;
       continue;
     }
+    // Las cuentas suman usuarios durante sus primeros años; después ya tienen a toda su gente adentro.
+    const madurez = limitar(1 - (p.semana - c.semanaAlta) / (52 * D.aniosExpansionGrande), 0, 1);
     const antes = c.mrr;
-    c.mrr = redondear(c.mrr * (1 + expG * MESES_POR_SEMANA));
-    c.usuarios = Math.round(c.usuarios * (1 + expG * MESES_POR_SEMANA) * 1000) / 1000;
+    c.mrr = redondear(c.mrr * (1 + expG * madurez * MESES_POR_SEMANA));
+    c.usuarios = Math.round(c.usuarios * (1 + expG * madurez * MESES_POR_SEMANA) * 1000) / 1000;
     s.mrrExpansion += c.mrr - antes;
     quedan.push(c);
   }
@@ -844,7 +855,8 @@ function sobrecarga(p: EstadoPartida, e: Empresa): Record<string, number> {
   const o = op(e);
   const sop = capacidadArea(p, e, 'soporte').valor;
   const nec = necesidadSoporte(o);
-  return { ingenieria: 0.95, ventas: 0.9, soporte: sop > 0 ? nec / sop : 0, administracion: totalPersonas(e) / Math.max(1, personas(area(e, 'administracion')) * 30) };
+  // Sin nadie en soporte y con clientes que atender, el área está desbordada (10 = "falta gente").
+  return { ingenieria: 0.95, ventas: 0.9, soporte: sop > 0 ? nec / sop : nec >= 0.05 ? 10 : 0, administracion: totalPersonas(e) / Math.max(1, personas(area(e, 'administracion')) * 30) };
 }
 
 function variables(p: EstadoPartida, e: Empresa): Record<string, number> {

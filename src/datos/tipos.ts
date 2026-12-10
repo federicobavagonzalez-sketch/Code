@@ -95,6 +95,8 @@ export interface DatosPais {
   adopcionNube: number;
   /** Riesgos del país que mueven la probabilidad de algunos eventos (1 = normal). */
   riesgos: { juicios: number; inseguridad: number; burocracia: number };
+  /** Cambio de moneda: cuando el dólar llega a este valor, se le sacan `ceros` ceros a la moneda. */
+  cambioDeMoneda?: { umbralTipoDeCambio: number; ceros: number };
 }
 
 export interface DatosSociedad {
@@ -235,6 +237,12 @@ export interface DatosRubroSoftware extends DatosRubroBase {
   comisionCobro: number;
   certificacion: { costoUSD: number; semanas: number; renovacionUSD: number };
   oportunidadesPorVendedorMes: number;
+  /** Fracción de las empresas grandes del nicho que revisa o cambia de sistema cada año. */
+  enMercadoAnualGrandes: number;
+  /** De las que están buscando, la parte que como mucho llega a hablar con vos (el resto ya tiene proveedor elegido). */
+  alcanceMaximoGrandes: number;
+  /** Años durante los que una cuenta grande sigue sumando usuarios (después se estabiliza). */
+  aniosExpansionGrande: number;
   cicloVentaSemanas: [number, number];
   cierreBase: number;
   clientesPorAgente: { pyme: number; grande: number };
@@ -492,6 +500,13 @@ export interface DatosEtapa {
   semanasDiligencia: number;
   /** Abogados, auditoría y viajes, en dólares. */
   gastosUSD: number;
+  /**
+   * Software: cuánto pesan tus números (múltiplo de los ingresos recurrentes) frente a la valuación
+   * típica de la etapa (0 = solo la etapa, 1 = solo los números). Las rondas tardías se valúan por números.
+   */
+  pesoNumeros?: number;
+  /** Software: cuánta plata quemada por cada dólar nuevo de ingresos recurrentes se tolera en esta etapa. */
+  quemaTolerada?: number;
 }
 
 export type TipoPrograma = 'aceleradora' | 'subsidio' | 'concurso';

@@ -58,8 +58,22 @@ describe('guardado', () => {
   it('las partidas de ejemplo abren, están al día y se pueden seguir jugando sin romper nada', () => {
     const carpeta = join(__dirname, 'partidas');
     const archivos = readdirSync(carpeta).filter((f) => f.endsWith('.json'));
+    expect(archivos.length).toBeGreaterThanOrEqual(4);
+    for (const f of archivos) {
+      expect(JSON.parse(readFileSync(join(carpeta, f), 'utf8')).version, f).toBe(VERSION_FORMATO);
+      const p = deserializar(readFileSync(join(carpeta, f), 'utf8'));
+      expect(invariantes(p), f).toEqual([]);
+      const r = avanzar(p, 8, false).estado;
+      expect(invariantes(r), f).toEqual([]);
+    }
+  });
+
+  it('las partidas guardadas con formatos viejos (en partidas/v1) se migran y se siguen jugando', () => {
+    const carpeta = join(__dirname, 'partidas', 'v1');
+    const archivos = readdirSync(carpeta).filter((f) => f.endsWith('.json'));
     expect(archivos.length).toBeGreaterThanOrEqual(3);
     for (const f of archivos) {
+      expect(JSON.parse(readFileSync(join(carpeta, f), 'utf8')).version, f).toBe(1);
       const p = deserializar(readFileSync(join(carpeta, f), 'utf8'));
       expect(p.version, f).toBe(VERSION_FORMATO);
       expect(invariantes(p), f).toEqual([]);

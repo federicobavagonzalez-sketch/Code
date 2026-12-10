@@ -7,6 +7,9 @@ import { PAISES } from '../../src/datos/paises';
 import { aUSD, empresasActivas } from '../../src/motor/contexto';
 import { area, personas, sueldoArea } from '../../src/motor/empresa/equipo';
 import { evaluarPrestamo, gananciasDistribuibles } from '../../src/motor/empresa/finanzas';
+import { mesesDeCaja } from '../../src/motor/empresa/valuacion';
+import { ofertaDeudaVenture } from '../../src/motor/financiamiento/fuentes';
+import { etapasDe, evaluarEtapa, metricasInversor } from '../../src/motor/financiamiento/rondas';
 import { familiaDe } from '../../src/motor/familias';
 import { costoDeVidaHoy, costoDeVidaPleno, sueldoBrutoParaVivir } from '../../src/motor/fundador';
 import { aplicarEnEstado, preverFundacion, type Accion, type ConfigEmpresa } from '../../src/motor/simulacion';
@@ -34,6 +37,8 @@ export interface Perfil {
   azar?: boolean;
   /** Intenta cosas raras para buscar trampas. */
   tramposo?: boolean;
+  /** Juega como una startup: levanta rondas con inversores y gasta lo levantado para crecer rápido. */
+  inversores?: boolean;
 }
 
 export const PERFILES: Perfil[] = [
@@ -45,6 +50,7 @@ export const PERFILES: Perfil[] = [
   { nombre: 'precioMaximo', aporte: 0.7, precio: 1.8, marketing: 0.06, dotacion: 1, deuda: 'siFalta', expandir: true, sueldo: 1, dividendos: true, amigos: true },
   { nombre: 'azar', aporte: 0.7, precio: 1, marketing: 0.06, dotacion: 1, deuda: 'siFalta', expandir: true, sueldo: 1, dividendos: true, amigos: true, azar: true },
   { nombre: 'tramposo', aporte: 0.7, precio: 1, marketing: 0.06, dotacion: 1, deuda: 'siFalta', expandir: true, sueldo: 1, dividendos: true, amigos: true, tramposo: true },
+  { nombre: 'inversores', aporte: 0.8, precio: 1, marketing: 0.12, dotacion: 1.2, deuda: 'siFalta', expandir: true, sueldo: 0.8, dividendos: false, amigos: true, inversores: true },
 ];
 
 /** Azar propio del bot (no toca el de la partida). */
@@ -113,6 +119,8 @@ export function fundar(p: EstadoPartida, bot: Bot, pais: PaisId): boolean {
     const cfg = configEmpresa(p, bot.rubro, casiTodo === -1 ? Math.max(pf.aporte, 0.9) : pf.aporte, resto);
     cfg.nombre = `${cfg.nombre} ${p.empresas.length + 1}`;
     cfg.sueldoFundador = 0;
+    // Quien piensa levantar inversión arranca con una sociedad en la que los fondos pueden entrar.
+    if (pf.inversores) cfg.sociedad = pais === 'AR' ? 'sa' : 'ccorp';
     if (pf.amigos && p.fundador.amigosFamiliaDisponible > 0) {
       const disp = Math.floor(p.fundador.amigosFamiliaDisponible * p.mundo.paises[pais].indicePrecios * 0.6);
       if (disp > 0) cfg.amigos = { monto: disp, fraccion: 0.2 };
@@ -202,6 +210,8 @@ function marketing(p: EstadoPartida, bot: Bot, e: Empresa, inicio = false): void
   const pisoUSD = (e.pais === 'AR' ? 800 : 2500) * (pf.marketing / 0.06);
   const piso = Math.round((pisoUSD / Math.max(1e-9, aUSD(p, e.pais, 100))) * 100);
   let total = Math.max(piso, Math.round(u.ventas * pf.marketing));
+  // Una startup con plata de inversores pone en marketing cerca de un tercio de lo que gasta por mes.
+  if (pf.inversores && conInversores(e)) total = Math.max(total, Math.round((caja(e.libro) / MESES_OBJETIVO) * 0.3));
   if (pf.azar) total = Math.round(total * bot.az.entre(0, 2.5));
   // Nunca más de un sexto de la caja por mes.
   total = Math.min(total, Math.max(0, Math.round(caja(e.libro) / 6)));
@@ -249,7 +259,11 @@ export function mensual(p: EstadoPartida, bot: Bot): void {
   if (Math.abs(sueldo - e.politicas.sueldoFundador) > cv * 0.1) hacer(p, bot, { tipo: 'sueldoFundador', empresaId: e.id, monto: sueldo });
 
   // Equipo según la carga.
-  if (o.tipo === 'software') {
+  if (pf.inversores) levantar(p, bot, e);
+  if (o.tipo === 'software' && pf.inversores && conInversores(e)) {
+    crecerStartup(p, bot, e, u.ventas, u.gastos, u.ebitda);
+    ajustarArea(p, bot, e, 'soporte', carga.soporte ?? 0, 0);
+  } else if (o.tipo === 'software') {
     const mrrUSD = aUSD(p, e.pais, familiaDe(e).indicadores(p, e).mrr);
     const ingA = area(e, 'ingenieria');
     const costoIng = sueldoArea(p, e, ingA) * 1.35;
@@ -315,9 +329,116 @@ export function mensual(p: EstadoPartida, bot: Bot): void {
   const hist = e.historial;
   const ventasAntes = hist.length >= 15 ? estadoResultados(sumarMovimientos(hist.slice(-15, -12))).ventas : 0;
   const creciendo = ventasAntes > 0 ? (u.ventas * 3) / ventasAntes > 1.15 : u.ventas > 0;
-  if (pf.nombre !== 'agresivo' && bot.meses > 30 && anio.ebitda < 0 && mesesCaja < 1.5 && !creciendo && e.mora.vencido === 0) {
+  if (pf.nombre !== 'agresivo' && !(pf.inversores && conInversores(e)) && bot.meses > 30 && anio.ebitda < 0 && mesesCaja < 1.5 && !creciendo && e.mora.vencido === 0) {
     hacer(p, bot, { tipo: 'cerrarEmpresa', empresaId: e.id });
   }
+}
+
+// ---------------- Startup con inversores ----------------
+
+/** Meses que tiene que durar la plata levantada (lo que suelen pedir los fondos: 18 a 24). */
+const MESES_OBJETIVO = 20;
+
+/** Si la empresa ya recibió plata de inversores (rondas, SAFE o notas). */
+function conInversores(e: Empresa): boolean {
+  return e.financiamiento.rondas.some((r) => (r.tipo === 'ronda' || r.tipo === 'safe' || r.tipo === 'nota') && r.monto > 0);
+}
+
+function financiar(p: EstadoPartida, bot: Bot, e: Empresa, accion: Record<string, unknown>): boolean {
+  return hacer(p, bot, { tipo: 'financiamiento', empresaId: e.id, accion } as Accion);
+}
+
+/** Con plata de inversores: contrata hasta gastar la caja en unos 20 meses; si la caja se achica, recorta. */
+function crecerStartup(p: EstadoPartida, bot: Bot, e: Empresa, ventas: number, gastos: number, ebitda: number): void {
+  const o = e.operacion;
+  if (o.tipo !== 'software') return;
+  const c = caja(e.libro);
+  // Lo que puede gastar por mes: lo que vende más la caja repartida en unos 20 meses.
+  const presupuesto = ventas + c / MESES_OBJETIVO;
+  const runway = mesesDeCaja(e).meses;
+  const ing = area(e, 'ingenieria');
+  const ven = area(e, 'ventas');
+  const arrUSD = aUSD(p, e.pais, familiaDe(e).indicadores(p, e).mrr) * 12;
+  // Con un millón de dólares de ingresos recurrentes (en Argentina, donde el mercado de pymes es mucho
+  // más chico, con 300.000), sale también a buscar empresas grandes.
+  if (!o.vendeA.grandes && arrUSD > (e.pais === 'AR' ? 300_000 : 1_000_000)) fam(p, bot, e, { tipo: 'vendeA', pymes: true, grandes: true });
+  // Las empresas grandes piden la certificación de seguridad.
+  if (o.vendeA.grandes && o.certificacion.estado === 'no' && runway > 9) fam(p, bot, e, { tipo: 'certificar' });
+  if (gastos < presupuesto * 0.85 && runway > 9) {
+    // Como mucho un 20% más de gente por mes (contratar y entrenar lleva tiempo). Ingeniería, hasta
+    // lo que el producto aprovecha (unas 6 personas más una cada US$ 300.000 de ingresos recurrentes);
+    // el resto va a ventas, que es lo que trae clientes grandes.
+    const topeIng = Math.round(6 + arrUSD / 300_000);
+    if (ing.objetivo < topeIng) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'ingenieria', objetivo: Math.min(topeIng, ing.objetivo + Math.max(1, Math.round(personas(ing) * 0.2))) });
+    if (o.vendeA.grandes) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'ventas', objetivo: ven.objetivo + Math.max(1, Math.round(personas(ven) * 0.2)) });
+  } else if (runway < 6 && ebitda < 0 && !levantandoAhora(e)) {
+    // Sin plata a la vista: recorta un 15% para estirar la caja.
+    const menos = (a: typeof ing, minimo: number) => Math.max(minimo, Math.floor(personas(a) * 0.85));
+    hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'ingenieria', objetivo: menos(ing, 1) });
+    if (personas(ven) > 0) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'ventas', objetivo: menos(ven, 0) });
+  }
+}
+
+function levantandoAhora(e: Empresa): boolean {
+  const fin = e.financiamiento;
+  return fin.proceso != null || fin.termSheets.some((t) => t.estado === 'ofrecido' || t.estado === 'diligencia');
+}
+
+/** Una vez por mes: si la caja se acaba, sale a levantar la etapa más alta a la que llega. */
+function levantar(p: EstadoPartida, bot: Bot, e: Empresa): void {
+  const fin = e.financiamiento;
+  if (levantandoAhora(e) || fin.campania || e.cambioSociedad) return;
+  const m = metricasInversor(p, e);
+  const runway = mesesDeCaja(e).meses;
+  // Desde Argentina, los fondos grandes de EE. UU. piden la sociedad en Delaware.
+  if (e.pais === 'AR' && !e.delaware && m.arrUSD > 400_000 && runway > 6) {
+    financiar(p, bot, e, { tipo: 'sociedad', sociedad: e.sociedad, delaware: true });
+    return;
+  }
+  // Deuda para startups después de una ronda, para estirar la caja (solo si sobra margen).
+  const dv = ofertaDeudaVenture(p, e);
+  if (dv.disponible && runway < 12 && runway > 6) financiar(p, bot, e, { tipo: 'deudaVenture', monto: Math.floor(dv.maximo * 0.6) });
+  // Sale a levantar cuando la caja se acaba o cuando ya llega a la etapa siguiente (y pasó un año de la última).
+  const ultima = Math.max(-999, ...fin.rondas.filter((r) => r.tipo === 'ronda' || r.tipo === 'safe').map((r) => r.semana));
+  const hechaAntes = Math.max(0, ...fin.series.map((s) => etapasDe(e).find((d) => d.id === s.etapa)?.orden ?? 0));
+  const siguiente = etapasDe(e).find((d) => d.orden === hechaAntes + 1);
+  const llegaASiguiente = siguiente != null && p.semana - ultima > 52 && evaluarEtapa(p, e, siguiente.id, m).cumple;
+  if (runway >= 12 && conInversores(e) && !llegaASiguiente) return;
+  // Si hace poco salió mal, espera medio año antes de volver a intentar.
+  if (p.semana - fin.rondaFallida < 26) {
+    if (runway < 4 && fin.series.length > 0) {
+      const ult = [...fin.rondas].reverse().find((r) => r.tipo === 'ronda');
+      if (ult) financiar(p, bot, e, { tipo: 'puente', monto: Math.floor(ult.monto * 0.25) });
+    }
+    return;
+  }
+  const hecha = Math.max(0, ...fin.series.map((s) => etapasDe(e).find((d) => d.id === s.etapa)?.orden ?? 0));
+  const candidatas = etapasDe(e)
+    .filter((d) => d.orden >= hecha)
+    .map((d) => ({ d, ev: evaluarEtapa(p, e, d.id, m) }))
+    .filter((x) => x.ev.cumple && x.ev.puntaje >= 0.35);
+  // Sin producto todavía, la pre-seed se levanta recién cuando la caja aprieta.
+  const mejor = candidatas[candidatas.length - 1];
+  if (!mejor) return;
+  if (!conInversores(e) && runway > 9 && mejor.d.id === 'preseed') return;
+  const instrumento = mejor.d.instrumentos.includes('acciones') && mejor.d.orden >= 2 ? 'acciones' : mejor.d.instrumentos[0];
+  financiar(p, bot, e, { tipo: 'iniciarRonda', etapa: mejor.d.id, instrumento, monto: mejor.ev.montoSugerido, presentacion: 'honesta' });
+}
+
+/** Cada semana (las ofertas vencen en dos): espera a que lleguen otras, negocia una vez si hay competencia y acepta la mejor. */
+function atenderOfertas(p: EstadoPartida, bot: Bot, e: Empresa): void {
+  const fin = e.financiamiento;
+  const ofrecidos = fin.termSheets.filter((t) => t.estado === 'ofrecido');
+  if (ofrecidos.length === 0) return;
+  const valor = (t: (typeof ofrecidos)[number]) => t.preMoney * (1 - 0.15 * (t.preferencia - 1)) * (t.participativa ? 0.9 : 1);
+  const mejor = [...ofrecidos].sort((a, b) => valor(b) - valor(a))[0];
+  const esperando = fin.proceso?.contactos.some((c) => c.resultado == null) ?? false;
+  if (esperando && mejor.vence - p.semana > 1 && ofrecidos.length < 3) return;
+  if (ofrecidos.length >= 2 && mejor.negociaciones === 0) {
+    financiar(p, bot, e, { tipo: 'negociar', termSheetId: mejor.id, pedido: { preMoney: Math.round(mejor.preMoney * 1.15) } });
+    if (mejor.estado !== 'ofrecido') return atenderOfertas(p, bot, e);
+  }
+  financiar(p, bot, e, { tipo: 'aceptar', termSheetId: mejor.id });
 }
 
 /** Lo que una trampa "acotada" no puede romper: cantidades y precios dentro de sus límites. */
@@ -379,8 +500,12 @@ function trampas(p: EstadoPartida, bot: Bot, e: Empresa): void {
   if (o.tipo === 'software' && bot.meses % 6 === 0) aplicarEnEstado(p, { tipo: 'familia', empresaId: id, accion: { tipo: 'repreciar' } });
 }
 
-/** Respuesta a los eventos: la opción por defecto (o una al azar si el bot es azaroso). */
+/**
+ * Cada semana: respuesta a los eventos (la opción por defecto, o una al azar si el bot es azaroso) y,
+ * si el bot busca inversores, las ofertas que llegaron.
+ */
 export function responderEventos(p: EstadoPartida, bot: Bot): void {
+  if (bot.perfil.inversores) for (const e of empresasActivas(p)) atenderOfertas(p, bot, e);
   for (const ev of [...p.pendientes]) {
     const op = bot.perfil.azar ? ev.opciones[Math.floor(bot.az.sig() * ev.opciones.length)] : ev.opciones[ev.opciones.length - 1];
     hacer(p, bot, { tipo: 'responderEvento', eventoId: ev.id, opcionId: op.id });

@@ -21,6 +21,8 @@ export interface EstadoPais {
   indicePrecios: number;
   /** Índice de precios de EE. UU. no aplica: cada país lleva el suyo. */
   tipoDeCambio: number;
+  /** Por cuánto se dividió la moneda en los cambios de moneda (1 = nunca; 1000 = se le sacaron 3 ceros). */
+  escalaMoneda?: number;
   tasaBase: number;
   /** Actividad económica: −1 recesión fuerte, 0 normal, +1 auge. */
   ciclo: number;

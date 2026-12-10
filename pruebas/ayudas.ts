@@ -4,7 +4,9 @@ import { descuadre, estadoResultados, TODAS_LAS_CUENTAS } from '../src/motor/con
 import { aUSD } from '../src/motor/contexto';
 import { totalPersonas } from '../src/motor/empresa/equipo';
 import { aplicarEnEstado, controlFundador, nuevaPartida, type Accion, type ConfigEmpresa } from '../src/motor/simulacion';
-import type { EstadoPartida, PaisId, RubroId } from '../src/motor/tipos';
+import { claseDe, ORDINARIAS, votos } from '../src/motor/financiamiento/capital';
+import { waterfall } from '../src/motor/financiamiento/waterfall';
+import type { Empresa, EstadoPartida, PaisId, RubroId } from '../src/motor/tipos';
 
 export const LOGO = { forma: 'circulo' as const, color: '#1d4ed8', colorFondo: '#dbeafe', inicial: 'P' };
 
@@ -91,11 +93,46 @@ export function invariantes(p: EstadoPartida): string[] {
     if (e.estado === 'operando' && pendCobro !== e.libro.saldos.cuentasPorCobrar) problemas.push(`${e.nombre}: cobros pendientes (${pendCobro}) ≠ cuentas por cobrar (${e.libro.saldos.cuentasPorCobrar})`);
     const totalAcc = e.financiamiento.accionistas.reduce((s, a) => s + a.acciones, 0);
     if (totalAcc <= 0) problemas.push(`${e.nombre}: sin acciones`);
+    problemas.push(...invariantesCapital(p, e));
   }
   if (p.fundador.caja < 0) problemas.push(`Fundador: caja negativa (${p.fundador.caja})`);
   if (p.fundador.deuda < 0) problemas.push(`Fundador: deuda negativa (${p.fundador.deuda})`);
   const ctrl = controlFundador(p);
   if (ctrl !== 0) problemas.push(`Fundador: la caja personal no cuadra con sus movimientos (diferencia ${ctrl})`);
+  return problemas;
+}
+
+/** La tabla de accionistas: acciones enteras, clases que existen, votos que suman 100% y un reparto de la venta que no crea ni pierde plata. */
+export function invariantesCapital(p: EstadoPartida, e: Empresa): string[] {
+  const problemas: string[] = [];
+  const fin = e.financiamiento;
+  for (const a of fin.accionistas) {
+    if (!Number.isInteger(a.acciones) || a.acciones < 0) problemas.push(`${e.nombre}: ${a.nombre} tiene ${a.acciones} acciones`);
+    if (!(a.aportado >= 0)) problemas.push(`${e.nombre}: ${a.nombre} aportó ${a.aportado}`);
+    const cl = claseDe(a);
+    if (cl !== ORDINARIAS && !fin.series.some((x) => x.id === cl)) problemas.push(`${e.nombre}: ${a.nombre} tiene acciones de una clase que no existe (${cl})`);
+  }
+  for (const x of e.equipo.ejecutivos) if (!Number.isInteger(x.opciones) || x.opciones < 0) problemas.push(`${e.nombre}: ${x.nombre} tiene ${x.opciones} opciones`);
+  for (const s of fin.series) {
+    if (!(s.monto >= 0) || !(s.preferencia >= 0) || !(s.precioOriginal > 0)) problemas.push(`${e.nombre}: la serie ${s.nombre} tiene números inválidos`);
+  }
+  for (const c of fin.convertibles) {
+    if (!(c.monto > 0) || !(c.interesAcumulado >= 0) || (c.tope != null && !(c.tope > 0)) || !(c.descuento >= 0 && c.descuento < 1)) problemas.push(`${e.nombre}: el convertible de ${c.nombre} tiene números inválidos`);
+  }
+  const v = votos(e);
+  const sumaVotos = v.reduce((s, x) => s + x.fraccion, 0);
+  if (v.length > 0 && Math.abs(sumaVotos - 1) > 1e-9) problemas.push(`${e.nombre}: los votos suman ${sumaVotos}`);
+  const conf = fin.directorio.confianza;
+  if (!(conf >= 0 && conf <= 100)) problemas.push(`${e.nombre}: confianza del directorio fuera de rango (${conf})`);
+  if (e.estado === 'operando' || e.estado === 'sinVos') {
+    const aportado = fin.accionistas.reduce((s, a) => s + a.aportado, 0);
+    for (const precio of [0, Math.round(aportado * 0.5), Math.round(aportado * 3) + 100_000_00]) {
+      const w = waterfall(e, precio, p.semana);
+      const repartido = w.filas.reduce((s, x) => s + x.monto, 0);
+      if (repartido !== precio) problemas.push(`${e.nombre}: vender en ${precio} reparte ${repartido}`);
+      if (w.filas.some((x) => !Number.isInteger(x.monto) || x.monto < 0)) problemas.push(`${e.nombre}: el reparto de una venta tiene montos inválidos`);
+    }
+  }
   return problemas;
 }
 

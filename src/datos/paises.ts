@@ -49,6 +49,8 @@ export const PAISES: Record<'AR' | 'US', DatosPais> = {
     tasaPersonal: 0.55,
     salidasRestaurantePorSemana: 0.45,
     riesgos: { juicios: 2.2, inseguridad: 1.8, burocracia: 1.6 },
+    // Como en 1970, 1983, 1985 y 1992: cuando el dólar pasa los 10.000 pesos, se le sacan 3 ceros.
+    cambioDeMoneda: { umbralTipoDeCambio: 10_000, ceros: 3 },
     adopcionNube: 0.4,
     sociedades: [
       {

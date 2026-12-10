@@ -60,7 +60,7 @@ export function Equipo() {
                 <span><b className="num">{n}</b> {n === 1 ? 'persona' : 'personas'}{buscando > 0 ? ` · buscando ${buscando}` : ''}</span>
                 {oc > 0 && (
                   <span className={`estado ${oc > 1.05 ? 'alerta' : oc > 0.9 ? 'aviso' : 'bien'}`}>
-                    {oc > 1.05 ? `Sobrecargada (${formatoPorcentaje(oc, 0)})` : oc > 0.9 ? `Al límite (${formatoPorcentaje(oc, 0)})` : `Ocupación ${formatoPorcentaje(oc, 0)}`}
+                    {n === 0 && oc >= 10 ? 'Sin nadie: hace falta gente' : oc > 1.05 ? `Sobrecargada (${formatoPorcentaje(oc, 0)})` : oc > 0.9 ? `Al límite (${formatoPorcentaje(oc, 0)})` : `Ocupación ${formatoPorcentaje(oc, 0)}`}
                   </span>
                 )}
               </div>
