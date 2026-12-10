@@ -77,7 +77,7 @@ describe('guardado', () => {
     }
   });
 
-  it.each([1, 2, 3])('las partidas guardadas con el formato %i (en partidas/vN) se migran y se siguen jugando', (version) => {
+  it.each([1, 2, 3, 4])('las partidas guardadas con el formato %i (en partidas/vN) se migran y se siguen jugando', (version) => {
     const carpeta = join(__dirname, 'partidas', `v${version}`);
     const archivos = readdirSync(carpeta).filter((f) => f.endsWith('.json'));
     expect(archivos.length).toBeGreaterThanOrEqual(3);

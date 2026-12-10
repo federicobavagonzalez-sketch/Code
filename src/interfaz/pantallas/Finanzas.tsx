@@ -17,7 +17,7 @@ import {
   type Cuenta,
 } from '../../motor/contabilidad/libro';
 import { porcentajeFundador } from '../../motor/empresa/accionistas';
-import { evaluarPrestamo, gananciasDistribuibles } from '../../motor/empresa/finanzas';
+import { adelantable, COMISION_ADELANTO, evaluarPrestamo, gananciasDistribuibles } from '../../motor/empresa/finanzas';
 import { fecha, MESES, textoFecha } from '../../motor/nucleo/calendario';
 import { formatoMoneda, formatoMonedaCorto, formatoPorcentaje } from '../../motor/nucleo/dinero';
 import type { Empresa } from '../../motor/tipos';
@@ -233,12 +233,13 @@ function Balance({ e }: { e: Empresa }) {
 // ---------------- Caja ----------------
 
 function Caja({ e }: { e: Empresa }) {
-  const { partida: p } = useJuego();
+  const { partida: p, hacer } = useJuego();
   const moneda = monedaDe(e.pais);
   const { cierres, etiquetas } = ultimosMeses(e, 36);
   const ult = e.historial[e.historial.length - 1];
   const aPagar = [...e.tesoreria.aPagar].sort((a, b) => a.semana - b.semana).slice(0, 12);
   const aCobrar = [...e.tesoreria.aCobrar].sort((a, b) => a.semana - b.semana).slice(0, 12);
+  const ad = adelantable(p, e);
   return (
     <div className="pila">
       <div className="tarjeta">
@@ -279,8 +280,21 @@ function Caja({ e }: { e: Empresa }) {
             </div>
           )}
         </div>
-        <div className="tarjeta">
+        <div className="tarjeta pila">
           <h2>Próximos cobros</h2>
+          {(ad.monto > 0 || e.politicas.adelantarCobros) && (
+            <div className="pila" style={{ gap: 6 }}>
+              <p className="chico">
+                Tus clientes te deben <b>{formatoMoneda(ad.monto, moneda)}</b> que todavía no vencen. Si se lo pedís, el banco te da hoy <b>{formatoMoneda(ad.neto, moneda)}</b> (<Termino id="adelantoCobros">adelanto de cobros</Termino>: {formatoPorcentaje(ad.tasa)} anual por los días que faltan más {formatoPorcentaje(COMISION_ADELANTO, 1)} de comisión).
+              </p>
+              <div className="fila">
+                <button className="boton chico" disabled={ad.neto <= 0} onClick={() => hacer({ tipo: 'adelantarCobros', empresaId: e.id, monto: 0 })}>Adelantar todo ahora</button>
+              </div>
+              <Interruptor valor={!!e.politicas.adelantarCobros} onCambio={(v) => hacer({ tipo: 'politicas', empresaId: e.id, adelantarCobros: v })}>
+                Adelantar solo lo justo cuando no alcanza la caja para lo que vence
+              </Interruptor>
+            </div>
+          )}
           {aCobrar.length === 0 ? <p className="secundario">Nada pendiente de cobro.</p> : (
             <div className="tabla-cont">
               <table className="tabla">

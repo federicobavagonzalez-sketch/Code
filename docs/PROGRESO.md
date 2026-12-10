@@ -222,7 +222,7 @@ riesgos y su valuación, y bots que la prueben 30 años. Un commit por parte:
 | 2 | Alarmas y monitoreo (H2) y comida rápida (G2) | **Terminada** (2026-12-10) |
 | 3 | Supermercado (C1) y tienda de ropa (C2) | **Terminada** (2026-12-10) |
 | 4 | Marca propia online (E2) | **Terminada** (2026-12-10) |
-| 5 | Industria: electrodomésticos (I1) e indumentaria (I2) | Pendiente |
+| 5 | Industria: electrodomésticos (I1) e indumentaria (I2) | **Terminada** (2026-12-10) |
 | 6 | Biotecnología: medicamentos (B1) y dispositivos médicos (B2) | Pendiente |
 | 7 | Escenas 2D, bots de 30 años con los 14 rubros, calibración, pulido general de la interfaz (pedido del 2026-12-10), documentos y cierre | Pendiente |
 
@@ -427,6 +427,70 @@ juego); un lote "que llega en 8 semanas" llegaba en la novena.
 **Para revisar en la parte 7:** en EE. UU. el agresivo gana en las tres semillas (igual que en el software): mirar
 con 30 años y más semillas si hace falta más riesgo; en Argentina, un camino para marcas chicas (lote mínimo más
 chico con otro laboratorio, o empezar en el marketplace).
+
+### Parte 5 — fábricas: aires acondicionados y taller de confección (2026-12-10)
+
+- **Familia nueva "industria"** (pantalla "Planta"), con dos rubros: fábrica de aires acondicionados y taller de
+  confección. Se arranca con un galpón alquilado y una línea manual (barata, lista en 6 a 12 semanas) o con una
+  línea automática (varias veces más cara y más lenta de montar, pero cada persona rinde mucho más y salen menos
+  fallas). Las máquinas se pagan al contado; la gente de la línea se contrata sola un poco antes de que esté lista.
+- **Dos maneras de trabajar:**
+  - *Para otras marcas* (con lo que arranca casi todo el mundo): las marcas encargan lotes con fecha de entrega;
+    cada semana de atraso cuesta una multa y a las 4–6 semanas se llevan el pedido sin pagar. En los aires las
+    marcas mandan los kits; en la ropa la tela la comprás vos. **El precio sale de lo que le cuesta a una planta
+    típica del país más un margen** (EE. UU. 20%; Argentina 40% en aires y 35% en ropa, porque importar es caro y
+    lento): la pantalla muestra la tarifa y su cuenta. Un encargado puede aceptar solo los pedidos que llegan a
+    tiempo y dejan algo.
+  - *Marca propia*: se fabrica para stock, se compran los insumos antes (con adelanto) y se vende por canales
+    (cadenas, distribuidores, mayoristas, online). Los aires se venden en verano y la ropa por temporada y moda: lo
+    que sobra se liquida barato. Hace falta mucha más caja; se puede pasar de una a otra desde la Planta.
+- **Decisiones:** turnos (1, 2 o 3: más capacidad sin comprar máquinas, más desgaste y la noche cobra 30% más),
+  control de calidad (básico, normal, estricto), mantenimiento preventivo, de dónde vienen los insumos (del país o
+  importados, al dólar del día), fijar el precio de las materias primas (cobre, aluminio, algodón, poliéster),
+  plan de stock, canales, productos nuevos, otra línea, ampliar el galpón.
+- **La gente de planta se ajusta sola** (producción, control y administración) con las líneas, los turnos y el
+  control de calidad. **No se puede pagar menos del 90% del mercado** (en la Argentina lo fija el convenio del
+  gremio; en EE. UU. no se consigue gente): pagar en el piso sube las fallas, baja la calidad y hace más probable
+  un paro. Antes un bot pagaba 70% y ganaba siempre.
+- **Adelantar cobros** (en Finanzas → Caja, tarjeta "Próximos cobros"): cuánto te deben, cuánto te da hoy el banco y
+  a qué costo; un botón para adelantar todo y un interruptor para adelantar solo lo justo cuando la caja no alcanza
+  para lo que vence (las fábricas lo traen prendido). Sirve en todos los rubros que cobran a plazo.
+- Eventos propios: suben o bajan el cobre, el acero, el aluminio, el algodón y el poliéster; aranceles; paro del
+  gremio; cortes de luz; se rompe una máquina; incendio; inspección; falla en serie; la cadena pide más
+  bonificación; norma de eficiencia nueva; moda a favor o en contra; importados baratos; un pedido enorme; un
+  cliente que entra en concurso de acreedores.
+- **Previsión de "Fundar":** cuando con la plata puesta la empresa nunca llega a vender, el "te faltan" se mide
+  ahora simulando el arranque con caja de sobra (cuánto baja de verdad). Antes suponía meses sin ventas y en el
+  taller de Argentina pedía unos $ 987 millones de más; ahora unos $ 150 millones.
+- **Interfaz:** se recorrieron las pantallas en compu y celular. Se arregló: la Planta ahora dice cuándo no se
+  fabrica algo por falta de tela o kits (y cuándo llegan), por qué no se puede crecer (las máquinas van al contado),
+  "vence esta semana" en vez de "en 0 sem.", la tarifa dice de qué equipo es, y detalles de espacios y plurales.
+
+**Calibración (bots, 10 años, 3 semillas; patrimonio del fundador al final):**
+
+| Rubro y país | Resultado |
+| --- | --- |
+| Aires, EE. UU. | El prolijo llega a US$ 3,3–7 M en dos semillas (vende US$ 5–8 M por año) y quiebra a los 2 años en la otra; el que levanta inversión vende hasta US$ 18–31 M por año y termina con US$ 1–3,4 M; el azar gana en dos semillas; el agresivo, precio mínimo y precio máximo quiebran |
+| Aires, Argentina | El prolijo US$ 1–3 M en dos de tres; precio alto, azar y tramposo (que juega limpio cuando el juego le rechaza las trampas) viven 10 años; agresivo, precio mínimo y precio máximo quiebran |
+| Ropa, EE. UU. | El prolijo US$ 0,8–2,8 M en las tres (vende US$ 6,5–9,6 M por año); el agresivo vive 5–8 años y quiebra; con inversión venden US$ 6–8 M pero quedan con poco |
+| Ropa, Argentina | El prolijo US$ 0,4–2,4 M en las tres; precio alto, azar y tramposo también; el precio máximo no consigue pedidos y quiebra |
+
+En las cuatro el ahorrador no funda: sin socios ni préstamo la plata no alcanza para la línea y el arranque (es
+realista: casi ninguna fábrica arranca solo con ahorros). En 30 años y 6 semillas (aires y ropa, dos países) el prolijo
+gana unas 11 de 24 partidas y el resto se reparte (en aires, el azar gana unas 5 y el que levanta inversión 1): ninguna
+estrategia gana siempre.
+
+**Lo que encontraron los bots y se corrigió:** los bots no fundaban fábricas (amigos y familia pedían más
+porcentaje y se abandonaba la idea); las ventanas de entrega eran tan justas que la planta quedaba al 50%; un
+tramposo bajaba el objetivo de la gente de planta a −3 y pagaba indemnizaciones todos los meses (ahora esas áreas
+se ajustan solas y no se pueden tocar); con el precio a pedido sacado del precio mayorista, la ropa en Argentina
+daba 45% de ganancia (ahora sale del costo más un margen); el agresivo bajaba turnos durante una rotura; un taller
+de EE. UU. pasaba a 3 turnos y moría (ahora los turnos suben cuando se pierden pedidos, y con caja); un bot que
+pagaba 70% del sueldo ganaba siempre (ahora hay piso).
+
+**Para revisar en la parte 7:** el agresivo quiebra casi siempre en aires (crece a 3 turnos y una línea nueva antes
+de tener caja): mirar si es el bot o si hace falta un camino intermedio; un arranque más chico para quien no tiene
+socios.
 
 ## Plan de la Fase 1 (cada parte termina con un commit)
 

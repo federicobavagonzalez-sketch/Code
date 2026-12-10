@@ -110,7 +110,7 @@ export function Equipo() {
               </div>
               <div className="pila">
                 <Interruptor valor={a.capacitacion} onCambio={(v) => hacer({ tipo: 'area', empresaId: e.id, area: a.id, capacitacion: v }, true)}>Capacitación</Interruptor>
-                <p className="secundario muychico">Los nuevos aprenden más rápido (<Termino id="curvaAprendizaje">curva de aprendizaje</Termino>). Cuesta plata y horas.</p>
+                <p className="secundario muychico">Los nuevos aprenden más rápido <span style={{ whiteSpace: 'nowrap' }}>(<Termino id="curvaAprendizaje">curva de aprendizaje</Termino>).</span> Cuesta plata y horas.</p>
               </div>
             </div>
             <p className="chico" style={{ marginTop: 10 }}>

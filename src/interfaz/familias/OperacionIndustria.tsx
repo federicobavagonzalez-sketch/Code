@@ -8,7 +8,7 @@ import { deUSD, desdeUSD, monedaDe } from '../../motor/contexto';
 import { familiaDe } from '../../motor/familias';
 import {
   activos, calidadPlanta, capacidad, costoFason, costoInsumo, costoLinea, costoPorUnidad, costoVariable, datosAbastecimiento, datosLinea, datosProducto, datosRubro,
-  disponibleParaInsumos, enCamino, genteNecesaria, indiceMateria, llegaATiempo, minimoCompra, minutosUnidad, MINUTOS_TURNO, precioReferencia, sugerenciaCompra,
+  disponibleParaInsumos, enCamino, genteNecesaria, indiceMateria, llegaATiempo, minimoCompra, minutosUnidad, MINUTOS_TURNO, planSemana, precioReferencia, sugerenciaCompra,
 } from '../../motor/familias/industria';
 import { formatoMoneda, formatoNumero, formatoPorcentaje } from '../../motor/nucleo/dinero';
 import type { Empresa, EstadoIndustria, PedidoCliente } from '../../motor/tipos';
@@ -48,6 +48,12 @@ export function OperacionIndustria({ e }: { e: Empresa }) {
   const principal = act[0]?.id ?? D.productos[0].id;
   const porSemana = cap.minutos / Math.max(1, minutosUnidad(e, principal));
   const ef = o.efectos;
+  // Lo que la planta quiere fabricar y no puede porque falta la tela o los kits (y cuándo llegan).
+  const plan = planSemana(p, e);
+  const sinInsumo = clienteManda ? [] : act.filter((x) => (plan[x.id] ?? 0) > 0 && x.insumo.unidades <= 0).map((x) => {
+    const llega = o.compras.filter((c) => c.productoId === x.id).reduce((m, c) => Math.min(m, c.semanaLlegada), Infinity);
+    return { nombre: datosProducto(e, x.id).nombre, semanas: Number.isFinite(llega) ? Math.max(1, llega - p.semana) : null };
+  });
 
   return (
     <div className="pila">
@@ -140,6 +146,13 @@ export function OperacionIndustria({ e }: { e: Empresa }) {
             {cpu.unidades > 0 && <> · <Termino id="costoUnidad">costo por unidad</Termino> <Valor texto={formatoMoneda(cpu.valor, moneda)} titulo="Costo por unidad (últimos 3 meses)" pasos={cpu.pasos} /></>}
           </p>
         )}
+        {listas.length > 0 && sinInsumo.length > 0 && (
+          <p className="nota aviso chico">
+            Sin {insumoNombre} para fabricar:{' '}
+            {sinInsumo.map((x) => `${x.nombre} (${x.semanas == null ? 'no hay nada encargado' : x.semanas === 1 ? 'llega la semana que viene' : `llega en ${x.semanas} semanas`})`).join(' · ')}.
+            {' '}La gente está igual y se paga: {ropa ? 'la tela' : 'los kits'} {ropa ? 'conviene encargarla' : 'conviene encargarlos'} antes de que se acabe{ropa ? '' : 'n'}.
+          </p>
+        )}
         <div className="grilla dos">
           <div className="pila" style={{ gap: 8 }}>
             <label className="campo">
@@ -225,6 +238,9 @@ function Crecer({ e, accion, caja }: { e: Empresa; accion: Accion; caja: number 
         </button>
       </div>
       {lleno && o.galpon.semanasObra <= 0 && <p className="secundario muychico">El galpón está lleno: para otra línea hay que ampliarlo.</p>}
+      {!lleno && o.galpon.semanasObra <= 0 && caja < (tipos[0].c.maquinas + tipos[0].c.obra) * (1 + iva) && (
+        <p className="secundario muychico">Las máquinas y la obra se pagan al contado y hoy la caja no alcanza ni para la más barata ({formatoMoneda(Math.round((tipos[0].c.maquinas + tipos[0].c.obra) * (1 + iva)), moneda)} con IVA). Se puede juntar ganando plata, con un préstamo o sumando socios.</p>
+      )}
     </div>
   );
 }
@@ -242,7 +258,8 @@ function Pedidos({ e, accion }: { e: Empresa; accion: Accion }) {
   const fason = costoFason(p, e, idFason);
   const margenFason = D.pedidos.margenFason[e.pais];
   const ropa = e.rubro === 'indumentaria';
-  const unidadFason = ropa ? `${D.productos.find((x) => x.id === idFason)?.corto.replace(/s$/, '') ?? 'prenda'}` : 'equipo';
+  const nombreFason = D.productos.find((x) => x.id === idFason);
+  const unidadFason = ropa ? `${nombreFason?.corto.replace(/s$/, '') ?? 'prenda'}` : `equipo (${nombreFason?.nombre.toLowerCase() ?? 'el más común'})`;
   const precioFila = (x: PedidoCliente) => {
     const cv = costoVariable(p, e, x.productoId);
     return { cv, margen: x.precio > 0 ? 1 - cv / x.precio : 0 };
@@ -265,7 +282,7 @@ function Pedidos({ e, accion }: { e: Empresa; accion: Accion }) {
           `Galpón, luz, mantenimiento y seguro: ${formatoMoneda(fason.planta, moneda)}`,
           `${ropa ? 'Hilos, etiquetas y bolsas' : 'Materiales chicos (gas, caños, embalaje)'}: ${formatoMoneda(fason.otros, moneda)}`,
           `Total ${formatoMoneda(fason.total, moneda)} + ${formatoPorcentaje(margenFason, 0)} de margen = ${formatoMoneda(Math.round(fason.total * (1 + margenFason)), moneda)}`,
-          e.pais === 'AR' ? 'En la Argentina el margen es mayor: importar es caro y lento, y las marcas pagan más por fabricar en el país.' : 'En EE. UU. compiten con fábricas de todo el mundo: el margen es finito.',
+          e.pais === 'AR' ? 'En la Argentina el margen es mayor: importar es caro y lento, y las marcas pagan más por fabricar en el país.' : 'En EE. UU. compiten con fábricas de todo el mundo: el margen es chico.',
           'Cada marca ajusta un poco según tu fama; los pedidos urgentes pagan 15% más. Vendedores, administración e impuestos salen de ese margen.',
         ]} />
       </p>
@@ -293,7 +310,7 @@ function Pedidos({ e, accion }: { e: Empresa; accion: Accion }) {
                   <tr key={x.id}>
                     <td className="ancho">
                       <b>{x.cliente}</b> {x.urgente && <span className="estado aviso">Urgente</span>}
-                      <div className="secundario muychico">{datosProducto(e, x.productoId).nombre} · vence la oferta en {Math.max(0, x.vence - p.semana)} sem.</div>
+                      <div className="secundario muychico">{datosProducto(e, x.productoId).nombre} · {x.vence - p.semana <= 0 ? 'la oferta vence esta semana' : x.vence - p.semana === 1 ? 'la oferta vence la semana que viene' : `la oferta vence en ${x.vence - p.semana} semanas`}</div>
                     </td>
                     <td className="n" data-etiqueta="Unidades">{formatoNumero(x.unidades)}</td>
                     <td className="n" data-etiqueta="Precio por unidad">
@@ -347,7 +364,7 @@ function Pedidos({ e, accion }: { e: Empresa; accion: Accion }) {
                     <td className="n" data-etiqueta="Unidades">{formatoNumero(x.unidades)}</td>
                     <td className="n" data-etiqueta="Cobrás">{formatoMoneda(x.precio * x.unidades - x.multas, moneda)}{x.multas > 0 && <div className="neg muychico">multa {formatoMoneda(x.multas, moneda)}</div>}</td>
                     <td className="n" data-etiqueta="Entrega">
-                      {atraso > 0 ? <span className="estado alerta">Atrasado {atraso} sem.</span> : <span className={`estado ${x.semanaEntrega - p.semana <= 1 ? 'aviso' : 'bien'}`}>en {x.semanaEntrega - p.semana} semanas</span>}
+                      {atraso > 0 ? <span className="estado alerta">Atrasado {atraso} sem.</span> : <span className={`estado ${x.semanaEntrega - p.semana <= 1 ? 'aviso' : 'bien'}`}>{x.semanaEntrega - p.semana <= 0 ? 'esta semana' : x.semanaEntrega - p.semana === 1 ? 'la semana que viene' : `en ${x.semanaEntrega - p.semana} semanas`}</span>}
                     </td>
                   </tr>
                 );
@@ -629,7 +646,7 @@ function Modelo({ e, accion, ir }: { e: Empresa; accion: Accion; ir: (pantalla: 
       <p className="secundario muychico">
         {stock
           ? 'Si volvés a fabricar para otras marcas, lo que tengas en stock y en insumos se vende a outlets por menos de lo que costó.'
-          : `Lanzar tu marca necesita mucha más caja: ${e.rubro === 'indumentaria' ? 'la tela' : 'los kits'} se pagan antes de fabricar y ${e.rubro === 'indumentaria' ? 'las casas de ropa' : 'las cadenas'} pagan meses después. Antes de dar el paso, conviene tener la plata (o un socio) y saber que la planta funciona bien.`}{' '}
+          : `Lanzar tu marca necesita mucha más caja: ${e.rubro === 'indumentaria' ? 'la tela se paga' : 'los kits se pagan'} antes de fabricar y ${e.rubro === 'indumentaria' ? 'las casas de ropa' : 'las cadenas'} pagan meses después. Antes de dar el paso, conviene tener la plata (o un socio) y saber que la planta funciona bien.`}{' '}
         {!stock && <button className="enlace" onClick={() => ir('financiamiento')}>Buscar plata</button>}
       </p>
       <div>
@@ -681,7 +698,7 @@ function ProductosNuevos({ e, accion, caja, iva }: { e: Empresa; accion: Accion;
               return (
                 <tr key={x.id}>
                   <td className="ancho">
-                    <b>{d.nombre}</b>{d.temporada && <span className="estado"> {d.temporada === 'frio' ? 'Invierno' : 'Verano'}</span>}
+                    <b>{d.nombre}</b>{d.temporada && <> <span className="estado">{d.temporada === 'frio' ? 'Invierno' : 'Verano'}</span></>}
                     <div className="secundario muychico">{d.descripcion}</div>
                   </td>
                   <td className="n" data-etiqueta="Precio de otras marcas">{formatoMoneda(precioReferencia(p, e, x.id), moneda)}</td>

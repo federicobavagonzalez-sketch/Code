@@ -6,7 +6,7 @@ import { PAISES } from '../datos/paises';
 import { TRASFONDOS } from '../datos/trasfondos';
 import type { RubroId, Segmento } from '../datos/tipos';
 import { cerrarMes, crearLibro, CUENTAS_GASTO, estadoResultados, mover, registrar, sumarMovimientos, type Cuenta } from './contabilidad/libro';
-import { aUSD, ciudad, empresasActivas, fechaDe, limitar, localHoy, monedaDe, nuevoId, RUBROS } from './contexto';
+import { aUSD, ciudad, desdeUSD, empresasActivas, fechaDe, limitar, localHoy, monedaDe, nuevoId, RUBROS } from './contexto';
 import {
   ampliarPool,
   aporteFundador as hacerAporteFundador,
@@ -268,7 +268,13 @@ export function preverFundacion(p0: EstadoPartida, c: ConfigEmpresa): PrevisionF
       const pagos = pagosFundacion.filter((x) => x.semana <= p0.semana + hasta).reduce((a, x) => a + x.monto, 0);
       const previo = semanasPrevias > 0 ? gastoPrevio / semanasPrevias : gastoSemanal;
       // (o lo que llegó a faltar en la simulación: mercadería o insumos que se pagan al llegar)
-      const faltan = Math.max(redondear(pagos + previo * hasta - caja), -cajaMinima);
+      let faltan = Math.max(redondear(pagos + previo * hasta - caja), -cajaMinima);
+      // Si sin plata nunca llega a vender (no puede comprar insumos ni pagar sueldos), la cuenta de arriba
+      // supone meses sin ventas y exagera: se prueba de nuevo con caja de sobra y se mide cuánto baja de verdad.
+      if (semanaVenta < 0) {
+        const caida = caidaDeCaja(p0, c, horizonte);
+        if (caida != null) faltan = caida - caja;
+      }
       ok = false;
       motivo = `Con esa plata la empresa se queda sin caja en la semana ${semanaSinCaja + 1}, antes de ${semanaVenta < 0 ? 'empezar a vender' : 'abrir'}: las cuotas y los gastos de arranque vencen antes de que entre plata. Te faltan unos ${formatoMoneda(Math.max(faltan, 0), moneda)} más un colchón para los primeros meses. Poné más plata, conseguí socios o un préstamo, o elegí algo más chico.`;
     } else if (semanaSinCaja >= 0) {
@@ -288,6 +294,33 @@ export function preverFundacion(p0: EstadoPartida, c: ConfigEmpresa): PrevisionF
     cajaInicial: caja,
     pasos,
   };
+}
+
+/**
+ * Cuánto llega a bajar la caja en el arranque si a la empresa le sobrara plata (en una copia): es lo que hace
+ * falta tener al fundar para no quedarse sin caja antes de empezar a vender (y unas semanas más). Null si con
+ * plata de sobra tampoco vende en el horizonte: ahí no hay una cifra honesta para dar.
+ */
+function caidaDeCaja(p0: EstadoPartida, c: ConfigEmpresa, horizonte: number): Centavos | null {
+  const p = structuredClone(p0);
+  let e: Empresa;
+  try {
+    e = fundarEmpresa(p, c).empresa;
+  } catch {
+    return null;
+  }
+  const sobra = desdeUSD(p, e.pais, 200_000_000, 'servicios');
+  mover(e.libro, p.semana, 'Plata de prueba (solo para la previsión)', 'caja', 'capital', sobra);
+  const inicio = e.libro.saldos.caja;
+  let minima = inicio;
+  let hasta = horizonte;
+  for (let i = 0; i < hasta && e.estado === 'operando'; i++) {
+    semanaEnEstado(p);
+    minima = Math.min(minima, e.libro.saldos.caja);
+    if (e.primeraVenta != null && hasta === horizonte) hasta = Math.min(horizonte, i + 9);
+  }
+  if (e.primeraVenta == null) return null;
+  return inicio - minima;
 }
 
 export function fundarEmpresa(p: EstadoPartida, c: ConfigEmpresa): { empresa: Empresa; diario: string[] } {
