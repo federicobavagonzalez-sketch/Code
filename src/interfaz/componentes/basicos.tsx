@@ -17,18 +17,20 @@ export function CampoMoneda({ valor, moneda, onCambio, min = 0, deshabilitado, e
   deshabilitado?: boolean;
   etiqueta?: string;
 }) {
-  const [texto, setTexto] = useState(formatoNumero(valor / 100));
-  useEffect(() => setTexto(formatoNumero(valor / 100)), [valor]);
+  // Los montos chicos (un combo, un abono) se muestran con centavos; los grandes, redondeados.
+  const mostrar = (c: Centavos) => formatoNumero(c / 100, c % 100 !== 0 && Math.abs(c) < 100_000 ? 2 : 0);
+  const [texto, setTexto] = useState(mostrar(valor));
+  useEffect(() => setTexto(mostrar(valor)), [valor]);
   const confirmar = () => {
     const limpio = texto.replace(/\./g, '').replace(',', '.').replace(/[^\d.-]/g, '');
     const n = Number(limpio);
     if (!Number.isFinite(n) || limpio === '') {
-      setTexto(formatoNumero(valor / 100));
+      setTexto(mostrar(valor));
       return;
     }
     const c = Math.max(min, Math.round(n * 100));
     onCambio(c);
-    setTexto(formatoNumero(c / 100));
+    setTexto(mostrar(c));
   };
   return (
     <div className="campo-moneda">

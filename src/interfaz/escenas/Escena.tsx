@@ -25,6 +25,9 @@ const TEXTO_ALERTA: Record<string, string> = {
   clausura: '⛔ Clausurado',
   obra: '🚧 En obra',
   fila: 'Gente esperando mesa',
+  filaMostrador: 'Fila larga en el mostrador',
+  robo: '🚨 Robo en la casa de un abonado',
+  centralLenta: '⚠ La central tarda en responder',
 };
 
 function Persona({ x, y, color, activa, esc = 1, gorro = false, delay = 0 }: { x: number; y: number; color: string; activa?: boolean; esc?: number; gorro?: boolean; delay?: number }) {
@@ -342,7 +345,7 @@ function Restaurante({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; no
       {/* Vereda */}
       <rect y={212} width={ANCHO} height={48} fill="#9a9a9a" />
       {/* Fila de espera */}
-      {d.alerta === 'fila' && Array.from({ length: 6 }).map((_, i) => <Persona key={i} x={30 + i * 14} y={224} color={['#5b8bd6', '#d66a5b', '#5bb07e'][i % 3]} esc={0.8} />)}
+      {(d.alerta === 'fila' || d.alerta === 'filaMostrador') && Array.from({ length: 6 }).map((_, i) => <Persona key={i} x={30 + i * 14} y={224} color={['#5b8bd6', '#d66a5b', '#5bb07e'][i % 3]} esc={0.8} />)}
       {/* Motos de delivery */}
       {Array.from({ length: Math.min(3, d.vehiculos) }).map((_, i) => (
         <g key={i} transform={`translate(${ANCHO - 70 - i * 44},228)`}>

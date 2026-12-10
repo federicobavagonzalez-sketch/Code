@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { PAISES } from '../../datos/paises';
+import { RUBRO_COMIDA_RAPIDA } from '../../datos/rubros/comida-rapida';
 import { monedaDe, RUBROS } from '../../motor/contexto';
 import { porcentajeFundador, poolDisponible, totalAcciones } from '../../motor/empresa/accionistas';
 import { areaDelFundador, capacidadArea, costoLaboralMensual, datosArea, enContratacion, personas, sueldoArea, sueldoMercadoEjecutivo } from '../../motor/empresa/equipo';
@@ -19,8 +20,14 @@ export function Equipo() {
   const fund = areaDelFundador(p, e);
   const costo = costoLaboralMensual(p, e);
   const dp = PAISES[e.pais];
-  const autoGastro = e.familia === 'gastronomia';
-  const autoHogar = e.familia === 'hogar';
+  // Áreas que se definen solas desde la pantalla de operación (por local o por sucursal).
+  const textoControlado = (id: string, objetivo: number): string | null => {
+    if (e.rubro === 'climatizacion' && id === 'tecnicos') return `Se define por sucursal en "Agenda y cuadrillas" (hoy ${objetivo}).`;
+    if (e.rubro === 'restaurante' && (id === 'cocina' || id === 'salon')) return `Se define con los turnos de cada local en "Salón y cocina" (hoy ${objetivo}).`;
+    if (e.rubro === 'comidaRapida' && id === 'equipo') return `Se define con la gente por turno de cada local en "Locales y franquicias" (hoy ${objetivo}).`;
+    if (e.rubro === 'comidaRapida' && id === 'supervisores') return `Se buscan solos: uno cada ${RUBRO_COMIDA_RAPIDA.franquicia.localesPorSupervisor} franquicias (hoy ${objetivo}).`;
+    return null;
+  };
 
   return (
     <div className="pila">
@@ -48,7 +55,7 @@ export function Equipo() {
         const cap = capacidadArea(p, e, a.id);
         const oc = carga[a.id] ?? 0;
         const sueldo = sueldoArea(p, e, a);
-        const controlado = (autoGastro && (a.id === 'cocina' || a.id === 'salon')) || (autoHogar && a.id === 'tecnicos');
+        const controlado = textoControlado(a.id, a.objetivo);
         return (
           <div className="tarjeta" key={a.id}>
             <div className="cabecera">
@@ -70,9 +77,7 @@ export function Equipo() {
                 <h3>Cuántas personas querés</h3>
                 <div className="fila" style={{ marginTop: 6 }}>
                   {controlado ? (
-                    <span className="chico secundario">
-                      {autoHogar ? `Se define por sucursal en "Agenda y cuadrillas" (hoy ${a.objetivo}).` : `Se define con los turnos de cada local en "Salón y cocina" (hoy ${a.objetivo}).`}
-                    </span>
+                    <span className="chico secundario">{controlado}</span>
                   ) : (
                     <PasoNumero etiqueta={d.nombre} valor={a.objetivo} min={0} max={2000} onCambio={(v) => hacer({ tipo: 'area', empresaId: e.id, area: a.id, objetivo: v }, true)} />
                   )}

@@ -9,8 +9,8 @@ import { fila, jugarBot, TRASFONDO_POR_RUBRO } from './correr';
 import { PERFILES } from './estrategias';
 
 it.runIf(process.env.CALIBRAR === '1')('tabla de calibración', () => {
-  const rubros = (process.env.RUBRO ? [process.env.RUBRO] : ['saas', 'climatizacion', 'restaurante']) as RubroId[];
-  const paises = (process.env.PAIS ? [process.env.PAIS] : ['AR', 'US']) as PaisId[];
+  const rubros = (process.env.RUBRO ? process.env.RUBRO.split(',') : ['saas', 'climatizacion', 'restaurante']) as RubroId[];
+  const paises = (process.env.PAIS ? process.env.PAIS.split(',') : ['AR', 'US']) as PaisId[];
   const perfiles = PERFILES.filter((x) => !process.env.PERFIL || process.env.PERFIL.split(',').includes(x.nombre));
   const anios = Number(process.env.ANIOS ?? 10);
   const semillas = Number(process.env.SEMILLAS ?? 3);

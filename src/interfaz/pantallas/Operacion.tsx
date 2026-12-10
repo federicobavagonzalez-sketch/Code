@@ -1,16 +1,20 @@
 // La pantalla de operación es distinta en cada rubro.
 
 import type { Empresa } from '../../motor/tipos';
+import { OperacionAlarmas } from '../familias/OperacionAlarmas';
 import { OperacionApp } from '../familias/OperacionApp';
 import { OperacionGastronomia } from '../familias/OperacionGastronomia';
 import { OperacionHogar } from '../familias/OperacionHogar';
 import { OperacionLicencias } from '../familias/OperacionLicencias';
+import { OperacionRapida } from '../familias/OperacionRapida';
 import { OperacionSoftware } from '../familias/OperacionSoftware';
 import { useJuego } from '../juego';
 
 export function nombreOperacion(e: Empresa): string {
   if (e.rubro === 'licencias') return 'Sistema y ventas';
   if (e.rubro === 'app') return 'App y tienda';
+  if (e.rubro === 'alarmas') return 'Abonados y central';
+  if (e.rubro === 'comidaRapida') return 'Locales y franquicias';
   switch (e.familia) {
     case 'software':
       return 'Producto y crecimiento';
@@ -24,6 +28,8 @@ export function nombreOperacion(e: Empresa): string {
 const BAJADA_RUBRO: Partial<Record<Empresa['rubro'], string>> = {
   licencias: 'Qué construyen tus ingenieros, cuánto cobrás por licencia, mantenimiento y horas, y cómo van las instalaciones.',
   app: 'Qué construyen tus ingenieros, cuánto cobrás, cómo prueba la gente la app y cómo te ve la tienda.',
+  alarmas: 'Tu cartera de abonados, lo que cobrás por instalar y por mes, tus ciudades y tu central. Lo que importa es cuántos se quedan.',
+  comidaRapida: 'Tus combos, tu línea en la hora pico, tus locales y, si funciona, tus franquicias.',
 };
 
 const BAJADA: Record<Empresa['familia'], string> = {
@@ -46,8 +52,10 @@ export function Operacion() {
       {e.operacion.tipo === 'software' && <OperacionSoftware e={e} />}
       {e.operacion.tipo === 'licencias' && <OperacionLicencias e={e} />}
       {e.operacion.tipo === 'app' && <OperacionApp e={e} />}
-      {e.familia === 'hogar' && <OperacionHogar e={e} />}
-      {e.familia === 'gastronomia' && <OperacionGastronomia e={e} />}
+      {e.operacion.tipo === 'hogar' && <OperacionHogar e={e} />}
+      {e.operacion.tipo === 'alarmas' && <OperacionAlarmas e={e} />}
+      {e.operacion.tipo === 'gastronomia' && <OperacionGastronomia e={e} />}
+      {e.operacion.tipo === 'rapida' && <OperacionRapida e={e} />}
     </div>
   );
 }

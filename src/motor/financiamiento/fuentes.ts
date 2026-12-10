@@ -289,6 +289,8 @@ function familiaClientes(_p: EstadoPartida, e: Empresa): number {
   const ult = e.historial[e.historial.length - 1];
   if (!ult) return 0;
   const i = ult.indicadores;
+  if (e.rubro === 'alarmas') return i.abonados ?? 0;
+  if (e.rubro === 'comidaRapida') return (i.pedidos ?? 0) / 4;
   return e.familia === 'software' ? (i.clientes ?? 0) : e.familia === 'hogar' ? (i.trabajos ?? 0) * 3 + (i.contratos ?? 0) : (i.cubiertos ?? 0) / 6;
 }
 

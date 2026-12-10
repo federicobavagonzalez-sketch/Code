@@ -3,8 +3,8 @@
 
 import { useMemo, useState } from 'react';
 import { PAISES } from '../../datos/paises';
-import type { DatosRubroGastronomia, RubroId, Segmento } from '../../datos/tipos';
-import { monedaDe, RUBROS } from '../../motor/contexto';
+import type { DatosRubroGastronomia, DatosRubroRapida, RubroId, Segmento } from '../../datos/tipos';
+import { desdeUSD, monedaDe, RUBROS } from '../../motor/contexto';
 import { costoDeVidaHoy } from '../../motor/fundador';
 import { formatoMoneda, formatoPorcentaje } from '../../motor/nucleo/dinero';
 import { preverFundacion, type ConfigEmpresa } from '../../motor/simulacion';
@@ -23,6 +23,8 @@ const QUE_TIENE: Partial<Record<RubroId, string>> = {
   saas: 'Sin local ni stock: tu costo son los ingenieros. La plata entra de a poco cada mes y se acumula. Clave: que los clientes no se vayan (churn) y que conseguirlos no cueste más de lo que dejan.',
   climatizacion: 'Técnicos, camionetas y equipos importados. Muy de temporada: en verano no das abasto y en invierno sobra gente. Clave: la agenda, el stock y los contratos de mantenimiento.',
   restaurante: 'Un local con obra, alquiler, cocina y salón. Margen finito: comida más personal tienen que quedar abajo de dos tercios de las ventas. Clave: la carta, la ocupación y las reseñas.',
+  alarmas: 'Vendedores que tocan timbres, instaladores y una central que vigila las 24 horas. Instalás casi a costo y lo recuperás con el abono de cada mes durante años: al principio perdés plata con cada cliente nuevo. Clave: que no se vayan, pocas falsas alarmas y abonados juntos en pocas zonas.',
+  comidaRapida: 'Un local de mostrador con combos y hora pico: vendés lo que tu línea alcanza a despachar al mediodía y a la noche. Margen mejor que un restaurante. Clave: el precio del combo, la gente en el pico y, cuando funciona, las franquicias.',
 };
 
 
@@ -47,6 +49,8 @@ export function FundarEmpresa() {
   const [ciudad, setCiudad] = useState(dp.ciudades[0].id);
   const [nicho, setNicho] = useState('parrilla');
   const [ubicacion, setUbicacion] = useState('barrio');
+  const [ubicacionRapida, setUbicacionRapida] = useState('avenida');
+  const [formatoRapido, setFormatoRapido] = useState('mostrador');
   const [mesas, setMesas] = useState(56);
   const [nombre, setNombre] = useState('');
   const [logo, setLogo] = useState<Logo>({ forma: 'circulo', color: COLORES[0], colorFondo: FONDOS[0], inicial: 'A' });
@@ -75,7 +79,8 @@ export function FundarEmpresa() {
     segmento,
     ciudad,
     nicho: rubro === 'restaurante' ? nicho : undefined,
-    ubicacion: rubro === 'restaurante' ? ubicacion : undefined,
+    ubicacion: rubro === 'restaurante' ? ubicacion : rubro === 'comidaRapida' ? ubicacionRapida : undefined,
+    formato: rubro === 'comidaRapida' ? formatoRapido : undefined,
     mesas: rubro === 'restaurante' ? mesas : undefined,
     sociedad,
     aporte,
@@ -89,6 +94,8 @@ export function FundarEmpresa() {
     [paso, p, JSON.stringify(config)]);
 
   const gastro = RUBROS.restaurante as DatosRubroGastronomia;
+  const rapida = RUBROS.comidaRapida as DatosRubroRapida;
+  const fmtRapido = rapida.formatos.find((x) => x.id === formatoRapido) ?? rapida.formatos[0];
   const puedeSeguir = paso !== 3 || (nombre.trim().length >= 2 && nombre.trim().length <= 40);
   const fundar = () => {
     const res = hacer({ tipo: 'fundarEmpresa', config });
@@ -199,6 +206,35 @@ export function FundarEmpresa() {
               </div>
             </>
           )}
+          {rubro === 'comidaRapida' && (
+            <>
+              <div>
+                <h2>¿Qué tipo de local?</h2>
+                <div className="opciones" style={{ marginTop: 8 }}>
+                  {rapida.formatos.map((x) => (
+                    <button key={x.id} className={`opcion ${formatoRapido === x.id ? 'activo' : ''}`} onClick={() => setFormatoRapido(x.id)}>
+                      <span className="t">{x.nombre}</span>
+                      <span className="d">{x.descripcion}</span>
+                      <span className="d">Obra y equipamiento: unos {formatoMoneda(desdeUSD(p, f.pais, x.obraUSD * rapida.ajusteSegmento[segmento].obra, 'obras'), moneda)} + IVA (30% al firmar, el resto en 12 cuotas)</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {!fmtRapido.soloDelivery && (
+                <div>
+                  <h2>¿Dónde está el local?</h2>
+                  <div className="opciones" style={{ marginTop: 8 }}>
+                    {rapida.ubicaciones.map((u) => (
+                      <button key={u.id} className={`opcion ${ubicacionRapida === u.id ? 'activo' : ''}`} onClick={() => setUbicacionRapida(u.id)}>
+                        <span className="t">{u.nombre}</span>
+                        <span className="d">{u.descripcion}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
         </div>
       )}
 
@@ -208,9 +244,11 @@ export function FundarEmpresa() {
           <p className="secundario chico" style={{ marginBottom: 10 }}>
             {rubro === 'climatizacion'
               ? 'Importan el calor y cuántas casas tienen aire. Más calor, más trabajo (y más temporada).'
-              : rubro === 'restaurante'
+              : rubro === 'restaurante' || rubro === 'comidaRapida'
                 ? 'Importan los alquileres y cuánto gasta la gente al salir a comer.'
-                : 'Para el software la ciudad pesa poco: vendés en todo el país. Cambian los sueldos y los alquileres.'}
+                : rubro === 'alarmas'
+                  ? 'Importan cuántas casas y comercios hay y los sueldos. Después podés abrir en otras ciudades; la central atiende a todas.'
+                  : 'Para el software la ciudad pesa poco: vendés en todo el país. Cambian los sueldos y los alquileres.'}
           </p>
           <div className="opciones">
             {dp.ciudades.map((c) => (

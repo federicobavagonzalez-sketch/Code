@@ -2,7 +2,7 @@
 
 export type PaisId = 'AR' | 'US';
 export type FamiliaId = 'software' | 'hogar' | 'gastronomia';
-export type RubroId = 'saas' | 'licencias' | 'app' | 'climatizacion' | 'restaurante';
+export type RubroId = 'saas' | 'licencias' | 'app' | 'climatizacion' | 'alarmas' | 'restaurante' | 'comidaRapida';
 export type Segmento = 'barato' | 'intermedio' | 'premium';
 export type Habilidad = 'tecnica' | 'ventas' | 'gestion' | 'finanzas' | 'liderazgo';
 export type MonedaId = 'ARS' | 'USD';
@@ -111,6 +111,10 @@ export interface DatosPais {
   adopcionCelular: number;
   /** De los celulares, la parte que son iPhone (el resto, Android). */
   cuotaIphone: number;
+  /** Parte de los hogares con alarma monitoreada. */
+  penetracionAlarmas: number;
+  /** Parte de los abonos del mes que no se cobran (débitos rechazados, clientes que dejan de pagar). */
+  moraAbonos: number;
   /** Riesgos del país que mueven la probabilidad de algunos eventos (1 = normal). */
   riesgos: { juicios: number; inseguridad: number; burocracia: number };
   /** Cambio de moneda: cuando el dólar llega a este valor, se le sacan `ceros` ceros a la moneda. */
@@ -408,6 +412,100 @@ export interface DatosRubroHogar extends DatosRubroBase {
   semanasHabilitacion: number;
   semanasPedidoEquipos: number;
   capacitacionCalefaccionUSD: number;
+  calidadCompetidores: [number, number];
+}
+
+/** Alarmas y monitoreo (H2): cartera de abonados con abono mensual. */
+export interface DatosRubroAlarmas extends DatosRubroBase {
+  /** Costo del equipo (panel, sensores, sirena y comunicador), en dólares, antes de recargos de importación. */
+  kitUSD: { hogar: number; comercio: number; camaras: number };
+  /** Precios de referencia del mercado (dólares de EE. UU.; en otros países siguen el nivel de servicios). */
+  referencia: { instalacionHogar: number; instalacionComercio: number; abonoHogar: number; abonoComercio: number; camaras: number; guardia: number };
+  /** Ajuste de los precios de referencia por segmento. */
+  ajusteSegmento: Record<Segmento, number>;
+  /** Instalador-días que lleva cada trabajo. */
+  dias: { hogar: number; comercio: number; camaras: number; service: number };
+  /** Visitas técnicas por cuenta por año (baterías, sensores, reparaciones). */
+  servicesPorCuentaAnio: number;
+  /** Parte de los que ya tienen alarma que cambia de empresa o se muda y contrata de nuevo, por año. */
+  cambioAnual: number;
+  /** Parte de los que no tienen alarma que contrata por primera vez, por año (con inseguridad normal). */
+  adopcionAnual: number;
+  /** Comercios con alarma monitoreada (parte del total). */
+  penetracionComercios: number;
+  /** Bajas mensuales de base (incluye mudanzas y cierres de comercios). */
+  bajaMensual: { hogar: number; comercio: number };
+  /** Qué parte de las bajas se evita mientras dura la permanencia mínima. */
+  efectoPermanencia: number;
+  /** Visitas por semana de un vendedor puerta a puerta y la parte que compra con precio y reseñas promedio. */
+  visitasPorVendedor: number;
+  conversionVisita: number;
+  /** Comisión que se lleva el vendedor por cada venta (dólares de referencia). */
+  comisionVentaUSD: number;
+  /** Central tercerizada: un mínimo por mes y un costo por cuenta por mes (dólares). */
+  centralTercerizada: { minimoUSD: number; porCuentaUSD: number };
+  /** Central propia: inversión, semanas de obra y habilitación, gastos fijos por mes y cuentas que vigila un operador. */
+  centralPropia: { inversionUSD: number; semanas: number; fijoMensualUSD: number; cuentasPorOperador: number; minimoOperadores: number };
+  /** Costo por mes de un móvil de respuesta con guardias (24 horas, tercerizado). */
+  movilUSD: number;
+  /** Costo por mes de guardar las grabaciones de las cámaras, por cuenta. */
+  nubeCamarasUSD: number;
+  alquilerOficinaUSD: number;
+  semanasHabilitacion: number;
+  /** Venta de parte de la cartera a una empresa grande: múltiplo del abono mensual que paga y mínimo de abonados. */
+  ventaCartera: { multiplo: number; minimoAbonados: number };
+  calidadCompetidores: [number, number];
+}
+
+/** Un combo o producto de la comida rápida. */
+export interface DatosProductoRapido {
+  id: string;
+  nombre: string;
+  tipo: 'combo' | 'suelto';
+  costoUSD: number;
+  precioUSD: number;
+  /** Cuánto se elige frente a los demás a precios de referencia. */
+  popularidad: number;
+}
+
+export interface DatosFormatoRapido {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  obraUSD: number;
+  alquilerUSD: number;
+  /** Pedidos por hora que puede despachar el autoservicio para autos (0 si no tiene). */
+  autoservicio: number;
+  /** Solo delivery: sin salón ni mostrador. */
+  soloDelivery: boolean;
+}
+
+/** Comida rápida (G2): mostrador, combos, hora pico, delivery y franquicias. */
+export interface DatosRubroRapida extends DatosRubroBase {
+  productos: DatosProductoRapido[];
+  formatos: DatosFormatoRapido[];
+  ubicaciones: DatosUbicacion[];
+  ajusteSegmento: Record<Segmento, { precio: number; costo: number; obra: number }>;
+  /** Agrandar el combo: precio extra y costo extra de referencia (dólares). */
+  agrandado: { precioUSD: number; costoUSD: number; tasa: number };
+  semanasObra: number;
+  /** Habitantes alcanzables desde un local y comidas rápidas por persona por semana. */
+  poblacionZona: number;
+  comidasPorPersonaSemana: number;
+  /** Parte de la comida rápida que es hamburguesa (el resto: pizza, pollo, sándwiches...). */
+  fraccionNicho: number;
+  /** Parte de las comidas del día que caen en las dos horas pico de almuerzo y de cena. */
+  fraccionPico: { almuerzo: number; cena: number };
+  horasAbierto: number;
+  /** Pedidos por hora que despacha una persona en la línea (cocina y mostrador juntos). */
+  pedidosPorPersonaHora: number;
+  /** Personas mínimas por turno para abrir un local. */
+  minimoPorTurno: number;
+  deliveryPorPersonaSemana: number;
+  comisionApps: number;
+  serviciosMensualesUSD: number;
+  /** Franquicias: escribir el manual, derecho de entrada, regalías, fondo de publicidad y cuántos locales controla un supervisor. */
+  franquicia: { manualUSD: number; semanasManual: number; derechoUSD: number; regalias: number; fondoPublicidad: number; localesPorSupervisor: number; interesadosAnio: number };
   calidadCompetidores: [number, number];
 }
 

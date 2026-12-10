@@ -1,4 +1,4 @@
-// Eventos de la gastronomía (restaurante).
+// Eventos de la gastronomía. Los que no dicen rubros valen para restaurantes y comida rápida.
 
 import type { DatosEvento } from '../tipos';
 
@@ -38,6 +38,7 @@ export const EVENTOS_GASTRONOMIA: DatosEvento[] = [
   {
     id: 'resenaViralBuena',
     ambito: 'gastronomia',
+    rubros: ['restaurante'],
     titulo: 'Un video de tu restaurante se hizo viral',
     texto: 'Alguien subió un video comiendo en tu restaurante y lo vio muchísima gente. Esta semana te llaman para reservar sin parar.',
     probabilidad: { base: 0.0018 },
@@ -72,24 +73,24 @@ export const EVENTOS_GASTRONOMIA: DatosEvento[] = [
     id: 'renovacionAlquiler',
     ambito: 'gastronomia',
     titulo: 'Se vence el contrato de alquiler',
-    texto: 'Se termina el contrato de alquiler del local. El dueño quiere renovar con un aumento real del 22%.',
+    texto: 'Se termina el contrato de alquiler del local. El dueño quiere renovar con un aumento real del 12%.',
     probabilidad: { base: 0.2 },
     condiciones: [{ variable: 'renovacionPendiente', min: 1 }],
     enfriamiento: 52,
     opciones: [
-      { id: 'aceptar', texto: 'Aceptar el aumento', detalle: 'El alquiler sube 22% y tenés dos años más de contrato sin sorpresas.', efectos: [{ tipo: 'familia', efecto: 'alquiler', valor: 0.22 }] },
+      { id: 'aceptar', texto: 'Aceptar el aumento', detalle: 'El alquiler sube 12% y tenés dos años más de contrato sin sorpresas.', efectos: [{ tipo: 'familia', efecto: 'alquiler', valor: 0.12 }] },
       {
         id: 'negociar',
         texto: 'Negociar',
-        detalle: 'Puede salir mejor (+8%) o peor: si el dueño se ofende, pide +35%.',
+        detalle: 'Puede salir mejor (+4%) o peor: si el dueño se ofende, pide +20%.',
         efectos: [
           {
             tipo: 'azar',
             probabilidad: 0.55,
-            si: [{ tipo: 'familia', efecto: 'alquiler', valor: 0.08 }],
-            no: [{ tipo: 'familia', efecto: 'alquiler', valor: 0.35 }],
-            textoSi: 'Negociaste bien: el aumento queda en 8%.',
-            textoNo: 'El dueño se ofendió y pidió 35% más. No te quedó otra que aceptar: mudarte sale mucho más caro.',
+            si: [{ tipo: 'familia', efecto: 'alquiler', valor: 0.04 }],
+            no: [{ tipo: 'familia', efecto: 'alquiler', valor: 0.2 }],
+            textoSi: 'Negociaste bien: el aumento queda en 4%.',
+            textoNo: 'El dueño se ofendió y pidió 20% más. No te quedó otra que aceptar: mudarte sale mucho más caro.',
           },
         ],
       },
@@ -101,6 +102,7 @@ export const EVENTOS_GASTRONOMIA: DatosEvento[] = [
   {
     id: 'chefSeVa',
     ambito: 'gastronomia',
+    rubros: ['restaurante'],
     titulo: 'Quieren llevarse a tu chef',
     texto: 'Un restaurante nuevo y con mucha plata le ofreció a {ejecutivo} un 25% más de sueldo y su propia carta.',
     probabilidad: { base: 0.003 },
@@ -130,6 +132,7 @@ export const EVENTOS_GASTRONOMIA: DatosEvento[] = [
   {
     id: 'critico',
     ambito: 'gastronomia',
+    rubros: ['restaurante'],
     titulo: 'Vino un crítico gastronómico',
     texto: 'Un crítico conocido comió en tu restaurante sin avisar. Su nota sale este fin de semana.',
     probabilidad: { base: 0.0015 },

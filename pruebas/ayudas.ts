@@ -10,8 +10,8 @@ import type { Empresa, EstadoPartida, PaisId, RubroId } from '../src/motor/tipos
 
 export const LOGO = { forma: 'circulo' as const, color: '#1d4ed8', colorFondo: '#dbeafe', inicial: 'P' };
 
-const MODELO_PRUEBA: Record<RubroId, string> = { saas: 'suscripcion', licencias: 'licencia', app: 'suscripcion', climatizacion: 'contratos', restaurante: 'propio' };
-const CLIENTE_PRUEBA: Record<RubroId, string> = { saas: 'pymes', licencias: 'pymes', app: 'consumidores', climatizacion: 'hogares', restaurante: 'consumidores' };
+const MODELO_PRUEBA: Record<RubroId, string> = { saas: 'suscripcion', licencias: 'licencia', app: 'suscripcion', climatizacion: 'contratos', alarmas: 'comodato', restaurante: 'propio', comidaRapida: 'propio' };
+const CLIENTE_PRUEBA: Record<RubroId, string> = { saas: 'pymes', licencias: 'pymes', app: 'consumidores', climatizacion: 'hogares', alarmas: 'hogaresComercios', restaurante: 'consumidores', comidaRapida: 'consumidores' };
 
 export function configEmpresa(p: EstadoPartida, rubro: RubroId, aporteFraccion = 0.9, extra: Partial<ConfigEmpresa> = {}): ConfigEmpresa {
   const pais = p.fundador.pais;
@@ -24,7 +24,8 @@ export function configEmpresa(p: EstadoPartida, rubro: RubroId, aporteFraccion =
     segmento: 'intermedio',
     ciudad: pais === 'AR' ? (rubro === 'climatizacion' ? 'rosario' : 'buenos-aires') : rubro === 'climatizacion' ? 'phoenix' : 'atlanta',
     nicho: rubro === 'restaurante' ? 'parrilla' : undefined,
-    ubicacion: rubro === 'restaurante' ? 'barrio' : undefined,
+    ubicacion: rubro === 'restaurante' ? 'barrio' : rubro === 'comidaRapida' ? 'avenida' : undefined,
+    formato: rubro === 'comidaRapida' ? 'mostrador' : undefined,
     sociedad: pais === 'AR' ? 'sas' : 'llc',
     aporte: Math.floor(p.fundador.caja * aporteFraccion),
   };
@@ -69,6 +70,18 @@ export function decisionesIniciales(p: EstadoPartida): Accion[] {
         { tipo: 'area', empresaId: id, area: 'atencion', objetivo: 1 },
         { tipo: 'presupuestoMarketing', empresaId: id, canal: 'mapas', monto: sueldo(1200) },
         { tipo: 'presupuestoMarketing', empresaId: id, canal: 'volantes', monto: sueldo(500) },
+      ];
+    case 'alarmas':
+      return [
+        { tipo: 'area', empresaId: id, area: 'ventas', objetivo: 2 },
+        { tipo: 'area', empresaId: id, area: 'instaladores', objetivo: 1 },
+        { tipo: 'presupuestoMarketing', empresaId: id, canal: 'buscadores', monto: sueldo(1500) },
+        { tipo: 'presupuestoMarketing', empresaId: id, canal: 'aseguradoras', monto: sueldo(600) },
+      ];
+    case 'comidaRapida':
+      return [
+        { tipo: 'presupuestoMarketing', empresaId: id, canal: 'redes', monto: sueldo(2000) },
+        { tipo: 'presupuestoMarketing', empresaId: id, canal: 'viaPublica', monto: sueldo(1000) },
       ];
     case 'restaurante':
       return [

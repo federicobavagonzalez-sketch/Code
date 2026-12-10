@@ -219,7 +219,7 @@ riesgos y su valuación, y bots que la prueben 30 años. Un commit por parte:
 | Parte | Qué | Estado |
 | --- | --- | --- |
 | 1 | Software con licencia (S1) y app de consumo (S3) | **Terminada** (2026-12-10) |
-| 2 | Alarmas y monitoreo (H2) y comida rápida (G2) | Pendiente |
+| 2 | Alarmas y monitoreo (H2) y comida rápida (G2) | **Terminada** (2026-12-10) |
 | 3 | Supermercado (C1) y tienda de ropa (C2) | Pendiente |
 | 4 | Marca propia online (E2) | Pendiente |
 | 5 | Industria: electrodomésticos (I1) e indumentaria (I2) | Pendiente |
@@ -269,6 +269,57 @@ te conocen, y la calificación comparada con la mejor de la categoría.
 **Para revisar:** a 30 años, licencias sigue creciendo en ventas nominales pero el margen cae a ~0 hacia el año
 25–30 (el mercado se achica y los costos suben): es el destino de ese rubro, pero hay que confirmar que un buen
 jugador pueda reconvertirse (pasar a la nube llega con "comprar y vender empresas", Fase 6).
+
+### Parte 2 — alarmas y monitoreo, y comida rápida (2026-12-10)
+
+- **Alarmas y monitoreo** (familia hogar, pantalla "Abonados y central"): vendedores puerta a puerta e instaladores;
+  dos modelos (equipo en comodato con instalación subsidiada y permanencia, o venta del equipo); precios de
+  instalación y de abono, extras por cámaras y por respuesta con guardia; permanencia de 0 a 36 meses; ciudades con
+  zonas y móviles (la densidad abarata instalar y responder); central tercerizada (cobra por cuenta, con un mínimo) o
+  propia (inversión, operadores las 24 horas y capacidad que se puede desbordar); bajas por mudanza, por precio y por
+  mal servicio; falsas alarmas (instaladores nuevos, visitas atrasadas) que molestan y generan multas; subir el
+  abono a toda la cartera (algunos se van); **vender una parte de la cartera** a una empresa grande (25–40 veces el
+  abono mensual, según bajas, falsas alarmas y tamaño), como hacen los instaladores chicos para hacer caja.
+- **Comida rápida** (familia gastronomía, pantalla "Locales y franquicias"): carta de combos y sueltos con precio de
+  referencia y costo, agrandado, promo de días flojos, recargo en las apps; la línea en la hora pico (pedidos por
+  hora contra lo que despacha la gente) define la espera y cuántos se van; tres formatos (mostrador, con
+  autoservicio para autos, cocina solo delivery) y cuatro ubicaciones; locales de la marca que se reparten los
+  clientes si hay más que zonas en la ciudad; **franquicias**: manual (con dos locales probados), derecho de
+  entrada, regalías, fondo de publicidad, exigencia al elegir franquiciados, supervisores (uno cada 12) y calidad de
+  la red que cae sin supervisión; los franquiciados que pierden plata cierran; el interés se satura con la población.
+- Eventos propios de cada rubro (ola de robos, robo sin respuesta, multas por falsas alarmas, competidor que
+  instala gratis, caída de la central, aseguradora que recomienda, barrio cerrado; apps que suben la comisión, video
+  viral del combo, fila viral, intoxicación, franquiciado que no cumple o cierra). Los eventos de aires ahora son
+  solo de aires, y los del chef, el crítico y la reseña viral, solo del restaurante.
+- **Previsión de "Fundar" más honesta (vale para todos los rubros):** ahora simula medio año y avisa si la empresa
+  se queda sin caja; si se queda sin caja **antes de empezar a vender** (por ejemplo, las cuotas de la obra vencen
+  antes de abrir), no deja fundar y dice cuánto falta. Antes miraba solo 8 semanas de cuotas y una hamburguesería en
+  Argentina podía fundirse en la obra con la previsión diciendo que alcanzaba.
+- Otros: los campos de plata muestran centavos en montos chicos (un combo de US$ 10,60 se veía como US$ 11); el
+  equipo de los locales y los supervisores se definen solos (en Equipo se explica dónde); los inversores miran
+  abonados (alarmas) y pedidos (comida rápida).
+
+**Calibración (bots, 10 años, primeras pasadas; se repite con los 30 años en la parte 7):**
+
+| Rubro y país | Resultado |
+| --- | --- |
+| Alarmas, EE. UU., arrancando con US$ 45 k (vendedor) | Prolijos, agresivos y al azar llegan a US$ 3,5–36 M de ventas al año 10; los que cobran lo mínimo, el ahorrador y casi todos los que buscan fondos se funden (varias veces). La primera empresa suele morir en el primer año: con poca plata conviene vender el equipo y no regalarlo |
+| Alarmas, Argentina, con US$ 19 k | Casi todas las estrategias sobreviven chicas (US$ 0,4–3 M de ventas); cobrar lo mínimo quiebra siempre; la agresiva llega a US$ 8,8 M |
+| Alarmas, con plata de la familia, comodato | 8.600 abonados al año 8, 11% de bajas por año, se valúa a ~44 veces el abono mensual, 38% de margen |
+| Comida rápida, con plata de la familia | EE. UU.: un local de US$ 1–2 M de ventas con ~10% de margen después de la oficina y el sueldo del fundador; crece poco. Argentina: la mayoría queda en un local chico, pero algunos abren más y franquician (hasta US$ 5,9 M de ventas y US$ 29 M de patrimonio). Precio mínimo, precio máximo y la tramposa se funden |
+| Comida rápida, cocinero con US$ 12–28 k | No alcanza para abrir (como dice la ficha: hace falta un préstamo o socios); los que juntan y abren una cocina de delivery se funden en el primer año |
+| Franquicias (prueba del motor) | Con dos locales probados: 5 franquicias el primer año, 82 al quinto; US$ 4,5 M de regalías y una red que vende US$ 75 M |
+
+**Lo que encontraron los bots y se corrigió:** la hamburguesería vendía la décima parte de lo real (ticket y
+conocimiento inicial mal puestos); el alquiler se duplicaba en 10 años (el evento de renovación ahora sube 12% real,
+4% o 20% si negociás); los bots de alarmas contrataban instaladores de más y los chicos quebraban sin instalar
+nada; el modelo "venta del equipo" no dejaba margen (ahora la referencia es equipo × 1,8); la central tercerizada
+cobraba un mínimo de US$ 1.500 (ahora US$ 300); las franquicias crecían sin techo (ahora se saturan con la
+población); la cocina de delivery arrancaba con 7 personas; el alquiler del local de mostrador era 13% de las ventas
+(ahora 7–10%); las cuotas de la obra vencían antes de abrir (ahora leasing a 12 meses).
+
+**Para revisar en la parte 7:** en EE. UU. los bots casi nunca abren un segundo local (con ~10% de margen el banco no
+presta lo suficiente); en alarmas, el arranque con poca plata en EE. UU. es muy duro.
 
 ## Plan de la Fase 1 (cada parte termina con un commit)
 

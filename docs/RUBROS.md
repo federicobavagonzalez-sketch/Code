@@ -122,7 +122,7 @@ Qué es cada bloque de mecánica: ver `docs/ARQUITECTURA.md`, sección 2.4.
 | Cómo cobra | Presupuesto por instalación (equipo + mano de obra + materiales), visita técnica, hora, abono de mantenimiento, garantía extendida | Instalación (a veces subsidiada) + abono mensual con permanencia mínima; extras por cámaras y respuesta con guardia |
 | Margen bruto y costo variable | Instalación 35–45% (el equipo deja 15–25%); service 50–60% | Instalación 0–20%; abono 60–70% |
 | Costos fijos mínimos | Vos + 1 técnico + 1 camioneta ≈ US$ 10 k/mes | Central tercerizada + 1 instalador ≈ US$ 12 k/mes |
-| Inversión inicial · 1ª venta | US$ 25–60 k (camioneta usada, herramientas, habilitación) · 2–4 semanas | US$ 30–80 k · 1–2 meses |
+| Inversión inicial · 1ª venta | US$ 25–60 k (camioneta usada, herramientas, habilitación) · 2–4 semanas | Vendiendo el equipo: US$ 30–80 k. En comodato, además, unos US$ 400–600 por abonado nuevo que se recuperan con 1–2 años de abono (hace falta bastante más capital) · 2–3 meses (habilitación) |
 | Capital de trabajo | Stock de equipos alto antes del verano · cobro contado (particulares) o 60–90 días (constructoras) · pago 30–60 | Subsidiás la instalación y la recuperás en 2–3 años de abono · débito automático |
 | Cuello de botella | Técnicos certificados | Instaladores y operadores de la central |
 | Estacionalidad | Fuerte: verano ×2,5, invierno ×0,4 (menos en clima tropical) | Baja; picos en vacaciones |
@@ -131,7 +131,7 @@ Qué es cada bloque de mecánica: ver `docs/ARQUITECTURA.md`, sección 2.4.
 | Barreras · competencia | Bajas; miles de independientes y algunas cadenas | Medias (la cartera instalada); grandes nacionales y locales |
 | Ciclo de venta | Horas (urgencia) a 2–3 semanas (presupuesto) | 1–3 semanas |
 | Canales · costo por cliente | Mapas y buscadores US$ 80–250; recomendaciones; constructoras; volantes | Puerta a puerta US$ 300–600; buscadores; aseguradoras e inmobiliarias |
-| Sensibilidad al precio B / I / P | −2,0 / −1,2 / −0,6 (urgencias −0,3) | −1,8 / −1,0 / −0,5 |
+| Sensibilidad al precio B / I / P | −2,0 / −1,2 / −0,6 (urgencias −0,3) | −1,8 / −1,0 / −0,5 (en el motor, como los demás rubros, en la escala de la fórmula de atractivo: −3,2 / −2,4 / −1,5) |
 | Mercado EE. UU. hoy | ≈ US$ 40.000 M, +5% | ≈ US$ 25.000 M, +5% |
 | Economía · tasas · cambio · modas | ●●○ ●○○ ●●● ○○○ (+ clima ●●●) | ●○○ ●●○ ●●○ ○○○ (la inseguridad sube en las crisis) |
 | Valuación | 4–7× EBITDA | 30–45× el abono mensual total (≈ 8–12× EBITDA) |
@@ -166,7 +166,7 @@ Qué es cada bloque de mecánica: ver `docs/ARQUITECTURA.md`, sección 2.4.
 | Cómo cobra | Carta por plato, menú del día, vinos (margen alto), cubierto, eventos privados | Combos, agrandados, promociones por día, precio distinto en apps |
 | Margen bruto y costo variable | Comida 28–35% del precio; costo primo 60–65%; EBITDA del local 5–12% | Comida 25–32%; personal 25–30%; EBITDA del local 12–20% |
 | Costos fijos mínimos | Alquiler (6–10% de las ventas) + plantel ≈ US$ 40–60 k/mes | ≈ US$ 30–50 k/mes |
-| Inversión inicial · 1ª venta | US$ 250 k–1 M (obra, cocina, mobiliario) · 3–6 meses | US$ 300 k–1,2 M · 3–5 meses |
+| Inversión inicial · 1ª venta | US$ 250 k–1 M (obra, cocina, mobiliario) · 3–6 meses | Cocina solo delivery ≈ US$ 60 k; mostrador ≈ US$ 240 k; con autoservicio para autos ≈ US$ 750 k (30% al firmar y el resto en 12 cuotas de leasing) · 3–5 meses |
 | Capital de trabajo | Stock de 3–7 días · cobro contado o tarjeta · pago a proveedores 7–30 días (a favor) | Igual, con más rotación |
 | Cuello de botella | Mesas en hora pico y cocina | Velocidad de servicio (pedidos por hora en el pico) |
 | Estacionalidad | Media (fiestas alto; vacaciones bajo en ciudad) | Baja |
@@ -175,7 +175,7 @@ Qué es cada bloque de mecánica: ver `docs/ARQUITECTURA.md`, sección 2.4.
 | Barreras · competencia | Bajas; competencia altísima; muchos cierran en los primeros años | Marca y ubicaciones; grandes cadenas |
 | Ciclo de venta | Impulso o reserva | Impulso |
 | Canales · costo por cliente | Reseñas y mapas, redes, guías, apps de reservas (cobran por cubierto), boca a boca | Marca, publicidad masiva, apps de delivery, promociones |
-| Sensibilidad al precio B / I / P | −1,5 / −1,0 / −0,6 | −2,2 / −1,4 / −0,9 |
+| Sensibilidad al precio B / I / P | −1,5 / −1,0 / −0,6 | −2,2 / −1,4 / −0,9 (en el motor: −3,6 / −2,8 / −1,8) |
 | Mercado EE. UU. hoy | ≈ US$ 330.000 M, +3–4% | ≈ US$ 400.000 M, +4% |
 | Economía · tasas · cambio · modas | ●●● ○○○ ●○○ ●●● | ●○○ ○○○ ●○○ ●●○ (en crisis la gente pasa del restaurante a la comida rápida) |
 | Valuación | 2–4× EBITDA | Cadena 8–12×; franquiciante 15–20× |

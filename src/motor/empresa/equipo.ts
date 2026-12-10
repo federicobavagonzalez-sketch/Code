@@ -94,8 +94,12 @@ export function areaDelFundador(p: EstadoPartida, e: Empresa): { area: string; r
       // En una app no hay vendedores: quien no programa arma el contenido.
       return e.rubro === 'app' ? r('contenido', 0.4 + f.habilidades.ventas / 200) : r('ventas', f.habilidades.ventas / 100);
     case 'hogar':
+      // En alarmas, quien no sabe instalar sale a vender puerta a puerta.
+      if (e.rubro === 'alarmas') return f.conocimiento.hogar >= 50 ? r('instaladores', Math.min(1, f.conocimiento.hogar / 85)) : r('ventas', 0.5 + f.habilidades.ventas / 200);
       return f.conocimiento.hogar >= 50 ? r('tecnicos', Math.min(1, f.conocimiento.hogar / 85)) : r('atencion', 0.5 + f.habilidades.ventas / 200);
     case 'gastronomia':
+      // En la comida rápida todos están en la línea: cocina, caja y mostrador.
+      if (e.rubro === 'comidaRapida') return r('equipo', f.conocimiento.gastronomia >= 50 ? Math.min(1.1, f.conocimiento.gastronomia / 80) : 0.6 + f.habilidades.gestion / 400);
       return f.conocimiento.gastronomia >= 50 ? r('cocina', Math.min(1.1, f.conocimiento.gastronomia / 80)) : r('salon', 0.5 + f.habilidades.ventas / 200);
   }
 }

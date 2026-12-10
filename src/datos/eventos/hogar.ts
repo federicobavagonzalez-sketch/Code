@@ -1,4 +1,4 @@
-// Eventos de los servicios para el hogar (climatización).
+// Eventos de los servicios para el hogar. Los de este archivo son de climatización; los de alarmas están en alarmas.ts.
 
 import type { DatosEvento } from '../tipos';
 
@@ -6,6 +6,7 @@ export const EVENTOS_HOGAR: DatosEvento[] = [
   {
     id: 'choqueCamioneta',
     ambito: 'hogar',
+    rubros: ['climatizacion'],
     titulo: 'Chocaron una camioneta',
     texto: 'Una camioneta de la empresa tuvo un accidente. Nadie salió herido, pero el seguro paga solo una parte y hay una franquicia de {franquicia}.',
     probabilidad: { base: 0, suma: [{ variable: 'camionetas', peso: 0.0012 }] },
@@ -18,6 +19,7 @@ export const EVENTOS_HOGAR: DatosEvento[] = [
   {
     id: 'accidenteTecnico',
     ambito: 'hogar',
+    rubros: ['climatizacion'],
     titulo: 'Accidente en una instalación',
     texto: 'Una persona del equipo técnico se cayó de una escalera instalando un equipo en un segundo piso. Va a estar unas semanas sin trabajar y hay gastos médicos y de seguro por {gastos}.',
     probabilidad: { base: 0, suma: [{ variable: 'tecnicos', peso: 0.00035 }], multiplica: ['sinCapacitacion'] },
@@ -30,6 +32,7 @@ export const EVENTOS_HOGAR: DatosEvento[] = [
   {
     id: 'gasProhibido',
     ambito: 'hogar',
+    rubros: ['climatizacion'],
     titulo: 'Prohíben un gas refrigerante',
     texto: 'Una nueva norma prohíbe vender equipos con un gas refrigerante viejo. Parte de tu stock vale mucho menos.',
     probabilidad: { base: 0.0005 },
@@ -41,6 +44,7 @@ export const EVENTOS_HOGAR: DatosEvento[] = [
   {
     id: 'reclamoViral',
     ambito: 'hogar',
+    rubros: ['climatizacion'],
     titulo: 'Un reclamo se hizo viral',
     texto: 'Un cliente publicó que le dejaste el aire goteando y nadie le contesta. La publicación circula mucho. Podés ofrecerle arreglo gratis y una disculpa pública (unos {compensacion}).',
     probabilidad: { base: 0.0008, suma: [{ variable: 'ocupacion', peso: 0.0018 }] },
@@ -59,6 +63,7 @@ export const EVENTOS_HOGAR: DatosEvento[] = [
   {
     id: 'propuestaConstructora',
     ambito: 'hogar',
+    rubros: ['climatizacion'],
     titulo: 'Una constructora te propone un acuerdo',
     texto: 'Una constructora quiere que instales los aires de 40 departamentos nuevos. Pide 18% de descuento y paga a 75 días.',
     probabilidad: { base: 0.0025, multiplica: ['cicloPositivo'] },
@@ -75,6 +80,7 @@ export const EVENTOS_HOGAR: DatosEvento[] = [
   {
     id: 'constructoraNoPaga',
     ambito: 'hogar',
+    rubros: ['climatizacion'],
     titulo: 'La constructora no paga',
     texto: 'La constructora entró en crisis y no va a pagar buena parte de lo que te debe.',
     probabilidad: { base: 0.003, suma: [{ variable: 'cicloNegativo', peso: 0.02 }] },
@@ -86,6 +92,7 @@ export const EVENTOS_HOGAR: DatosEvento[] = [
   {
     id: 'edificioNuevo',
     ambito: 'hogar',
+    rubros: ['climatizacion'],
     titulo: 'Te recomendaron en un edificio',
     texto: 'Un encargado de edificio quedó contento con tu trabajo y te recomendó a todos los vecinos. Se suman instalaciones a la agenda.',
     probabilidad: { base: 0.0005, suma: [{ variable: 'verano', peso: 0.0025 }] },
@@ -97,6 +104,7 @@ export const EVENTOS_HOGAR: DatosEvento[] = [
   {
     id: 'competidorContratos',
     ambito: 'hogar',
+    rubros: ['climatizacion'],
     titulo: 'Un competidor sale a buscar tus contratos',
     texto: 'Un competidor llama uno por uno a tus clientes de mantenimiento ofreciéndoles el primer año a mitad de precio. Algunos se van.',
     probabilidad: { base: 0.0015 },

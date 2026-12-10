@@ -12,6 +12,7 @@ import { mesesDeCaja } from '../../src/motor/empresa/valuacion';
 import { ofertaDeudaVenture } from '../../src/motor/financiamiento/fuentes';
 import { etapasDe, evaluarEtapa, metricasInversor } from '../../src/motor/financiamiento/rondas';
 import { familiaDe } from '../../src/motor/familias';
+import { alquilerLocal, costoObra, formato as formatoRapido, ubicacionRapida } from '../../src/motor/familias/gastronomia-rapida';
 import { costoDeVidaHoy, costoDeVidaPleno, sueldoBrutoParaVivir } from '../../src/motor/fundador';
 import { aplicarEnEstado, preverFundacion, type Accion, type ConfigEmpresa } from '../../src/motor/simulacion';
 import type { Empresa, EstadoPartida, PaisId, RubroId } from '../../src/motor/tipos';
@@ -86,6 +87,8 @@ export interface Bot {
   trampasAceptadas?: string[];
   /** Cuántas trampas probó. */
   trampasProbadas?: number;
+  /** Alarmas: vendedores para contratar cuando la ciudad esté por habilitarse. */
+  vendedoresIniciales?: number;
 }
 
 function hacer(p: EstadoPartida, bot: Bot, a: Accion): boolean {
@@ -114,7 +117,12 @@ export function fundar(p: EstadoPartida, bot: Bot, pais: PaisId): boolean {
       ? pf.azar
         ? [{ mesas: Math.round(bot.az.entre(32, 96)) }, { mesas: 32 }, { mesas: 32, segmento: 'barato' }]
         : [{ mesas: 56 }, { mesas: 32 }, { mesas: 32, segmento: 'barato' }, { mesas: 24, segmento: 'barato' }, { mesas: 24, segmento: 'barato', aporte: -1 }]
-      : [{}];
+      : bot.rubro === 'alarmas'
+        ? // Con poco capital no se puede regalar el equipo: se vende (entra plata en cada instalación).
+          p.fundador.caja < Math.round((150_000 / Math.max(1e-9, aUSD(p, pais, 100))) * 100) ? [{ modelo: 'venta' }, { modelo: 'venta', cliente: 'hogares' }] : [{}, { modelo: 'venta' }]
+        : bot.rubro === 'comidaRapida'
+        ? [{ formato: 'mostrador' }, { formato: 'mostrador', ubicacion: 'barrio' }, { formato: 'mostrador', ubicacion: 'barrio', segmento: 'barato' }, { formato: 'soloDelivery', modelo: 'propioDelivery' }, { formato: 'soloDelivery', modelo: 'propioDelivery', aporte: -1 }]
+        : [{}];
   let motivo = '';
   for (const v of variantes) {
     // (aporte −1 = último intento: poner casi todos los ahorros)
@@ -202,6 +210,28 @@ function arrancar(p: EstadoPartida, bot: Bot, e: Empresa): void {
     });
     hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'atencion', objetivo: 1 });
     fam(p, bot, e, { tipo: 'stockObjetivo', cantidad: 6 });
+  } else if (o.tipo === 'alarmas') {
+    const pr = o.precios;
+    fam(p, bot, e, {
+      tipo: 'precios',
+      instalacionHogar: pr.instalacionHogar * pf.precio,
+      instalacionComercio: pr.instalacionComercio * pf.precio,
+      abonoHogar: pr.abonoHogar * pf.precio,
+      abonoComercio: pr.abonoComercio * pf.precio,
+      camaras: pr.camaras * pf.precio,
+      guardia: pr.guardia * pf.precio,
+    });
+    // Vendedores e instalador según lo que banque la caja (8 meses de sueldos); si no, el fundador sale a vender o instala.
+    const costoVen = sueldoArea(p, e, area(e, 'ventas')) * 1.4;
+    const costoInst = sueldoArea(p, e, area(e, 'instaladores')) * 1.3;
+    const fundadorInstala = e.politicas.fundadorEnOperacion && p.fundador.conocimiento.hogar >= 50;
+    const vendedores = Math.min(Math.round(2 * pf.dotacion), Math.floor(caja(e.libro) / Math.max(1, costoVen * 8)));
+    // (los vendedores se suman cuando la ciudad está por habilitarse: antes no pueden vender)
+    bot.vendedoresIniciales = Math.max(fundadorInstala ? 1 : 0, vendedores);
+    void costoInst;
+  } else if (o.tipo === 'rapida') {
+    fam(p, bot, e, { tipo: 'carta', factor: pf.precio });
+    fam(p, bot, e, { tipo: 'agrandado', precio: Math.round(o.precioAgrandado * pf.precio) });
   } else {
     fam(p, bot, e, { tipo: 'carta', factor: pf.precio });
   }
@@ -337,6 +367,51 @@ export function mensual(p: EstadoPartida, bot: Bot): void {
     const stock = Math.max(4, tec * 3);
     if (Math.abs(stock - o.stock.objetivo) > 2) fam(p, bot, e, { tipo: 'stockObjetivo', cantidad: stock });
     if (o.calefaccion.estado === 'no' && bot.meses > 12 && mesesCaja > 6) fam(p, bot, e, { tipo: 'calefaccion' });
+  } else if (o.tipo === 'alarmas') {
+    const operando = o.ciudades.filter((x) => x.estado === 'operando');
+    // Instaladores: los que piden las ventas del mes (unas 9 instalaciones por semana cada uno), más uno si se atrasa la agenda.
+    const inst = area(e, 'instaladores');
+    const altas = familiaDe(e).indicadores(p, e).altas ?? 0;
+    const cuentasTot0 = o.ciudades.reduce((s, x) => s + x.cartera.hogares + x.cartera.comercios, 0);
+    const fundadorInstala = e.politicas.fundadorEnOperacion && p.fundador.conocimiento.hogar >= 50 ? 1 : 0;
+    const necesarios = Math.ceil(((altas * 0.6 + (cuentasTot0 * 0.35 * 0.3) / 12) / 17) * pf.dotacion - fundadorInstala - 0.25);
+    // Sin nadie que instale no entra un peso: el primero se contrata apenas está por habilitarse la ciudad.
+    const porHabilitar = o.ciudades.some((x) => x.estado === 'operando' || x.semanasHabilitacion <= 4);
+    const minimoInst = porHabilitar && !fundadorInstala ? 1 : 0;
+    let metaInst = Math.max(minimoInst, necesarios);
+    if ((carga.instaladores ?? 0) > 1.2) metaInst = Math.max(metaInst, inst.objetivo + 1);
+    const nuevoInst = metaInst > inst.objetivo ? inst.objetivo + 1 : metaInst < inst.objetivo - 1 ? inst.objetivo - 1 : inst.objetivo;
+    if (nuevoInst !== inst.objetivo && (nuevoInst < inst.objetivo || mesesCaja > 1.5 || inst.objetivo < minimoInst)) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'instaladores', objetivo: nuevoInst });
+    // Vendedores: uno más por mes mientras la caja lo banque (cada uno tarda en traer ventas); con poca caja, uno menos.
+    const ven = area(e, 'ventas');
+    if (bot.vendedoresIniciales != null && porHabilitar) {
+      if (ven.objetivo < bot.vendedoresIniciales) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'ventas', objetivo: bot.vendedoresIniciales });
+      bot.vendedoresIniciales = undefined;
+    }
+    const zonas = operando.reduce((s, x) => s + x.zonas, 0);
+    const maxVend = Math.max(1, Math.round(zonas * 3 * pf.dotacion));
+    if (operando.length > 0 && mesesCaja > 8 && personas(ven) >= ven.objetivo && ven.objetivo < maxVend) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'ventas', objetivo: ven.objetivo + 1 });
+    else if (mesesCaja < 3 && u.ebitda < 0 && ven.objetivo > 1) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'ventas', objetivo: ven.objetivo - 1 });
+    // Como hacen los instaladores chicos: si la caja no da para seguir creciendo, venden una parte de la cartera.
+    const abonadosTot = o.ciudades.reduce((s, x) => s + x.cartera.hogares + x.cartera.comercios, 0);
+    if (mesesCaja < 1.5 && u.ebitda < 0 && abonadosTot >= 300) fam(p, bot, e, { tipo: 'venderCartera', fraccion: 0.25 });
+    for (const x of operando) {
+      const datos = PAISES[e.pais].ciudades.find((cd) => cd.id === x.ciudadId);
+      const cuentas = x.cartera.hogares + x.cartera.comercios;
+      // Más zonas cuando los vendedores ya cubren las que hay; móviles de respuesta cuando la cartera los paga.
+      if (datos && x.zonas < datos.zonas && ven.objetivo > x.zonas * 2.5 * (operando.length > 1 ? x.zonas / Math.max(1, zonas) : 1)) fam(p, bot, e, { tipo: 'ciudad', ciudadId: x.id, zonas: x.zonas + 1 });
+      const moviles = cuentas < 400 ? 0 : Math.ceil(cuentas / 1500);
+      if (moviles !== x.moviles && (moviles < x.moviles || mesesCaja > 3)) fam(p, bot, e, { tipo: 'ciudad', ciudadId: x.id, moviles });
+    }
+    const cuentasTot = o.ciudades.reduce((s, x) => s + x.cartera.hogares + x.cartera.comercios, 0);
+    if (o.central.tipo === 'tercerizada' && o.central.obraSemanas === 0 && cuentasTot > 5000 && mesesCaja > 6) fam(p, bot, e, { tipo: 'centralPropia' });
+    if (o.central.tipo === 'propia' || o.central.obraSemanas > 0) ajustarArea(p, bot, e, 'operadores', carga.operadores ?? 0, 5);
+  } else if (o.tipo === 'rapida') {
+    // La gente de los locales se ajusta sola; acá se decide franquiciar cuando hay dos locales probados que ganan plata.
+    const fr = o.franquicias;
+    const probados = o.locales.filter((l) => l.estado === 'abierto' && p.semana - l.semanaApertura >= 26).length;
+    if (pf.expandir && fr.manual === 'no' && probados >= 2 && u.ebitda > 0 && mesesCaja > 4) fam(p, bot, e, { tipo: 'manualFranquicia' });
+    if (fr.manual === 'listo' && !fr.abiertas) fam(p, bot, e, { tipo: 'franquicias', abiertas: true });
   } else if (o.tipo === 'gastronomia') {
     // Un local gastado pierde clientes: se remodela cuando la ambientación cae y hay caja.
     for (const l of o.locales.filter((x) => x.estado === 'abierto' && x.ambientacion < 55)) {
@@ -379,7 +454,26 @@ export function mensual(p: EstadoPartida, bot: Bot): void {
     } else if (o.tipo === 'gastronomia' && bot.meses % 12 === 0 && o.locales.every((l) => l.estado === 'abierto')) {
       fam(p, bot, e, { tipo: 'abrirLocal', ciudadId: e.ciudad, ubicacion: o.locales.length % 2 ? 'gastronomica' : 'barrio', mesas: 56, reciclado: true });
       if (o.locales.length >= 3 && o.cocinaCentral.estado === 'no') fam(p, bot, e, { tipo: 'cocinaCentral' });
+    } else if (o.tipo === 'alarmas' && bot.meses % 12 === 0 && o.ciudades.every((x) => x.estado === 'operando')) {
+      const libre = PAISES[e.pais].ciudades.find((x) => !o.ciudades.some((s) => s.ciudadId === x.id));
+      if (libre) fam(p, bot, e, { tipo: 'abrirCiudad', ciudadId: libre.id });
     }
+  }
+  // Comida rápida: un local nuevo por año si el negocio da plata, con préstamo para la parte que no se financia
+  // en cuotas (un local gasta mucho por mes: esperar seis meses de caja sería no crecer nunca).
+  if (pf.expandir && o.tipo === 'rapida' && anio.meses >= 12 && anio.ebitda > 0 && bot.meses % 12 === 0 && o.locales.every((l) => l.estado === 'abierto')) {
+    const n = o.locales.length;
+    const fmt = n % 3 === 2 ? 'soloDelivery' : 'mostrador';
+    const ub = n % 2 ? 'barrio' : 'avenida';
+    const ciudades = [...PAISES[e.pais].ciudades].sort((a, b) => b.poblacion - a.poblacion);
+    const ciudadId = n < 3 ? e.ciudad : ciudades[(n - 3) % ciudades.length].id;
+    const necesario = costoObra(p, e, formatoRapido(fmt)) * 1.21 * 0.4 + alquilerLocal(p, e, ciudadId, ubicacionRapida(ub), formatoRapido(fmt)) * 3 + u.gastos * 2;
+    if (c < necesario && pf.deuda !== 'nunca' && e.mora.vencido === 0 && e.financiamiento.prestamos.length < 3) {
+      const ev = evaluarPrestamo(p, e, 1, 48, true);
+      const monto = Math.floor(Math.min(ev.montoMaximo, necesario - c));
+      if (monto > 0 && c + monto >= necesario) hacer(p, bot, { tipo: 'pedirPrestamo', empresaId: e.id, monto, plazoMeses: 48, garantiaPersonal: true });
+    }
+    if (caja(e.libro) >= necesario) fam(p, bot, e, { tipo: 'abrirLocal', ciudadId, ubicacion: ub, formato: fmt });
   }
 
   // Si todo se desmorona y no crece, cerrar a tiempo (antes de la quiebra) — salvo el agresivo, que aguanta.
@@ -510,6 +604,8 @@ function estadoEnRango(e: Empresa): boolean {
   if (o.tipo === 'gastronomia' && o.carta.some((x) => !Number.isFinite(x.precio) || x.precio <= 0)) return false;
   if (o.tipo === 'licencias' && ([o.precios.puesto, o.precios.hora].some((v) => !Number.isFinite(v) || v <= 0) || o.precios.mantenimiento > 0.4 || o.precios.descuentoMaximo > 0.5)) return false;
   if (o.tipo === 'app' && [o.precios.mensual, o.precios.anual].some((v) => !Number.isFinite(v) || v <= 0)) return false;
+  if (o.tipo === 'alarmas' && numeros(o.precios).some((v) => !Number.isFinite(v) || v < 0)) return false;
+  if (o.tipo === 'rapida' && (o.carta.some((x) => !Number.isFinite(x.precio) || x.precio <= 0) || !Number.isFinite(o.precioAgrandado) || o.precioAgrandado < 0)) return false;
   return true;
 }
 

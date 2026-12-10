@@ -68,6 +68,9 @@ export const PAISES: Record<'AR' | 'US', DatosPais> = {
     adopcionCelular: 0.8,
     // Argentina es casi toda Android; en EE. UU., más de la mitad usa iPhone.
     cuotaIphone: 0.12,
+    // Pocas casas con monitoreo, pero crece con la inseguridad; muchos débitos rebotan.
+    penetracionAlarmas: 0.09,
+    moraAbonos: 0.03,
     sociedades: [
       {
         id: 'sas',
@@ -168,6 +171,8 @@ export const PAISES: Record<'AR' | 'US', DatosPais> = {
     adopcionNube: 0.6,
     adopcionCelular: 0.9,
     cuotaIphone: 0.57,
+    penetracionAlarmas: 0.24,
+    moraAbonos: 0.008,
     sociedades: [
       {
         id: 'llc',

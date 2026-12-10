@@ -805,7 +805,203 @@ export interface EstadoGastronomia {
   meses: { cubiertos: number; ventasComida: Centavos; costoComida: Centavos; personal: Centavos }[];
 }
 
-export type EstadoOperacion = EstadoSoftware | EstadoLicencias | EstadoApp | EstadoHogar | EstadoGastronomia;
+// Alarmas y monitoreo (H2)
+export interface CarteraAlarmas {
+  hogares: number;
+  comercios: number;
+  /** Cuentas que suman cámaras. */
+  camaras: number;
+  /** Cuentas que suman respuesta con guardia. */
+  guardia: number;
+}
+
+export interface CiudadAlarmas {
+  id: string;
+  ciudadId: string;
+  estado: 'habilitando' | 'operando';
+  semanasHabilitacion: number;
+  /** Zonas de la ciudad que cubrís: más mercado, más viaje y más móviles para la respuesta con guardia. */
+  zonas: number;
+  /** Móviles de respuesta con guardias (0 = no ofrecés respuesta con guardia en esta ciudad). */
+  moviles: number;
+  alquilerMensual: Centavos;
+  mercadoId: string;
+  cartera: CarteraAlarmas;
+  /** Ventas que esperan que las instalen. */
+  pendientes: { hogares: number; comercios: number; camaras: number };
+  /** Respuesta con guardia: minutos que tarda en llegar un móvil (promedio). */
+  llegadaMin: number;
+}
+
+/** Abonados que todavía están en su permanencia mínima. */
+export interface PermanenciaAlarmas {
+  semanaFin: number;
+  ciudadId: string;
+  hogares: number;
+  comercios: number;
+}
+
+export interface MesAlarmas {
+  altas: number;
+  bajas: number;
+  abonadosInicio: number;
+  /** Abono mensual total al empezar el mes y el que se perdió por bajas. */
+  rmrInicio: Centavos;
+  rmrPerdido: Centavos;
+  abonos: Centavos;
+  instalaciones: Centavos;
+  /** Equipos, comisiones y materiales de las instalaciones del mes. */
+  costoInstalaciones: Centavos;
+  gastoAdquisicion: Centavos;
+  multas: Centavos;
+  falsas: number;
+  robos: number;
+}
+
+export interface EstadoAlarmas {
+  tipo: 'alarmas';
+  ciudades: CiudadAlarmas[];
+  /** Precios para los clientes nuevos. */
+  precios: {
+    instalacionHogar: Centavos;
+    instalacionComercio: Centavos;
+    abonoHogar: Centavos;
+    abonoComercio: Centavos;
+    camaras: Centavos;
+    guardia: Centavos;
+    /** Meses de permanencia mínima (si se van antes, pagan una multa). */
+    permanencia: 0 | 12 | 24 | 36;
+  };
+  /** Lo que paga hoy la cartera (promedio): cambia cuando entran abonados nuevos o cuando aplicás un aumento. */
+  abonoCartera: { hogar: Centavos; comercio: Centavos; camaras: Centavos; guardia: Centavos };
+  vendeA: { hogares: boolean; comercios: boolean };
+  central: { tipo: 'tercerizada' | 'propia'; obraSemanas: number };
+  permanencias: PermanenciaAlarmas[];
+  resenas: { promedio: number; cantidad: number };
+  /** Minutos promedio que tarda la central en verificar una señal y avisar (suavizado). */
+  respuestaMin: number;
+  /** Falsas alarmas por cuenta por mes (suavizado). */
+  falsasPorCuenta: number;
+  /** Equipos instalados en comodato este mes (se suman a los bienes al cerrar el mes). */
+  comodatoMes: Centavos;
+  semana: {
+    contactos: number;
+    visitas: number;
+    ventas: number;
+    instalaciones: number;
+    bajas: number;
+    cancelaciones: number;
+    senales: number;
+    falsas: number;
+    robos: number;
+    robosEvitados: number;
+    capacidadDias: number;
+    usoDias: number;
+  };
+  meses: MesAlarmas[];
+  mesActual: MesAlarmas;
+}
+
+// Comida rápida (G2)
+export interface LocalRapido {
+  id: string;
+  nombre: string;
+  ciudadId: string;
+  ubicacion: string;
+  formato: string;
+  estado: 'enObra' | 'habilitando' | 'abierto';
+  semanasRestantes: number;
+  semanaApertura: number;
+  alquilerMensual: Centavos;
+  alquilerPorcentaje: number;
+  /** Personas en la línea (cocina, caja y mostrador) en las horas pico y en el resto del día. */
+  equipoPico: number;
+  equipoValle: number;
+  /** El encargado ajusta la gente por turno según la demanda. */
+  dotacionAuto: boolean;
+  delivery: boolean;
+  resenas: { promedio: number; cantidad: number };
+  conocimiento: number;
+  clausura: number;
+  /** Semanas con la calle rota (pasa menos gente). */
+  obrasEnLaCalle: number;
+  semanasParaRenovar: number;
+  mercadoId: string;
+  semana: {
+    pedidos: number;
+    perdidos: number;
+    delivery: number;
+    autoservicio: number;
+    ventas: Centavos;
+    costoComida: Centavos;
+    /** Minutos de espera en la hora pico y pedidos por hora: lo que llega y lo que se puede despachar. */
+    esperaPico: number;
+    demandaPicoHora: number;
+    capacidadPicoHora: number;
+    ticket: Centavos;
+  };
+  mes: { ventas: Centavos; costoComida: Centavos; personal: Centavos; alquiler: Centavos; otros: Centavos; pedidos: number };
+  ebitdaMeses: Centavos[];
+}
+
+/** Un local de un franquiciado: lo pone y lo maneja otro; vos cobrás regalías. */
+export interface FranquiciaRapida {
+  id: string;
+  franquiciado: string;
+  ciudadId: string;
+  formato: string;
+  ubicacion: string;
+  estado: 'enObra' | 'abierto';
+  semanasRestantes: number;
+  /** Qué tan bien lo maneja (0–100): cae si nadie lo supervisa. */
+  calidad: number;
+  /** Ventas de la última semana y meses seguidos perdiendo plata. */
+  ventasSemana: Centavos;
+  mesesPerdiendo: number;
+  semanaApertura: number;
+}
+
+export interface MesRapida {
+  pedidos: number;
+  ventasComida: Centavos;
+  costoComida: Centavos;
+  personal: Centavos;
+  regalias: Centavos;
+  derechos: Centavos;
+  ventasRed: Centavos;
+}
+
+export interface EstadoRapida {
+  tipo: 'rapida';
+  locales: LocalRapido[];
+  /** Precio de cada producto (moneda corriente) y si está en la carta. */
+  carta: PlatoEnCarta[];
+  precioAgrandado: Centavos;
+  /** Promo de los días flojos: descuento en los combos dos días por semana. */
+  promo: { activa: boolean; descuento: number };
+  /** Cuánto más caro se cobra en las apps de delivery (para cubrir la comisión). */
+  recargoApps: number;
+  proveedores: 'economico' | 'estandar' | 'premium';
+  indiceIngredientes: number;
+  apps: { comision: number };
+  franquicias: {
+    manual: 'no' | 'escribiendo' | 'listo';
+    semanasManual: number;
+    /** Si estás vendiendo franquicias, a qué precio y con qué exigencia elegís a los franquiciados. */
+    abiertas: boolean;
+    derecho: Centavos;
+    regalias: number;
+    exigencia: 'baja' | 'media' | 'alta';
+    locales: FranquiciaRapida[];
+    /** Interesados que esperan respuesta (se firman solos si las franquicias están abiertas). */
+    cerradas: number;
+  };
+  semana: { pedidos: number; perdidos: number; delivery: number; ventas: Centavos; costoComida: Centavos; regalias: Centavos };
+  mesActual: MesRapida;
+  meses: MesRapida[];
+}
+
+export type EstadoOperacion = EstadoSoftware | EstadoLicencias | EstadoApp | EstadoHogar | EstadoGastronomia | EstadoAlarmas | EstadoRapida;
 
 // ---------------- Empresa ----------------
 
