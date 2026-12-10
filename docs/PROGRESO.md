@@ -6,8 +6,8 @@
 | --- | --- | --- |
 | 0 | Plan, sin código | **Aprobada** (2026-12-09) |
 | 1 | Primer juego jugable (SaaS, aires, restaurante) | **Terminada** (2026-12-09); OK para seguir ("segui") |
-| 2 | Financiamiento completo | **Terminada** (2026-12-10), esperando prueba y OK |
-| 3 | Más rubros (en 4 tandas: A, B, C, D) | Pendiente |
+| 2 | Financiamiento completo | **Terminada** (2026-12-10) |
+| 3 | Más rubros (en 4 tandas: A, B, C, D) | **En curso: tanda A** (desde 2026-12-10, "seguí sin parar, no me pidas permiso para seguir") |
 | 4 | Bolsa | Pendiente |
 | 5 | Patrimonio y ranking | Pendiente |
 | 6 | Comprar y vender empresas | Pendiente |
@@ -137,6 +137,7 @@ Resultado de la última corrida:
 - **Cambio de moneda en la Argentina**: cuando el dólar pasa los 10.000 pesos, se le sacan 3 ceros al peso (como en
   1970, 1983, 1985 y 1992). Todo se divide por mil: precios, sueldos, saldos, deudas, valuaciones, rondas y también
   los meses pasados, para poder compararlos. Sale una noticia y la partida se frena para que la leas.
+- Link de prueba actualizado con la Fase 2 completa (la misma dirección de la Fase 1).
 
 ### Medición: software a US$ 100 millones de ingresos recurrentes (ARR)
 
@@ -171,6 +172,7 @@ Bot "inversores", software para pymes y luego para empresas grandes, 10 años (`
 | 2026-12-09 | Cuando el directorio te echa podés fundar otra empresa | Seguís siendo accionista de la anterior, pero ya no la manejás. |
 | 2026-12-10 | El techo de las ventas a empresas grandes sale de la cantidad de empresas del país | Principio 1: el tope fijo no tenía causa y escondía que el mercado no tenía tamaño. |
 | 2026-12-10 | En rondas tardías la valuación pesa más tus números que la tabla de la etapa | Así pasa en la realidad y evita valuaciones absurdas. |
+| 2026-12-10 | Encadenar las fases sin esperar el OK (pedido: "seguí sin parar, no me pidas permiso para seguir") | Al cerrar cada fase se manda igual el resumen; si llegan comentarios, se atienden primero. |
 | 2026-12-10 | Cambio de moneda en la Argentina (dólar a 10.000 → se sacan 3 ceros), dato del país | Es lo que pasó en la historia argentina y mantiene los montos en un tamaño que la computadora suma sin errores. Los centavos que no cierran al redondear (unos pocos) van a resultados acumulados. |
 
 ## Límites conocidos (para revisar en fases siguientes)
@@ -180,8 +182,10 @@ Bot "inversores", software para pymes y luego para empresas grandes, 10 años (`
   Fase 7 (mundo y ciclos) y jugando.
 - **Desde Argentina, un software no pasa de unos pocos millones de dólares** porque solo vende en el país; vender
   afuera llega con la expansión a otros países (Fase 7). La sociedad en Delaware ya permite que entren fondos de EE. UU.
-- **Sin fondos, software en EE. UU.**: el bot agresivo llega a ~US$ 135 M de ventas en 30 años (antes ~50 M: ahora
-  contrata soporte, lo que baja las bajas de clientes). Es un camino lento y posible, como en la realidad.
+- **Sin fondos, software en EE. UU.**: el bot agresivo, cuando arranca con algo de plata, llega a US$ 67 a 135 M de
+  ventas en 30 años (antes ~50 M: ahora contrata soporte, lo que baja las bajas de clientes). Es un camino lento y
+  posible, como en la realidad. Con fondos, en EE. UU. la empresa llega a US$ 500 M–1.100 M de ventas y el fundador
+  (echado y con la empresa vendida) termina con US$ 1.200 a 1.900 M: demasiado seguro, ver el primer punto.
 - Crowdfunding: solo de acciones (la preventa con recompensas no está).
 - Drag-along: hoy solo cambia el texto de la venta; las ventas forzadas y las compras por fondos de private equity
   llegan con la Fase 6 (comprar y vender empresas). La salida a bolsa, con la Fase 4.
@@ -199,7 +203,7 @@ Bot "inversores", software para pymes y luego para empresas grandes, 10 años (`
 | Aires: gana antes, crece más lento, escala por sucursales/franquicias/compras | ✅ en parte | Gana desde el primer año y crece por sucursales; franquicias y compras en Fases 3 y 6 |
 | Restaurante: gana poco por local y crece de a un local | ✅ | Bots: ~5–10% de EBITDA por local, se abre de a un local |
 | Biotecnológica: vale miles de millones sin vender y puede caer casi a cero | Pendiente | Fase 3 (tanda A) + Fase 4 |
-| Ninguna estrategia fija domina | ✅ | `npm run bots`: la más ganadora terminó primera en 8 de 36 grupos |
+| Ninguna estrategia fija domina | ✅ | `npm run bots` (324 partidas de 30 años: 9 estrategias, 3 rubros, 2 países, 6 semillas): la que más veces terminó primera ("inversores") ganó 12 de 36 grupos; en software gana 7 de 12, en aires 1 de 12 (ahí gana cobrar caro o ser prolijo) y en restaurantes 4 de 12 |
 | Se puede quebrar y te pueden echar | ✅ | Bots: quiebras en los 3 rubros; el directorio echa al fundador (tests y bots, en EE. UU. y Argentina) |
 | Ningún número importante sin explicación | ✅ | Test "cada número se explica" |
 | Dilución y waterfall = cuenta a mano | ✅ | Tests con cuentas a mano (rondas, SAFE, notas, anti-dilución, preferencias); en cada mes de cada bot, una venta reparte exactamente su precio |

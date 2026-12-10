@@ -14,15 +14,18 @@ Lo central: **cada rubro se siente distinto de verdad** (pantallas, precios, cos
 ## Fase actual
 
 - Fase 0 (plan): aprobada el 2026-12-09 ("OK a todo"). Fase 1 (primer juego jugable): OK el 2026-12-09 ("segui").
-- **Fase 2 — financiamiento completo: terminada, esperando que la pruebe quien encargó el juego.**
-  No arrancar la Fase 3 sin su OK. Resultados, límites conocidos y plan en `docs/PROGRESO.md`.
+- Fase 2 — financiamiento completo: terminada el 2026-12-10. Resultados y límites conocidos en `docs/PROGRESO.md`.
+- **2026-12-10: "seguí sin parar, no me pidas permiso para seguir".** Desde ahora se encadenan las fases sin esperar
+  su OK: al cerrar cada una se manda igual el resumen (cómo abrir, qué probar, qué viene, la lista) y se sigue con la
+  próxima. Si en algún momento da comentarios, se atienden primero.
+- **Fase 3 — más rubros, tanda A: en curso.** Plan y avance en `docs/PROGRESO.md`.
 - Países: Argentina y Estados Unidos. Época: solo el presente (2026). Una empresa a la vez que manejás
   (si el directorio te echa, seguís de accionista y podés fundar otra).
 
 ## Cómo trabajar con quien encargó el juego
 
 - No sabe programar. Hablar simple, sin tecnicismos. Las decisiones técnicas las tomamos nosotros y las contamos en una línea con su porqué.
-- No avanzar de fase sin que pruebe la anterior y dé el OK.
+- Avanzar de fase sin esperar el OK (pedido del 2026-12-10), pero cerrando cada fase completa y pulida, con su resumen.
 - Si hay que instalar algo: qué, desde dónde y cómo, paso a paso, para Windows y Mac.
 - Al cerrar cada fase: cómo abrir el juego, qué probar (lista corta), qué viene después, y el estado de la lista "Cómo sé que está bien hecho" (final de `DISENO.md`).
 - Si algo del diseño es imposible o carísimo: decirlo y proponer alternativa. Nunca inventar.
