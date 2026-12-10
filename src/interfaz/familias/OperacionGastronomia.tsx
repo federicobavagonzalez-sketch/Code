@@ -179,7 +179,7 @@ export function OperacionGastronomia({ e }: { e: Empresa }) {
               <span className="secundario muychico">La ambientación se gasta con el tiempo y baja las reseñas.</span>
               {l.ebitdaMeses.length > 0 && (
                 <span className="chico" style={{ marginLeft: 'auto' }}>
-                  Lo que dejó el local el último mes (EBITDA): <b className={l.ebitdaMeses[l.ebitdaMeses.length - 1] < 0 ? 'neg' : ''}>{formatoMonedaCorto(l.ebitdaMeses[l.ebitdaMeses.length - 1], moneda)}</b>
+                  Lo que dejó el local el último mes (EBITDA): <b className={l.ebitdaMeses[l.ebitdaMeses.length - 1] < 0 ? 'neg' : ''} style={{ whiteSpace: 'nowrap' }}>{formatoMonedaCorto(l.ebitdaMeses[l.ebitdaMeses.length - 1], moneda)}</b>
                 </span>
               )}
             </div>

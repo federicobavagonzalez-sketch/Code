@@ -31,6 +31,9 @@ Lo central: **cada rubro se siente distinto de verdad** (pantallas, precios, cos
 - Si algo del diseño es imposible o carísimo: decirlo y proponer alternativa. Nunca inventar.
 - Mejor una fase terminada y pulida que varias a medias.
 - No suponer género: usar formas neutras al dirigirse a esa persona.
+- **2026-12-10: "acordate de perfeccionar la interfaz para que quede buena".** En cada parte se recorren sus
+  pantallas en compu y en celular (capturas con `pruebas/recorrido.cjs`) y se arregla lo feo o confuso antes
+  del commit. Al final de cada tanda, una pasada de pulido general por todo el juego.
 
 ## Principios de diseño (resumen; el texto completo está en DISENO.md)
 
@@ -105,3 +108,4 @@ Lo central: **cada rubro se siente distinto de verdad** (pantallas, precios, cos
 - Partidas para mirar la interfaz (con directorio, oferta, advertencia, sin vos): `UI_PARTIDAS=carpeta npx vitest run --config vitest.bots.config.ts pruebas/bots/partida-ui.test.ts`.
 - Regenerar partidas de ejemplo (si cambia el formato; antes copiar las viejas a `pruebas/partidas/vN/`): `GENERAR_PARTIDAS=1 npx vitest run pruebas/partidas/generar.test.ts`.
 - Link privado de prueba: `npm run build` y publicar `dist/` con la herramienta de artefactos (index.html + assets/).
+- Recorrer las pantallas con capturas (compu o celular): `npm run build`, `npx vite preview --port 4173` y `node pruebas/recorrido.cjs <rubro> <AR|US> [movil]` (capturas en `pruebas/.capturas/`, `SOLO_OPERACION=1` para cortar antes).

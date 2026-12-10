@@ -3,7 +3,7 @@
 
 import { useMemo, useState } from 'react';
 import { PAISES } from '../../datos/paises';
-import type { DatosRubroGastronomia, DatosRubroRapida, RubroId, Segmento } from '../../datos/tipos';
+import type { DatosRubroGastronomia, DatosRubroRapida, DatosRubroRopa, DatosRubroSuper, RubroId, Segmento } from '../../datos/tipos';
 import { desdeUSD, monedaDe, RUBROS } from '../../motor/contexto';
 import { costoDeVidaHoy } from '../../motor/fundador';
 import { formatoMoneda, formatoPorcentaje } from '../../motor/nucleo/dinero';
@@ -25,6 +25,8 @@ const QUE_TIENE: Partial<Record<RubroId, string>> = {
   restaurante: 'Un local con obra, alquiler, cocina y salón. Margen finito: comida más personal tienen que quedar abajo de dos tercios de las ventas. Clave: la carta, la ocupación y las reseñas.',
   alarmas: 'Vendedores que tocan timbres, instaladores y una central que vigila las 24 horas. Instalás casi a costo y lo recuperás con el abono de cada mes durante años: al principio perdés plata con cada cliente nuevo. Clave: que no se vayan, pocas falsas alarmas y abonados juntos en pocas zonas.',
   comidaRapida: 'Un local de mostrador con combos y hora pico: vendés lo que tu línea alcanza a despachar al mediodía y a la noche. Margen mejor que un restaurante. Clave: el precio del combo, la gente en el pico y, cuando funciona, las franquicias.',
+  supermercado: 'Góndolas con miles de productos, cajas y mercadería que se vence. Vendés mucho y ganás poco: de cada 100 que entran quedan 2 a 6. Si pagás a los proveedores después de vender, ellos te financian. Clave: precios contra los del barrio, mermas bajas, cajas sin fila y, con varios locales, comprar todo junto.',
+  ropa: 'Un local a la calle con vidriera, vendedores y una colección que hay que encargar meses antes sin saber si va a gustar. Lo que no se vende se rebaja y lo que sobra se liquida. Clave: acertar con la moda, comprar la cantidad justa y rebajar a tiempo.',
 };
 
 
@@ -51,6 +53,9 @@ export function FundarEmpresa() {
   const [ubicacion, setUbicacion] = useState('barrio');
   const [ubicacionRapida, setUbicacionRapida] = useState('avenida');
   const [formatoRapido, setFormatoRapido] = useState('mostrador');
+  const [ubicacionSuper, setUbicacionSuper] = useState('barrio');
+  const [formatoSuper, setFormatoSuper] = useState('almacen');
+  const [ubicacionRopa, setUbicacionRopa] = useState('calle');
   const [mesas, setMesas] = useState(56);
   const [nombre, setNombre] = useState('');
   const [logo, setLogo] = useState<Logo>({ forma: 'circulo', color: COLORES[0], colorFondo: FONDOS[0], inicial: 'A' });
@@ -79,8 +84,8 @@ export function FundarEmpresa() {
     segmento,
     ciudad,
     nicho: rubro === 'restaurante' ? nicho : undefined,
-    ubicacion: rubro === 'restaurante' ? ubicacion : rubro === 'comidaRapida' ? ubicacionRapida : undefined,
-    formato: rubro === 'comidaRapida' ? formatoRapido : undefined,
+    ubicacion: rubro === 'restaurante' ? ubicacion : rubro === 'comidaRapida' ? ubicacionRapida : rubro === 'supermercado' ? ubicacionSuper : rubro === 'ropa' ? ubicacionRopa : undefined,
+    formato: rubro === 'comidaRapida' ? formatoRapido : rubro === 'supermercado' ? formatoSuper : undefined,
     mesas: rubro === 'restaurante' ? mesas : undefined,
     sociedad,
     aporte,
@@ -96,6 +101,8 @@ export function FundarEmpresa() {
   const gastro = RUBROS.restaurante as DatosRubroGastronomia;
   const rapida = RUBROS.comidaRapida as DatosRubroRapida;
   const fmtRapido = rapida.formatos.find((x) => x.id === formatoRapido) ?? rapida.formatos[0];
+  const sup = RUBROS.supermercado as DatosRubroSuper;
+  const ropa = RUBROS.ropa as DatosRubroRopa;
   const puedeSeguir = paso !== 3 || (nombre.trim().length >= 2 && nombre.trim().length <= 40);
   const fundar = () => {
     const res = hacer({ tipo: 'fundarEmpresa', config });
@@ -235,6 +242,47 @@ export function FundarEmpresa() {
               )}
             </>
           )}
+          {rubro === 'supermercado' && (
+            <>
+              <div>
+                <h2>¿Qué tamaño de súper?</h2>
+                <div className="opciones" style={{ marginTop: 8 }}>
+                  {sup.formatos.map((x) => (
+                    <button key={x.id} className={`opcion ${formatoSuper === x.id ? 'activo' : ''}`} onClick={() => setFormatoSuper(x.id)}>
+                      <span className="t">{x.nombre}</span>
+                      <span className="d">{x.descripcion}</span>
+                      <span className="d">{x.m2.toLocaleString('es-AR')} m², {x.cajas} cajas · obra y equipamiento: unos {formatoMoneda(desdeUSD(p, f.pais, x.obraUSD * sup.ajusteSegmento[segmento].obra, 'obras'), moneda)} + IVA ({x.semanasObra} semanas) · más la primera mercadería</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <h2>¿Dónde está el local?</h2>
+                <div className="opciones" style={{ marginTop: 8 }}>
+                  {sup.ubicaciones.map((u) => (
+                    <button key={u.id} className={`opcion ${ubicacionSuper === u.id ? 'activo' : ''}`} onClick={() => setUbicacionSuper(u.id)}>
+                      <span className="t">{u.nombre}</span>
+                      <span className="d">{u.descripcion}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+          {rubro === 'ropa' && (
+            <div>
+              <h2>¿Dónde está el local?</h2>
+              <p className="secundario chico">Un local de {ropa.m2} m² con probadores y vidriera. Obra y equipamiento: unos {formatoMoneda(desdeUSD(p, f.pais, ropa.obraUSD * ropa.ajusteSegmento[segmento].obra, 'obras'), moneda)} + IVA, más la mercadería para arrancar.</p>
+              <div className="opciones" style={{ marginTop: 8 }}>
+                {ropa.ubicaciones.map((u) => (
+                  <button key={u.id} className={`opcion ${ubicacionRopa === u.id ? 'activo' : ''}`} onClick={() => setUbicacionRopa(u.id)}>
+                    <span className="t">{u.nombre}</span>
+                    <span className="d">{u.descripcion}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -246,6 +294,10 @@ export function FundarEmpresa() {
               ? 'Importan el calor y cuántas casas tienen aire. Más calor, más trabajo (y más temporada).'
               : rubro === 'restaurante' || rubro === 'comidaRapida'
                 ? 'Importan los alquileres y cuánto gasta la gente al salir a comer.'
+                : rubro === 'supermercado'
+                  ? 'Importan cuántos hogares hay, cuánto gastan en el súper y los alquileres. Después podés abrir sucursales en otras ciudades.'
+                  : rubro === 'ropa'
+                    ? 'En una ciudad grande pasa más gente por la vereda, pero los alquileres son más caros. Después podés abrir locales en otras ciudades.'
                 : rubro === 'alarmas'
                   ? 'Importan cuántas casas y comercios hay y los sueldos. Después podés abrir en otras ciudades; la central atiende a todas.'
                   : 'Para el software la ciudad pesa poco: vendés en todo el país. Cambian los sueldos y los alquileres.'}

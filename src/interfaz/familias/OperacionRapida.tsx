@@ -199,7 +199,7 @@ export function OperacionRapida({ e }: { e: Empresa }) {
             </div>
             {l.estado === 'abierto' && l.ebitdaMeses.length > 0 && (
               <p className="chico" style={{ marginTop: 10, textAlign: 'right' }}>
-                Lo que dejó el local el último mes (EBITDA): <b className={l.ebitdaMeses[l.ebitdaMeses.length - 1] < 0 ? 'neg' : ''}>{formatoMonedaCorto(l.ebitdaMeses[l.ebitdaMeses.length - 1], moneda)}</b>
+                Lo que dejó el local el último mes (EBITDA): <b className={l.ebitdaMeses[l.ebitdaMeses.length - 1] < 0 ? 'neg' : ''} style={{ whiteSpace: 'nowrap' }}>{formatoMonedaCorto(l.ebitdaMeses[l.ebitdaMeses.length - 1], moneda)}</b>
               </p>
             )}
           </div>

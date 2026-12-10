@@ -291,6 +291,9 @@ function familiaClientes(_p: EstadoPartida, e: Empresa): number {
   const i = ult.indicadores;
   if (e.rubro === 'alarmas') return i.abonados ?? 0;
   if (e.rubro === 'comidaRapida') return (i.pedidos ?? 0) / 4;
+  // Un comercio tiene clientes que vuelven: se cuentan los que compran en un mes, con la frecuencia típica.
+  if (e.rubro === 'supermercado') return (i.compras ?? 0) / 6;
+  if (e.rubro === 'ropa') return (i.prendas ?? 0) / 2;
   return e.familia === 'software' ? (i.clientes ?? 0) : e.familia === 'hogar' ? (i.trabajos ?? 0) * 3 + (i.contratos ?? 0) : (i.cubiertos ?? 0) / 6;
 }
 

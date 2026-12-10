@@ -105,7 +105,7 @@ export function jugarBot(perfil: Perfil, rubro: RubroId, pais: PaisId, semilla: 
   };
 }
 
-export const TRASFONDO_POR_RUBRO: Record<RubroId, string> = { saas: 'tecnologica', licencias: 'tecnologica', app: 'tecnologica', climatizacion: 'tecnico', alarmas: 'vendedor', restaurante: 'gastronomico', comidaRapida: 'gastronomico' };
+export const TRASFONDO_POR_RUBRO: Record<RubroId, string> = { saas: 'tecnologica', licencias: 'tecnologica', app: 'tecnologica', climatizacion: 'tecnico', alarmas: 'vendedor', restaurante: 'gastronomico', comidaRapida: 'gastronomico', supermercado: 'heredero', ropa: 'heredero' };
 
 export function fila(r: ResultadoBot): string {
   const k = (x: number) => `${Math.round(x / 1000).toLocaleString('es-AR')}k`;

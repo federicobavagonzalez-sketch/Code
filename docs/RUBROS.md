@@ -341,10 +341,10 @@ Qué es cada bloque de mecánica: ver `docs/ARQUITECTURA.md`, sección 2.4.
 | Clientes | Consumidores | Consumidores | Consumidores | Consumidores, escuelas |
 | Modelos de negocio | Venta, marcas propias, franquicia | Venta, franquicia | Alquiler, socios con cuota, venta de usadas | Revelado, venta de rollos y cámaras, fotos carnet |
 | Cómo cobra | Precio por producto, ofertas semanales, programa de puntos | Precio por temporada, rebajas, liquidación | Precio por alquiler (estreno o catálogo), recargo por devolución tardía, membresía | Precio por revelado + por copia; "en 1 hora" con recargo |
-| Margen bruto y costo variable | 22–28%; mermas 2–3%; EBITDA 3–6% | 50–60% antes de rebajas; 40–50% después | 60–70% (una copia se paga con ~25 alquileres) | Revelado 50–65%; rollos 20–30% |
+| Margen bruto y costo variable | 22–28%; mermas 2–3%; EBITDA 3–6% (en el juego: 23–31% según precios; 1–9% después de todo) | 50–60% antes de rebajas; 40–50% después (en el juego: 40–50% en el año) | 60–70% (una copia se paga con ~25 alquileres) | Revelado 50–65%; rollos 20–30% |
 | Costos fijos mínimos | Almacén ≈ US$ 15 k/mes; súper ≈ US$ 150 k/mes | ≈ US$ 15–30 k/mes | ≈ US$ 8–15 k/mes | ≈ US$ 8–12 k/mes |
-| Inversión inicial · 1ª venta | Almacén US$ 50–150 k; súper US$ 2–10 M · 2–4 meses | US$ 80–300 k · 1–3 meses | US$ 50–150 k (2 a 5 mil títulos) · 1–2 meses | Máquina de revelado US$ 100–200 k · 1 mes |
-| Capital de trabajo | A favor: cobrás al contado y pagás a 30–60 días (la clave del negocio) | Stock comprado 4–6 meses antes | Copias de estreno caras | Químicos y papel |
+| Inversión inicial · 1ª venta | Almacén US$ 50–150 k; súper US$ 2–10 M · 2–4 meses (en el juego: autoservicio ≈ US$ 90 k de obra y súper ≈ US$ 1,5 M, más la mercadería; 8 y 16 semanas de obra) | US$ 80–300 k · 1–3 meses (en el juego: ≈ US$ 85 k de obra más la mercadería; 6 semanas) | US$ 50–150 k (2 a 5 mil títulos) · 1–2 meses | Máquina de revelado US$ 100–200 k · 1 mes |
+| Capital de trabajo | A favor: cobrás al contado y pagás a 30–60 días (la clave del negocio; el plazo largo se gana pagando bien y cuesta según las tasas del país) | Stock comprado 4–6 meses antes (en el juego: la colección se encarga ~3 meses antes al taller, con 30% de seña y el resto a 30, 60 y 90 días de que llega; o ~5 meses antes, importada, pagada al despacharla) | Copias de estreno caras | Químicos y papel |
 | Cuello de botella | Metros de góndola y cajas | Tener el talle y el color justos | Copias de estrenos el viernes | Capacidad de la máquina |
 | Estacionalidad | Baja (fiestas) | Alta (2 temporadas + fiestas) | Fines de semana, lluvia, invierno | Vacaciones y fiestas |
 | Regulación | Habilitación y alimentos | Baja | Baja | Residuos químicos |
@@ -352,7 +352,7 @@ Qué es cada bloque de mecánica: ver `docs/ARQUITECTURA.md`, sección 2.4.
 | Barreras · competencia | Escala y ubicaciones; grandes cadenas | Bajas | Bajas; cadenas nacionales | Bajas |
 | Ciclo de venta | Rutina | Impulso | Impulso | Necesidad |
 | Canales · costo por cliente | Ubicación, volantes de ofertas, puntos | Vidriera, redes, shopping | Ubicación, socios, carteles de estrenos | Ubicación, turismo, escuelas |
-| Sensibilidad al precio B / I / P | −2,0 / −1,2 / −0,6 | −2,0 / −1,2 / −0,5 | −1,5 / −1,0 / −0,6 | −1,5 / −1,0 / −0,6 |
+| Sensibilidad al precio B / I / P | −2,0 / −1,2 / −0,6 (en el motor, sobre el precio contra el barrio: −4,8 / −3,6 / −2,2) | −2,0 / −1,2 / −0,5 (en el motor: −2,8 / −1,9 / −1,0) | −1,5 / −1,0 / −0,6 | −1,5 / −1,0 / −0,6 |
 | Mercado EE. UU. | ≈ US$ 850.000 M, +3% | ≈ US$ 300.000 M, +2% | ≈ US$ 10.000 M (1990–2005); después cae ~25% por año | ≈ US$ 7.000 M (fines de los 90); después cae ~30% por año |
 | Economía · tasas · cambio · modas | ●○○ ○○○ ●●○ ○○○ | ●●● ●○○ ●●○ ●●● | ●○○ ○○○ ○○○ ●●○ | ●○○ ○○○ ●○○ ●○○ |
 | Valuación | 6–9× EBITDA | 4–7× EBITDA | 3–5× EBITDA (cae a cero con el streaming) | 3–5× EBITDA (idem con lo digital) |

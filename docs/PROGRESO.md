@@ -220,11 +220,11 @@ riesgos y su valuación, y bots que la prueben 30 años. Un commit por parte:
 | --- | --- | --- |
 | 1 | Software con licencia (S1) y app de consumo (S3) | **Terminada** (2026-12-10) |
 | 2 | Alarmas y monitoreo (H2) y comida rápida (G2) | **Terminada** (2026-12-10) |
-| 3 | Supermercado (C1) y tienda de ropa (C2) | Pendiente |
+| 3 | Supermercado (C1) y tienda de ropa (C2) | **Terminada** (2026-12-10) |
 | 4 | Marca propia online (E2) | Pendiente |
 | 5 | Industria: electrodomésticos (I1) e indumentaria (I2) | Pendiente |
 | 6 | Biotecnología: medicamentos (B1) y dispositivos médicos (B2) | Pendiente |
-| 7 | Escenas 2D, bots de 30 años con los 14 rubros, calibración, documentos y cierre | Pendiente |
+| 7 | Escenas 2D, bots de 30 años con los 14 rubros, calibración, pulido general de la interfaz (pedido del 2026-12-10), documentos y cierre | Pendiente |
 
 ### Parte 1 — software con licencia y app de consumo (2026-12-10)
 
@@ -320,6 +320,61 @@ población); la cocina de delivery arrancaba con 7 personas; el alquiler del loc
 
 **Para revisar en la parte 7:** en EE. UU. los bots casi nunca abren un segundo local (con ~10% de margen el banco no
 presta lo suficiente); en alarmas, el arranque con poca plata en EE. UU. es muy duro.
+
+### Parte 3 — supermercado y tienda de ropa (2026-12-10)
+
+- **Supermercado** (familia comercio, pantalla "Sucursales y góndola"): dos formatos (autoservicio de barrio de
+  220 m² y súper de 1.200 m² con diez cajas) y tres ubicaciones (barrio, avenida, afuera con estacionamiento).
+  La góndola tiene cuatro categorías (almacén, bebidas, frescos, limpieza), cada una con su precio contra el del
+  barrio (100 = igual), su margen, lo que se tira y los días de stock. Las bebidas y las marcas son los "productos
+  gancho": si están caras, la gente cree que todo el súper es caro. Se decide el surtido, el stock (justo, normal,
+  holgado), el horario, las cajas en la hora pico (la fila hace que la gente se vaya), la seguridad (cámaras,
+  guardia: sin nada se roba más) y a cuántos días pagarle a los proveedores (30, 45 o 60: el plazo largo cuesta lo
+  que le cuesta la plata al proveedor, que depende de las tasas del país, y se gana pagando bien). También folleto de
+  ofertas, programa de puntos y, con tres locales, marcas propias y centro de distribución. Se gana de a centavos:
+  2–9% de margen después de todo.
+- **Tienda de ropa** (familia comercio, pantalla "Locales y colección"): la temporada dura 26 semanas (16 a precio
+  lleno, 6 de rebajas y 4 de liquidación; lo que sobra va a un outlet al 30% del costo). La colección se encarga
+  meses antes: al taller del país (30% de seña y el resto en tres pagos, a 30, 60 y 90 días de que llega) o
+  importada (más barata, pero llega más tarde y se paga entera al despacharla). La primera temporada no hay
+  colección propia: se compra a mayoristas, más caro. Hay básicos (todo el año, casi sin rebajas) y moda (más margen,
+  pero la colección puede pegar o no). Reponer con el taller tarda 5 semanas y sale 10% más caro; la curva de talles
+  (y un sistema que la mejora) define cuántos encuentran su talle; la vidriera se gasta y hay que renovarla. Tres
+  ubicaciones: calle comercial, shopping (alquiler fijo más 7% de lo que vendés) y calle de barrio. En Argentina la
+  gente compra menos ropa, las tarjetas cobran comisión y las cuotas sin interés le cuestan al comercio.
+- **El encargado de compras** (si lo dejás en automático) pide lo que se vendería en una temporada común, mirando
+  la gente que entra y no solo lo que se vendió (para no achicarse después de una temporada floja ni agrandarse
+  después de un pico). Si la caja no da, recorta el pedido (nunca a menos de 55%) y deja un mes de gastos en la caja
+  para la seña. Si lo encargás a mano y la caja no alcanza para la seña, el taller no lo acepta.
+- Eventos propios: calle rota, inspección, renovación del alquiler, habilitación trabada, asaltos, hipermercado que
+  abre cerca, proveedor que exige contado, corte de luz, listas de precios que suben o bajan; influencer que usó tu
+  ropa, cambio de moda de golpe, colección trabada en la aduana, mecheras, semana de descuentos del shopping.
+- **Previsión de "Fundar":** ahora simula 30 semanas (antes 26) para incluir la primera colección de la ropa.
+- **Interfaz** (pedido del 2026-12-10, "acordate de perfeccionar la interfaz"): se recorrieron las pantallas nuevas
+  en compu y celular. Se arregló: tablas de precios que en el celular se cortaban (ahora cada fila es una ficha),
+  textos confusos (cuándo se paga la colección, el EBITDA por local "al año", la semana de la temporada "de 26"),
+  botones grises sin explicación ("te faltan X en la caja de la empresa"), un aviso que decía "¡Abrió…!." y montos
+  que se partían en dos renglones.
+
+**Calibración (bots, 10 años, 2 semillas; se repite con los 30 años en la parte 7):**
+
+| Rubro y país | Resultado |
+| --- | --- |
+| Súper, EE. UU. | El prolijo sobrevive los 10 años (termina con US$ 270–280 k); al azar a veces gana mucho; precio máximo y precio mínimo quiebran; el ahorrador (poca gente, sin cámaras, precios bajos) quiebra a los 2 años |
+| Súper, Argentina | Prolijo, precios altos y al azar sobreviven chicos; margen bruto 23%, 3–9% después de todo |
+| Ropa, EE. UU. | El prolijo sobrevive en las dos semillas; el agresivo llega a US$ 2,6 M de ventas; cobrar el doble o la mitad quiebra; un local con plata de la familia deja 0–10% el primer año y 8–20% después |
+| Ropa, Argentina | Dura: el prolijo sobrevive en una semilla y en la otra (hiperinflación) muere a los 2,8 años; con plata de la familia y sin hacer nada, 6 de 8 llegan a 4 años |
+
+**Lo que encontraron los bots y se corrigió:** cobrar la ropa al doble ganaba siempre (la gente casi no miraba el
+precio de la etiqueta); el encargado pedía de menos después de una temporada floja y de más después de un pico, y
+quebraba (ahora mira la gente que entra y tiene presupuesto); la seña podía ser más grande que la caja; la previsión
+de fundar no contaba la primera colección; en el súper, pagar a 60 días costaba fijo 2,5% y precio alto ganaba
+siempre (ahora el plazo cuesta según las tasas del país y la gente es más sensible al precio); los bots cerraban
+los comercios a los pocos meses (la regla de cierre ahora espera más en comercio).
+
+**Para revisar en la parte 7:** la ropa en Argentina es muy dura (con hiperinflación casi nadie sobrevive); los
+bots casi nunca abren un segundo súper; las tablas de carta de comida rápida y restaurante también conviene
+pasarlas a fichas en el celular (pulido general de la interfaz).
 
 ## Plan de la Fase 1 (cada parte termina con un commit)
 

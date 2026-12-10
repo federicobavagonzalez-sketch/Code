@@ -1,0 +1,107 @@
+// Rubro C2 — Tienda de ropa (ropa urbana en calle comercial o shopping).
+// Valores de referencia: EE. UU., 2026, en dólares. El motor los adapta al país.
+
+import type { DatosRubroRopa } from '../tipos';
+
+export const RUBRO_ROPA: DatosRubroRopa = {
+  id: 'ropa',
+  familia: 'comercio',
+  nombre: 'Tienda de ropa',
+  nicho: 'Ropa urbana en calle comercial o shopping',
+  descripcion:
+    'Dos temporadas por año. La colección se compra meses antes sin saber si va a gustar: si pega, se agota; si no, termina en liquidación. Margen alto a precio lleno, que se come con las rebajas. Vendés lo que la vidriera hace entrar y lo que el talle justo deja comprar.',
+  modelos: [{ id: 'local', nombre: 'Local propio', descripcion: 'Tu marca, tu vidriera y tu colección. Se crece con más locales.' }],
+  clientes: [{ id: 'consumidores', nombre: 'Consumidores', descripcion: 'Compran por impulso: les tiene que gustar la vidriera, la prenda y tiene que estar su talle.' }],
+  elasticidad: { barato: -2.8, intermedio: -1.9, premium: -1.0 },
+  pesoSegmento: { barato: 0.45, intermedio: 0.4, premium: 0.15 },
+  // La ropa es lo primero que se deja de comprar en una crisis, y depende de las modas.
+  sensibilidad: { economia: 0.9, tasas: 0.2, tipoDeCambio: 0.5, modas: 1 },
+  canales: [
+    {
+      id: 'redes',
+      nombre: 'Redes e influencers',
+      descripcion: 'Fotos de la colección, influencers con tus prendas. Lo que más rinde en ropa urbana.',
+      costoPorContactoUSD: 0.06,
+      techo: 0.6,
+      demora: 2,
+      construyeMarca: 1.1,
+      nivelPrecio: 'servicios',
+    },
+    {
+      id: 'eventos',
+      nombre: 'Desfiles y eventos en el local',
+      descripcion: 'Lanzamiento de temporada, música, descuentos para los que vienen. Trae gente al local y a las redes.',
+      costoPorContactoUSD: 0.4,
+      techo: 0.2,
+      demora: 1,
+      construyeMarca: 0.8,
+      nivelPrecio: 'servicios',
+    },
+    {
+      id: 'masiva',
+      nombre: 'Vía pública y revistas',
+      descripcion: 'Carteles grandes y avisos: construye marca en toda la ciudad. Caro; tiene sentido con varios locales.',
+      costoPorContactoUSD: 0.03,
+      techo: 0.7,
+      demora: 6,
+      construyeMarca: 1.3,
+      nivelPrecio: 'servicios',
+    },
+  ],
+  cargos: [
+    { id: 'producto', nombre: 'Gerente de producto', puesto: 'disenador', habilidad: 'tecnica', descripcion: 'Decide qué se compra para cada temporada y cuánto de cada talle.', efecto: 'Las colecciones aciertan más y sobra menos al final de la temporada.' },
+    { id: 'comercial', nombre: 'Gerente comercial', puesto: 'directorComercial', habilidad: 'ventas', descripcion: 'Arma los equipos de venta, la vidriera y las rebajas.', efecto: 'Más gente que entra termina comprando.' },
+    { id: 'marketing', nombre: 'Responsable de marketing', puesto: 'directorMarketing', habilidad: 'ventas', descripcion: 'Redes, influencers y lanzamientos.', efecto: 'Cada peso de marketing rinde más.' },
+    { id: 'finanzas', nombre: 'Administrador financiero', puesto: 'directorFinanzas', habilidad: 'finanzas', descripcion: 'Caja, proveedores, importaciones y bancos.', efecto: 'Mejor tasa en préstamos y mejores precios con proveedores.' },
+  ],
+  areas: [
+    { id: 'vendedores', nombre: 'Vendedores', puesto: 'vendedorTienda', descripcion: 'Atienden, buscan el talle, cobran. Si faltan en las horas de más gente, muchos se van sin comprar.', rotacionAnual: 0.55, semanasContratar: 2, semanasAprendizaje: 4, productividadInicial: 0.7, escasez: 0.5 },
+    { id: 'compras', nombre: 'Diseño y compras', puesto: 'disenador', descripcion: 'Eligen la colección con tiempo y siguen lo que se vende. Con buena gente acá, las colecciones aciertan más.', rotacionAnual: 0.2, semanasContratar: 5, semanasAprendizaje: 16, productividadInicial: 0.5, escasez: 0.8 },
+    { id: 'administracion', nombre: 'Administración', puesto: 'administrativo', descripcion: 'Pagos a proveedores, importaciones y sueldos. Hace falta desde el segundo local.', rotacionAnual: 0.15, semanasContratar: 3, semanasAprendizaje: 6, productividadInicial: 0.6, escasez: 0.5 },
+  ],
+  valuacion: {
+    metodo: 'Múltiplo de EBITDA',
+    descripcion: 'Un local solo vale 3 a 4 veces su ganancia operativa anual (EBITDA); una cadena con marca conocida, de 5 a 7. Depende mucho de la moda: los compradores desconfían de una buena temporada sola.',
+  },
+  escala: ['Más locales en calles comerciales y shoppings', 'Diseño propio con un equipo de producto', 'Comprar importado (más barato, más lento y con riesgo de cambio)'],
+  nombresCompetidores: ['Urbana', 'Trama', 'Bastión', 'Nómade Wear', 'Costura Sur', 'Kalma', 'Ovillo', 'Denim Norte', 'Ritmo', 'Atelier 9', 'Basic Club', 'Lienzo'],
+  ubicaciones: [
+    { id: 'calle', nombre: 'Calle comercial', descripcion: 'Una cuadra de negocios de ropa: mucha gente que viene a mirar vidrieras, alquiler alto.', trafico: 1.0, alquiler: 1.0, alquilerPorcentaje: 0, competencia: 1.2, horas: 10 },
+    { id: 'shopping', nombre: 'Shopping', descripcion: 'Muchísima gente todo el día y todos los días. El alquiler es fijo más un porcentaje de lo que vendés, y abre doce horas.', trafico: 1.5, alquiler: 1.1, alquilerPorcentaje: 0.07, competencia: 1.4, horas: 12 },
+    { id: 'barrio', nombre: 'Calle de barrio', descripcion: 'Alquiler barato y clientes del barrio; pasa poca gente y casi nadie viene a buscar ropa.', trafico: 0.45, alquiler: 0.5, alquilerPorcentaje: 0, competencia: 0.6, horas: 9 },
+  ],
+  ajusteSegmento: {
+    // Lo barato se lleva de a varias prendas y casi sin ayuda; en lo caro entra gente que viene decidida, pero quiere atención.
+    barato: { precio: 0.6, costo: 0.6, obra: 0.8, prendas: 1.4, conversion: 1.1, atencion: 1.6 },
+    intermedio: { precio: 1, costo: 1, obra: 1, prendas: 1, conversion: 1, atencion: 1 },
+    premium: { precio: 1.9, costo: 1.7, obra: 1.5, prendas: 0.9, conversion: 1.2, atencion: 0.6 },
+  },
+  m2: 90,
+  obraUSD: 85_000,
+  alquilerUSD: 5_000,
+  semanasObra: 6,
+  horasAbierto: 10,
+  peatonesSemana: 15_000,
+  entradaBase: 0.04,
+  conversionBase: 0.3,
+  prendasPorTicket: 1.6,
+  ventasEnCuotas: 0.5,
+  basicos: { costoUSD: 13, precioUSD: 29 },
+  moda: { costoUSD: 17, precioUSD: 44 },
+  fraccionModa: 0.55,
+  compra: {
+    taller: { costo: 1, semanas: 10, pagosSemanas: [4, 8, 13] },
+    importado: { costo: 0.68, semanas: 20 },
+    mayorista: { costo: 1.25, semanas: 2, acierto: 0.85 },
+    reposicion: { costo: 1.1, semanas: 5 },
+    sena: 0.3,
+  },
+  fases: { lleno: 16, rebajas: 6, liquidacion: 4 },
+  recuperoOutlet: 0.3,
+  curva: { estandar: 0.8, datos: 0.92, sistemaUSD: 15_000, mensualUSD: 300 },
+  vidrieraUSD: 2_500,
+  visitantesPorVendedorHora: 14,
+  clientesPorHoraM2: 0.3,
+  serviciosUSD: 1_300,
+  calidadCompetidores: [45, 75],
+};

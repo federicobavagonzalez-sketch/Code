@@ -302,6 +302,18 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
 .tabla tr.sub td { font-weight: 650; background: var(--superficie-2); }
 .tabla tr.inactivo td { color: var(--tinta-3); }
 .tabla input[type='number'] { min-height: 30px; padding: 3px 6px; width: 110px; text-align: right; }
+.celda-campo { width: 130px; margin-left: auto; }
+/* Tablas con descripciones largas: en el celular cada fila pasa a ser una ficha. */
+@media (max-width: 640px) {
+  table.tabla-fichas thead { display: none; }
+  table.tabla-fichas, table.tabla-fichas tbody { display: block; width: 100%; }
+  table.tabla-fichas tr { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; padding: 10px 0; border-bottom: 1px solid var(--borde); }
+  table.tabla-fichas td { display: block; border: none; padding: 0; }
+  table.tabla-fichas td.n { text-align: left; white-space: normal; }
+  table.tabla-fichas td.ancho { grid-column: 1 / -1; }
+  table.tabla-fichas td[data-etiqueta]::before { content: attr(data-etiqueta); display: block; font-size: 0.74rem; color: var(--tinta-2); font-weight: 600; }
+  table.tabla-fichas .celda-campo { margin-left: 0; width: 100%; max-width: 220px; }
+}
 .neg { color: var(--peligro); }
 
 /* ---------- Barras de progreso ---------- */

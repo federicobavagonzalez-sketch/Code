@@ -151,7 +151,7 @@ export function ProveedorJuego({ inicial, idGuardado: id0, nombreGuardado: nombr
     }
     // Pocos avisos flotantes (los más graves primero); el resto queda en Noticias.
     const orden = [...importantes].sort((a, b) => Number(b.frena) - Number(a.frena));
-    for (const s of orden.slice(0, 2)) avisar(s.frena ? `${s.titulo}. ${s.texto}` : s.titulo, s.tipo === 'logro' ? 'logro' : s.tipo === 'alerta' ? 'error' : 'info', s.pasos);
+    for (const s of orden.slice(0, 2)) avisar(s.frena ? `${s.titulo}${/[.!?]$/.test(s.titulo) ? '' : '.'} ${s.texto}` : s.titulo, s.tipo === 'logro' ? 'logro' : s.tipo === 'alerta' ? 'error' : 'info', s.pasos);
     if (importantes.length > 2) avisar(`Y ${importantes.length - 2} novedades más: mirá Noticias.`, 'info');
     if (cruzoMes) void guardar();
   }, [avanzando, avisar, guardar]);

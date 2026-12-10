@@ -26,6 +26,10 @@ export function Equipo() {
     if (e.rubro === 'restaurante' && (id === 'cocina' || id === 'salon')) return `Se define con los turnos de cada local en "Salón y cocina" (hoy ${objetivo}).`;
     if (e.rubro === 'comidaRapida' && id === 'equipo') return `Se define con la gente por turno de cada local en "Locales y franquicias" (hoy ${objetivo}).`;
     if (e.rubro === 'comidaRapida' && id === 'supervisores') return `Se buscan solos: uno cada ${RUBRO_COMIDA_RAPIDA.franquicia.localesPorSupervisor} franquicias (hoy ${objetivo}).`;
+    if (e.rubro === 'supermercado' && (id === 'cajas' || id === 'reposicion' || id === 'frescos')) return `Se calcula sola con lo que vende cada sucursal y el horario; las cajas del pico se ajustan en "Sucursales y góndola" (hoy ${objetivo}).`;
+    if (e.rubro === 'supermercado' && id === 'administracion') return `Se busca sola: hace falta con el súper grande y a partir del segundo local (hoy ${objetivo}).`;
+    if (e.rubro === 'ropa' && id === 'vendedores') return `Se calcula sola con la gente que entra a cada local en las horas pico (hoy ${objetivo}).`;
+    if (e.rubro === 'ropa' && id === 'administracion') return `Se busca sola a partir del segundo local (hoy ${objetivo}).`;
     return null;
   };
 

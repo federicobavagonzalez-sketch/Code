@@ -28,6 +28,10 @@ const TEXTO_ALERTA: Record<string, string> = {
   filaMostrador: 'Fila larga en el mostrador',
   robo: '🚨 Robo en la casa de un abonado',
   centralLenta: '⚠ La central tarda en responder',
+  filaCaja: 'Fila larga en las cajas',
+  gondolaVacia: '⚠ Góndolas vacías',
+  rebajas: 'REBAJAS',
+  liquidacion: 'LIQUIDACIÓN',
 };
 
 function Persona({ x, y, color, activa, esc = 1, gorro = false, delay = 0 }: { x: number; y: number; color: string; activa?: boolean; esc?: number; gorro?: boolean; delay?: number }) {
@@ -384,6 +388,143 @@ function Restaurante({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; no
   );
 }
 
+// ---------------- Comercio: supermercado y tienda de ropa ----------------
+
+const ROPA_INVIERNO = ['#3b4a6b', '#6b3b3b', '#4a5d3b', '#2d2d2d', '#7a5a3a'];
+const ROPA_VERANO = ['#f2a541', '#ef476f', '#2a9d8f', '#ffd166', '#5bb8e6'];
+const PRODUCTOS = ['#e4572e', '#f2c14e', '#4f9d69', '#3a86ff', '#ef476f', '#f7f7f7'];
+const CLIENTES = ['#5b8bd6', '#d66a5b', '#5bb07e', '#c79a3c', '#9a6bd6', '#4fa3b5'];
+
+function Comercio({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nombre: string }) {
+  const tienda = (d.extras.tienda ?? 0) > 0;
+  const obra = (d.extras.obra ?? 0) > 0;
+  const clausura = d.alerta === 'clausura';
+  const abierto = d.luces;
+  const locales = d.extras.locales ?? 1;
+  const cuantos = (rol: string) => d.personas.find((x) => x.rol === rol)?.cantidad ?? 0;
+  const clientes = abierto ? cuantos('cliente') : 0;
+  const xV = 90;
+  const wV = 460;
+  const grande = (d.extras.super ?? 0) > 0;
+  return (
+    <g>
+      <rect width={ANCHO} height={ALTO} fill="var(--cielo-dia)" />
+      {/* Edificio */}
+      <rect x={60} y={grande ? 18 : 30} width={520} height={grande ? 194 : 182} fill={tienda ? '#e8dccb' : '#d7dde3'} stroke="#9aa3ad" />
+      {/* Cartel con el nombre */}
+      <rect x={xV} y={grande ? 26 : 40} width={wV} height={30} rx={4} fill={logo.color} />
+      <text x={ANCHO / 2} y={grande ? 46 : 60} textAnchor="middle" fontSize={15} fontWeight={800} fill="#fff" fontFamily="system-ui, sans-serif">{nombre.slice(0, 32)}</text>
+      {/* Vidriera: el local por dentro */}
+      <rect x={xV} y={78} width={wV} height={130} fill={abierto ? '#fdf8ee' : '#5f6976'} stroke="#555" strokeWidth={3} />
+      {tienda ? (
+        <g>
+          {/* Maniquíes en la vidriera: más prolijos con la vidriera nueva */}
+          {Array.from({ length: 3 }).map((_, i) => {
+            const colores = (d.extras.temporadaInvierno ?? 0) > 0 ? ROPA_INVIERNO : ROPA_VERANO;
+            const fresca = (d.extras.vidriera ?? 1) > 0.6;
+            return (
+              <g key={i} transform={`translate(${xV + 40 + i * 46},150)`} opacity={fresca ? 1 : 0.65}>
+                <circle cx={0} cy={-30} r={6} fill="#ddd" />
+                <rect x={-9} y={-24} width={18} height={30} rx={4} fill={colores[(i * 2) % colores.length]} />
+                <rect x={-7} y={6} width={14} height={20} fill={colores[(i * 2 + 1) % colores.length]} />
+                <line x1={0} y1={26} x2={0} y2={48} stroke="#999" strokeWidth={2} />
+              </g>
+            );
+          })}
+          {/* Percheros */}
+          {Array.from({ length: 3 }).map((_, r) => (
+            <g key={r} transform={`translate(${xV + 200 + r * 82},104)`}>
+              <line x1={0} y1={0} x2={70} y2={0} stroke="#777" strokeWidth={2} />
+              {Array.from({ length: 8 }).map((_, i) => {
+                const colores = (d.extras.temporadaInvierno ?? 0) > 0 ? ROPA_INVIERNO : ROPA_VERANO;
+                return <rect key={i} x={3 + i * 8.4} y={2} width={7} height={26} rx={1.5} fill={colores[(i + r) % colores.length]} />;
+              })}
+            </g>
+          ))}
+          {/* Mostrador y vendedores */}
+          <rect x={xV + wV - 70} y={170} width={60} height={22} fill="#a47b52" />
+          {abierto && Array.from({ length: Math.min(4, cuantos('vendedor')) }).map((_, i) => (
+            <Persona key={i} x={xV + 220 + i * 60} y={176} color="#2d2d2d" esc={0.85} activa={d.actividad > 0.4} delay={i * 0.2} />
+          ))}
+          {Array.from({ length: Math.min(9, clientes) }).map((_, i) => (
+            <Persona key={i} x={xV + 190 + ((i * 37) % 230)} y={190 - (i % 2) * 6} color={CLIENTES[i % CLIENTES.length]} esc={0.8} />
+          ))}
+          {(d.alerta === 'rebajas' || d.alerta === 'liquidacion') && (
+            <g transform={`translate(${xV + 12},84)`}>
+              <rect width={130} height={26} rx={3} fill="#dc3c3d" />
+              <text x={65} y={18} textAnchor="middle" fontSize={13} fontWeight={800} fill="#fff" fontFamily="system-ui, sans-serif">{d.alerta === 'rebajas' ? 'REBAJAS' : 'LIQUIDACIÓN'}</text>
+            </g>
+          )}
+        </g>
+      ) : (
+        <g>
+          {/* Góndolas: más vacías con quiebres */}
+          {Array.from({ length: 4 }).map((_, r) => (
+            <g key={r} transform={`translate(${xV + 14},${88 + r * 20})`}>
+              <rect width={wV - 150} height={4} y={14} fill="#8c96a0" />
+              {Array.from({ length: 26 }).map((_, i) => {
+                const lleno = ((i * 7 + r * 3) % 10) / 10 < (d.extras.gondola ?? 1);
+                return lleno ? <rect key={i} x={2 + i * 11.6} y={2} width={9} height={12} rx={1} fill={PRODUCTOS[(i + r) % PRODUCTOS.length]} /> : null;
+              })}
+            </g>
+          ))}
+          {/* Cajas con cajeros y la fila */}
+          {Array.from({ length: Math.min(6, Math.max(1, d.extras.cajas ?? 1)) }).map((_, i) => (
+            <g key={i} transform={`translate(${xV + wV - 126 + (i % 3) * 40},${120 + Math.floor(i / 3) * 44})`}>
+              <rect x={-12} y={8} width={26} height={12} fill="#55606c" />
+              {abierto && <Persona x={0} y={4} color="#c0392b" esc={0.75} activa={d.actividad > 0.5} delay={i * 0.2} />}
+            </g>
+          ))}
+          {abierto && Array.from({ length: Math.min(8, d.extras.fila ?? 0) }).map((_, i) => (
+            <Persona key={`f${i}`} x={xV + wV - 136 - i * 13} y={198} color={CLIENTES[i % CLIENTES.length]} esc={0.75} />
+          ))}
+          {Array.from({ length: Math.min(8, clientes) }).map((_, i) => (
+            <Persona key={i} x={xV + 30 + ((i * 41) % 260)} y={176 + (i % 2) * 14} color={CLIENTES[(i + 2) % CLIENTES.length]} esc={0.75} />
+          ))}
+        </g>
+      )}
+      {/* Vereda y peatones */}
+      <rect y={212} width={ANCHO} height={48} fill="#9a9a9a" />
+      {tienda && Array.from({ length: Math.min(12, cuantos('peaton')) }).map((_, i) => (
+        <Persona key={i} x={20 + ((i * 53) % (ANCHO - 40))} y={232 + (i % 2) * 8} color={CLIENTES[(i + 1) % CLIENTES.length]} esc={0.8} activa delay={i * 0.3} />
+      ))}
+      {!tienda && Array.from({ length: Math.min(6, d.vehiculos) }).map((_, i) => (
+        <g key={i} transform={`translate(${20 + i * 100},226)`}>
+          <rect width={56} height={18} rx={5} fill={PRODUCTOS[i % PRODUCTOS.length]} />
+          <circle cx={12} cy={19} r={5} fill="#333" />
+          <circle cx={44} cy={19} r={5} fill="#333" />
+        </g>
+      ))}
+      {obra && (
+        <g>
+          {Array.from({ length: 7 }).map((_, i) => (
+            <line key={i} x1={70 + i * 80} x2={70 + i * 80} y1={20} y2={212} stroke="#d9a400" strokeWidth={4} />
+          ))}
+          {Array.from({ length: 4 }).map((_, i) => (
+            <line key={i} x1={60} x2={580} y1={40 + i * 50} y2={40 + i * 50} stroke="#d9a400" strokeWidth={4} />
+          ))}
+        </g>
+      )}
+      {clausura && (
+        <g>
+          <line x1={xV} y1={90} x2={xV + wV} y2={200} stroke="#f2c200" strokeWidth={10} />
+          <line x1={xV} y1={200} x2={xV + wV} y2={90} stroke="#f2c200" strokeWidth={10} />
+        </g>
+      )}
+      {locales > 1 && (
+        <g transform="translate(8,8)">
+          <rect width={92} height={22} rx={6} fill="rgba(0,0,0,0.55)" />
+          <text x={46} y={15} textAnchor="middle" fontSize={11.5} fill="#fff" fontWeight={700} fontFamily="system-ui, sans-serif">{locales} locales</text>
+        </g>
+      )}
+      <Tablero x={ANCHO - 166} y={8} items={d.tablero} />
+      {d.alerta && d.alerta !== 'rebajas' && d.alerta !== 'liquidacion' && TEXTO_ALERTA[d.alerta] && (
+        <Cartel x={ANCHO / 2} y={4} texto={TEXTO_ALERTA[d.alerta]} fondo={d.alerta === 'obra' ? '#f2c200' : '#dc3c3d'} tinta={d.alerta === 'obra' ? '#1a1a1a' : '#fff'} />
+      )}
+    </g>
+  );
+}
+
 export function Escena({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nombre: string }) {
   const total = d.personas.reduce((s, p) => s + p.cantidad, 0);
   const desc = `${d.lugar}. ${total} personas trabajando${d.vehiculos > 0 ? `, ${d.vehiculos} vehículos` : ''}${d.alerta ? `. Alerta: ${TEXTO_ALERTA[d.alerta] ?? d.alerta}` : ''}.`;
@@ -393,6 +534,7 @@ export function Escena({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; 
         {d.familia === 'software' && <Oficina d={d} logo={logo} nombre={nombre} />}
         {d.familia === 'hogar' && <Taller d={d} logo={logo} nombre={nombre} />}
         {d.familia === 'gastronomia' && <Restaurante d={d} logo={logo} nombre={nombre} />}
+        {d.familia === 'comercio' && <Comercio d={d} logo={logo} nombre={nombre} />}
       </svg>
       <div className="pie-escena">{d.lugar} · {total} {total === 1 ? 'persona' : 'personas'}</div>
       {/* En pantallas chicas el tablero del dibujo queda ilegible: se muestra con texto normal. */}

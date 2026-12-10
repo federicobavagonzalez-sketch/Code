@@ -7,7 +7,9 @@ import { OperacionGastronomia } from '../familias/OperacionGastronomia';
 import { OperacionHogar } from '../familias/OperacionHogar';
 import { OperacionLicencias } from '../familias/OperacionLicencias';
 import { OperacionRapida } from '../familias/OperacionRapida';
+import { OperacionRopa } from '../familias/OperacionRopa';
 import { OperacionSoftware } from '../familias/OperacionSoftware';
+import { OperacionSuper } from '../familias/OperacionSuper';
 import { useJuego } from '../juego';
 
 export function nombreOperacion(e: Empresa): string {
@@ -15,6 +17,7 @@ export function nombreOperacion(e: Empresa): string {
   if (e.rubro === 'app') return 'App y tienda';
   if (e.rubro === 'alarmas') return 'Abonados y central';
   if (e.rubro === 'comidaRapida') return 'Locales y franquicias';
+  if (e.rubro === 'ropa') return 'Locales y colección';
   switch (e.familia) {
     case 'software':
       return 'Producto y crecimiento';
@@ -22,7 +25,10 @@ export function nombreOperacion(e: Empresa): string {
       return 'Agenda y cuadrillas';
     case 'gastronomia':
       return 'Salón y cocina';
+    case 'comercio':
+      return 'Sucursales y góndola';
   }
+  return 'Operación';
 }
 
 const BAJADA_RUBRO: Partial<Record<Empresa['rubro'], string>> = {
@@ -30,12 +36,15 @@ const BAJADA_RUBRO: Partial<Record<Empresa['rubro'], string>> = {
   app: 'Qué construyen tus ingenieros, cuánto cobrás, cómo prueba la gente la app y cómo te ve la tienda.',
   alarmas: 'Tu cartera de abonados, lo que cobrás por instalar y por mes, tus ciudades y tu central. Lo que importa es cuántos se quedan.',
   comidaRapida: 'Tus combos, tu línea en la hora pico, tus locales y, si funciona, tus franquicias.',
+  supermercado: 'Tus góndolas, tus precios contra los del barrio, las cajas en la hora pico y lo que se tira. Se gana de a centavos y por volumen.',
+  ropa: 'La temporada, la colección que hay que encargar meses antes, los precios y las rebajas, y tus locales. Acertar con la moda lo es todo.',
 };
 
 const BAJADA: Record<Empresa['familia'], string> = {
   software: 'Qué construyen tus ingenieros, cuánto cobrás y a quién le vendés.',
   hogar: 'Tus técnicos, tus camionetas, tu stock y tus precios. La temporada manda.',
   gastronomia: 'Tu carta, tus locales y tus proveedores. Cada punto de costo cuenta.',
+  comercio: 'Tus locales, tu mercadería y tus precios.',
 };
 
 export function Operacion() {
@@ -56,6 +65,8 @@ export function Operacion() {
       {e.operacion.tipo === 'alarmas' && <OperacionAlarmas e={e} />}
       {e.operacion.tipo === 'gastronomia' && <OperacionGastronomia e={e} />}
       {e.operacion.tipo === 'rapida' && <OperacionRapida e={e} />}
+      {e.operacion.tipo === 'super' && <OperacionSuper e={e} />}
+      {e.operacion.tipo === 'ropa' && <OperacionRopa e={e} />}
     </div>
   );
 }
