@@ -4,6 +4,7 @@ import type { Empresa } from '../../motor/tipos';
 import { OperacionAlarmas } from '../familias/OperacionAlarmas';
 import { OperacionApp } from '../familias/OperacionApp';
 import { OperacionGastronomia } from '../familias/OperacionGastronomia';
+import { OperacionIndustria } from '../familias/OperacionIndustria';
 import { OperacionHogar } from '../familias/OperacionHogar';
 import { OperacionLicencias } from '../familias/OperacionLicencias';
 import { OperacionOnline } from '../familias/OperacionOnline';
@@ -31,6 +32,8 @@ export function nombreOperacion(e: Empresa): string {
       return 'Sucursales y góndola';
     case 'online':
       return 'Tienda y embudo';
+    case 'industria':
+      return 'Planta';
   }
   return 'Operación';
 }
@@ -43,6 +46,8 @@ const BAJADA_RUBRO: Partial<Record<Empresa['rubro'], string>> = {
   supermercado: 'Tus góndolas, tus precios contra los del barrio, las cajas en la hora pico y lo que se tira. Se gana de a centavos y por volumen.',
   ropa: 'La temporada, la colección que hay que encargar meses antes, los precios y las rebajas, y tus locales. Acertar con la moda lo es todo.',
   marcaOnline: 'De cada 100 que entran a tu tienda, cuántos compran y cuántos vuelven. Los anuncios se pagan por visita y cada visita extra sale más cara.',
+  electrodomesticos: 'Tus líneas y turnos, los kits que llegan de afuera, el cobre, el stock para el verano y a quién le vendés. Cada equipo sale más barato cuanto más usás la planta.',
+  indumentaria: 'Tus líneas de costura y sus turnos, la tela, los pedidos con fecha de entrega o tu colección, y lo que pasa de moda.',
 };
 
 const BAJADA: Record<Empresa['familia'], string> = {
@@ -51,6 +56,7 @@ const BAJADA: Record<Empresa['familia'], string> = {
   gastronomia: 'Tu carta, tus locales y tus proveedores. Cada punto de costo cuenta.',
   comercio: 'Tus locales, tu mercadería y tus precios.',
   online: 'Tus productos, tu stock, tus anuncios y cuántos de los que entran terminan comprando.',
+  industria: 'Tus líneas, tus turnos, tus insumos y tus clientes. La planta cuesta lo mismo parada que andando.',
 };
 
 export function Operacion() {
@@ -74,6 +80,7 @@ export function Operacion() {
       {e.operacion.tipo === 'super' && <OperacionSuper e={e} />}
       {e.operacion.tipo === 'ropa' && <OperacionRopa e={e} />}
       {e.operacion.tipo === 'online' && <OperacionOnline e={e} />}
+      {e.operacion.tipo === 'industria' && <OperacionIndustria e={e} />}
     </div>
   );
 }

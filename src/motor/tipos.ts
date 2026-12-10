@@ -8,7 +8,7 @@ import type { EtapaRonda, FamiliaId, Habilidad, Instrumento, PaisId, RubroId, Se
 
 export type { EtapaRonda, FamiliaId, Habilidad, Instrumento, PaisId, RubroId, Segmento };
 
-export const VERSION_FORMATO = 4;
+export const VERSION_FORMATO = 5;
 
 // ---------------- Mundo ----------------
 
@@ -1290,7 +1290,154 @@ export interface EstadoOnline {
   meses: MesOnline[];
 }
 
-export type EstadoOperacion = EstadoSoftware | EstadoLicencias | EstadoApp | EstadoHogar | EstadoGastronomia | EstadoAlarmas | EstadoRapida | EstadoSuper | EstadoRopa | EstadoOnline;
+// ---------------- Industria (familia 4) ----------------
+
+export interface ProductoIndustria {
+  id: string;
+  /** activo: se fabrica y se vende · desarrollo: en ensayos o muestras · pausado: fuera del catálogo. */
+  estado: 'activo' | 'desarrollo' | 'pausado';
+  /** Semanas que faltan de desarrollo; −1 si nunca se desarrolló. */
+  semanasDesarrollo: number;
+  /** Precio de lista de la fábrica. */
+  precio: Centavos;
+  /** Producto terminado en el depósito (a costo de materiales). */
+  stock: { unidades: number; valor: Centavos };
+  /** Insumo principal en el depósito (kits o tela para tantas unidades). */
+  insumo: { unidades: number; valor: Centavos };
+  /** Unidades por semana que se quieren fabricar (modo stock, plan manual). */
+  plan: number;
+  /** Ventas por semana sin las épocas del año (promedio que se va ajustando). */
+  ritmo: number;
+  fabricadas: number;
+  vendidas: number;
+  pedidas: number;
+  sinStock: number;
+  /** Para no avisar dos veces que no alcanzó la caja. */
+  avisoCaja: boolean;
+}
+
+export interface LineaIndustria {
+  id: string;
+  tipo: 'manual' | 'automatica';
+  /** Semanas que faltan de obra (0 = funcionando). */
+  semanasObra: number;
+  /** Desgaste de las máquinas (0 nuevas · 1 muy gastadas): más fallas y más roturas. */
+  desgaste: number;
+  /** Semanas que sigue parada por una rotura. */
+  parada: number;
+}
+
+export interface CompraInsumo {
+  id: string;
+  productoId: string;
+  unidades: number;
+  costoUnitario: Centavos;
+  semanaLlegada: number;
+  /** Lo pagado al encargar (queda como mercadería en camino). */
+  adelanto: Centavos;
+  abastecimiento: string;
+}
+
+export interface PedidoCliente {
+  id: string;
+  cliente: string;
+  productoId: string;
+  unidades: number;
+  /** Precio por unidad (si el cliente manda los kits, es lo que paga por armarlos). */
+  precio: Centavos;
+  semanaEntrega: number;
+  /** Hasta cuándo se puede aceptar (si está ofrecido). */
+  vence: number;
+  estado: 'ofrecido' | 'aceptado' | 'entregado' | 'cancelado' | 'rechazado' | 'vencido';
+  /** Si es urgente (paga más, con menos plazo). */
+  urgente: boolean;
+  multas: Centavos;
+}
+
+export interface SemanaIndustria {
+  /** Minutos de trabajo disponibles y usados. */
+  minutosDisponibles: number;
+  minutosUsados: number;
+  fabricadas: number;
+  vendidas: number;
+  pedidas: number;
+  ventas: Centavos;
+  costoMateriales: Centavos;
+  garantias: Centavos;
+  energia: Centavos;
+  fallas: number;
+  /** Parte de la gente que hace falta en las líneas que hay de verdad. */
+  dotacion: number;
+  temporada: 'alta' | 'normal' | 'baja';
+  porCanal: Record<string, number>;
+}
+
+export interface MesIndustria {
+  ventas: Centavos;
+  costoMateriales: Centavos;
+  garantias: Centavos;
+  energia: Centavos;
+  sueldosPlanta: Centavos;
+  unidades: number;
+  fabricadas: number;
+  fallas: number;
+  minutosDisponibles: number;
+  minutosUsados: number;
+  pedidosEntregados: number;
+  pedidosATiempo: number;
+  liquidado: Centavos;
+}
+
+export interface EstadoIndustria {
+  tipo: 'industria';
+  /** stock: marca propia (se fabrica para vender) · pedido: se fabrica lo que encargan otras marcas. */
+  modo: 'stock' | 'pedido';
+  arranque: string;
+  lineas: LineaIndustria[];
+  turnos: 1 | 2 | 3;
+  mantenimiento: boolean;
+  control: 'basico' | 'normal' | 'estricto';
+  abastecimiento: string;
+  /** Semanas que faltan para fabricar tus piezas (si se está instalando). */
+  semanasIntegracion: number;
+  integrado: boolean;
+  /** Precio de las materias primas (1 = el de referencia) y la cobertura contratada. */
+  materias: Partial<Record<string, number>>;
+  cobertura: { fraccion: number; precios: Partial<Record<string, number>>; semanas: number; renovar: boolean };
+  productos: ProductoIndustria[];
+  compras: CompraInsumo[];
+  pedidos: PedidoCliente[];
+  canales: Record<string, { estado: 'no' | 'negociando' | 'activo'; semanas: number }>;
+  autoAceptar: boolean;
+  /** El jefe de planta arma el plan solo; cobertura: semanas de ventas que quiere tener en stock. */
+  plan: { auto: boolean; cobertura: number };
+  comprasAuto: boolean;
+  /** Lo que se sabe de la fábrica entre los clientes: calidad y entregas a tiempo (0..1). */
+  reputacion: number;
+  /** Fallas en garantía de los últimos meses (parte de lo vendido). */
+  tasaFallas: number;
+  /** Efectos que duran unas semanas (eventos): huelga, corte de energía, retiro de producto, descuento que exige una cadena,
+   *  norma nueva (certificación), arancel extra a los insumos, cambio de moda e importaciones baratas. */
+  efectos: { huelga: number; corte: number; retiro: number; descuentoCadena: number; semanasDescuento: number; certificacion: number; arancel: number; moda: number; semanasModa: number; importados: number };
+  /** Galpón: cuántas líneas entran y el alquiler por mes (dólares de 2026); semanas de obra si se está ampliando. */
+  galpon: { maxLineas: number; alquilerUSD: number; semanasObra: number };
+  semana: SemanaIndustria;
+  mesActual: MesIndustria;
+  meses: MesIndustria[];
+}
+
+export type EstadoOperacion =
+  | EstadoSoftware
+  | EstadoLicencias
+  | EstadoApp
+  | EstadoHogar
+  | EstadoGastronomia
+  | EstadoAlarmas
+  | EstadoRapida
+  | EstadoSuper
+  | EstadoRopa
+  | EstadoOnline
+  | EstadoIndustria;
 
 // ---------------- Empresa ----------------
 
@@ -1331,6 +1478,8 @@ export interface Empresa {
     indexarPrecios: boolean;
     /** El fundador trabaja en el área principal del rubro (cuenta como una persona más). */
     fundadorEnOperacion: boolean;
+    /** Si no alcanza la caja para lo que vence, el banco adelanta lo que te deben tus clientes (con interés). */
+    adelantarCobros?: boolean;
   };
   /** Pagos que no se pudieron hacer por falta de caja. */
   mora: { vencido: Centavos; semanas: number };

@@ -67,4 +67,6 @@ export interface ModuloFamilia {
    * (por canal; vacío mientras no tenga sentido anunciar) y cómo se cuenta en el texto.
    */
   publicidadArranque?(p: EstadoPartida, e: Empresa): { presupuestos: Record<string, Centavos>; texto: string };
+  /** Semanas que simula la previsión al fundar (30 si no dice): las fábricas tardan más en mostrar si les alcanza la caja. */
+  semanasPrevision?: number;
 }

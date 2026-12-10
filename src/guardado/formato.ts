@@ -51,6 +51,16 @@ export const MIGRACIONES: Record<number, (x: Objeto) => Objeto> = {
     }
     return x;
   },
+  // 4 → 5 (Fase 3, fábricas): el fundador sabe algo de industria según su historia.
+  4: (x) => {
+    const f = x.fundador as Objeto | undefined;
+    const con = f?.conocimiento as Objeto | undefined;
+    if (f && con && typeof con.industria !== 'number') {
+      const t = TRASFONDOS.find((y) => y.id === f.trasfondo);
+      con.industria = t?.conocimiento.industria ?? 15;
+    }
+    return x;
+  },
 };
 
 export function migrar(datos: Record<string, unknown>, hasta = VERSION_FORMATO, migraciones = MIGRACIONES): Record<string, unknown> {

@@ -108,6 +108,10 @@ export function areaDelFundador(p: EstadoPartida, e: Empresa): { area: string; r
     case 'online':
       // En una marca online, quien sabe vender hace los anuncios y las fotos; si no, contesta a los clientes.
       return f.habilidades.ventas >= 50 || f.conocimiento.online >= 50 ? r('contenido', 0.5 + Math.max(f.habilidades.ventas, f.conocimiento.online) / 200) : r('atencion', 0.6 + f.habilidades.gestion / 400);
+    case 'industria':
+      // En una fábrica, quien sabe del oficio está en la planta; quien sabe vender sale a buscar clientes.
+      if (f.conocimiento.industria >= 40 || f.habilidades.tecnica >= 55) return r('produccion', 0.8 + Math.max(f.conocimiento.industria, f.habilidades.tecnica) / 250);
+      return r('ventas', 0.4 + f.habilidades.ventas / 150);
   }
 }
 

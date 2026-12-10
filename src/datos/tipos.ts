@@ -1,8 +1,20 @@
 // Tipos de los archivos de datos. Solo describen la forma de los datos: no hay lógica acá.
 
 export type PaisId = 'AR' | 'US';
-export type FamiliaId = 'software' | 'hogar' | 'gastronomia' | 'comercio' | 'online';
-export type RubroId = 'saas' | 'licencias' | 'app' | 'climatizacion' | 'alarmas' | 'restaurante' | 'comidaRapida' | 'supermercado' | 'ropa' | 'marcaOnline';
+export type FamiliaId = 'software' | 'hogar' | 'gastronomia' | 'comercio' | 'online' | 'industria';
+export type RubroId =
+  | 'saas'
+  | 'licencias'
+  | 'app'
+  | 'climatizacion'
+  | 'alarmas'
+  | 'restaurante'
+  | 'comidaRapida'
+  | 'supermercado'
+  | 'ropa'
+  | 'marcaOnline'
+  | 'electrodomesticos'
+  | 'indumentaria';
 export type Segmento = 'barato' | 'intermedio' | 'premium';
 export type Habilidad = 'tecnica' | 'ventas' | 'gestion' | 'finanzas' | 'liderazgo';
 export type MonedaId = 'ARS' | 'USD';
@@ -34,6 +46,7 @@ export type PuestoId =
   | 'vendedorTienda'
   | 'operarioDeposito'
   | 'operarioPlanta'
+  | 'costurera'
   | 'ingenieroCalidad'
   | 'disenador'
   | 'investigador'
@@ -734,6 +747,178 @@ export interface DatosRubroOnline extends DatosRubroBase {
   /** Fechas de ofertas (Black Friday, Hot Sale): semanas del año, cuánta más gente mira y cuánto más caros los anuncios. */
   ofertas: { semanasUS: number[]; semanasAR: number[]; audiencia: number; costoAnuncios: number };
   calidadCompetidores: [number, number];
+}
+
+// ---------- Industria (familia 4): electrodomésticos e indumentaria ----------
+
+export type MateriaId = 'cobre' | 'aluminio' | 'acero' | 'algodon' | 'poliester';
+
+/** Un producto de la fábrica: cuánto trabajo lleva, qué insumos usa y a cuánto se vende. */
+export interface DatosProductoIndustria {
+  id: string;
+  nombre: string;
+  /** Nombre corto para tablas y pedidos ("split 3000", "jean"). */
+  corto: string;
+  descripcion: string;
+  /** Minutos de trabajo por unidad en una línea manual, con gente con experiencia. */
+  minutos: number;
+  /** Insumo principal por unidad (el kit importado o la tela), en dólares de 2026. */
+  insumoUSD: number;
+  /** Otros materiales que se compran acá a medida que se usan (gas, caños, embalaje, avíos). */
+  otrosUSD: number;
+  /** Parte del costo del insumo principal que sigue el precio de cada materia prima. */
+  materias: Partial<Record<MateriaId, number>>;
+  /** Energía por unidad (kWh). */
+  kwh: number;
+  /** Precio de lista de la fábrica (segmento intermedio), en dólares de EE. UU. */
+  precioUSD: number;
+  /** Parte de la demanda del rubro que es de este producto. */
+  peso: number;
+  /** Parte de lo vendido que vuelve en garantía con control normal, y lo que cuesta cada arreglo. */
+  falla: number;
+  garantiaUSD: number;
+  /** Ensayos y etiqueta de eficiencia (electrodomésticos) o moldes y muestras (ropa) antes de venderlo. */
+  desarrollo: { semanas: number; costoUSD: number };
+  /** Ropa de una temporada: se vende en la suya y lo que sobra al terminarla se liquida. */
+  temporada?: 'frio' | 'calor';
+  /** Pedidos de otras marcas: unidades mínima y máxima de un pedido. */
+  pedido: { minimo: number; maximo: number };
+}
+
+export interface DatosLineaIndustria {
+  nombre: string;
+  descripcion: string;
+  personasPorTurno: number;
+  /** Minutos de trabajo útil por minuto de cada persona: las máquinas multiplican lo que hace la gente. */
+  rinde: number;
+  /** Máquinas e instalación (dólares de 2026, importadas). */
+  maquinasUSD: number;
+  /** Obra en el galpón (dólares de 2026, nivel de precios de obras). */
+  obraUSD: number;
+  semanasObra: number;
+  /** Fallas respecto de una línea manual (1). */
+  falla: number;
+  /** Energía fija por mes (dólares de 2026). */
+  energiaMesUSD: number;
+}
+
+export interface DatosArranqueIndustria {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  linea: 'manual' | 'automatica';
+  /** Galpón: metros, alquiler por mes (dólares de 2026) y cuántas líneas entran. */
+  m2: number;
+  alquilerUSD: number;
+  maxLineas: number;
+}
+
+/** De dónde sale el insumo principal: importado, hecho acá o mitad y mitad. */
+export interface DatosAbastecimiento {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  /** Costo del insumo principal respecto del de referencia. */
+  costo: number;
+  /** Parte del insumo que se paga en dólares (con aranceles y al tipo de cambio del día). */
+  importado: number;
+  semanas: number;
+  /** Parte que se paga al encargar; el resto, a tantas semanas de que llega. */
+  adelanto: number;
+  plazoSemanas: number;
+  /** Compra mínima: semanas de producción de una línea a un turno. */
+  minimoSemanas: number;
+  /** Minutos de trabajo extra por unidad (piezas que se hacen acá) y máquinas que hacen falta. */
+  minutosExtra: number;
+  inversionUSD: number;
+  semanasInstalacion: number;
+  /** Cuánto más pesan las materias primas en el costo (los caños de cobre se compran acá). */
+  materias: number;
+}
+
+/** A quién le vende la fábrica su propia marca: cadenas, distribuidores, directo. */
+export interface DatosCanalIndustria {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  /** Parte del mercado a la que llega. */
+  alcance: number;
+  /** Lo que descuentan de tu lista (bonificaciones, rappel); negativo si vendés más caro (directo). */
+  descuento: number;
+  /** Semanas que tardan en pagar. */
+  plazoSemanas: number;
+  /** Cuánto te ven los compradores por estar ahí (suma al conocimiento de la marca). */
+  presencia: number;
+  /** Semanas de negociación para entrar. */
+  negociacion: number;
+  /** Costos por unidad vendida por este canal (fletes, promotoras), en dólares de 2026. */
+  costoUnidadUSD: number;
+}
+
+export interface DatosRubroIndustria extends DatosRubroBase {
+  productos: DatosProductoIndustria[];
+  /** Productos con los que se arranca, con marca propia y fabricando a pedido (los demás se desarrollan después). */
+  productosIniciales: { stock: string[]; pedido: string[] };
+  arranques: DatosArranqueIndustria[];
+  lineas: Record<'manual' | 'automatica', DatosLineaIndustria>;
+  abastecimiento: DatosAbastecimiento[];
+  /** Nivel de precios de lo que se compra acá (otros materiales e insumo nacional). */
+  nivelLocal: 'consumo' | 'indumentaria';
+  /** Cómo se forma el precio de las otras marcas: como un producto importado o con los precios locales. */
+  precioComo: 'importado' | 'indumentaria';
+  /** Precios del país respecto de EE. UU. (además del tipo de cambio). */
+  precioPais: Record<PaisId, number>;
+  /** Arancel a los insumos importados, respecto del recargo general a lo importado (Tierra del Fuego paga menos). */
+  arancelInsumos: Record<PaisId, number>;
+  /** Canales de la marca propia (modo stock). */
+  canalesVenta: DatosCanalIndustria[];
+  /** Con qué modelo se vende con marca propia (stock) y con cuál se fabrica a pedido. */
+  modeloStock: string;
+  /** Pedidos de otras marcas. */
+  pedidos: {
+    /** Pedidos que llegan por semana por cada persona de ventas (con reputación media). */
+    porVendedorSemana: number;
+    semanasEntrega: [number, number];
+    /** Precio respecto de tu lista (cuando compran el producto entero). */
+    precio: number;
+    /**
+     * El cliente manda el insumo principal (kits) y paga por el trabajo: lo que le cuesta una unidad a una planta
+     * típica del país (gente, galpón, luz, mantenimiento y materiales chicos) más este margen.
+     */
+    insumoDelCliente: boolean;
+    margenFason: number;
+    /** Tamaño de un pedido: semanas de producción de tus líneas a un turno. */
+    semanasPedido: [number, number];
+    /** Multa por semana de atraso (parte del valor del pedido) y semanas de atraso hasta que lo cancelan. */
+    multaSemanal: number;
+    cancelaTras: number;
+    plazoSemanas: number;
+    clientes: string[];
+  };
+  materias: { id: MateriaId; nombre: string; volatilidad: number }[];
+  /** Mercado del país: unidades por año de todas las marcas (antes de repartir por segmento). */
+  mercadoAnual: Record<PaisId, number>;
+  /** Cómo se mueve la demanda en el año: con el calor, o en dos temporadas. */
+  estacionalidad: 'verano' | 'temporadas';
+  /** Por segmento: precio, insumo y trabajo relativos, y calidad. */
+  ajusteSegmento: Record<Segmento, { precio: number; insumo: number; minutos: number; calidad: number }>;
+  calidadCompetidores: [number, number];
+  competidores: number;
+  /** Control de calidad: personas por línea y turno, y cuánto cambian las fallas. */
+  controlCalidad: Record<'basico' | 'normal' | 'estricto', { personasPorLinea: number; falla: number }>;
+  /** Mantenimiento preventivo por línea y por mes (dólares), cuánto se gasta una línea por semana y turno, y arreglar una rotura. */
+  mantenimiento: { preventivoMesUSD: number; desgasteSemanal: number; arregloUSD: number };
+  /** Recargo del turno noche sobre el sueldo, y lo que rinde de menos. */
+  turnoNoche: { recargo: number; rinde: number };
+  energiaKwhUSD: Record<PaisId, number>;
+  /** Parte del costo que se recupera al liquidar lo que pasó de moda. */
+  liquidacion: number;
+  /** Prima por fijar el precio de las materias primas por 26 semanas. */
+  primaCobertura: number;
+  /** Seguro de la planta por mes, por línea (dólares). */
+  seguroMesUSD: number;
+  /** Personas de ventas con las que se arranca. */
+  vendedoresIniciales: number;
 }
 
 export interface DatosPlato {

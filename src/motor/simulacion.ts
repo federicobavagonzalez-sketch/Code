@@ -17,8 +17,11 @@ import {
 } from './empresa/accionistas';
 import { area, buscarCandidatos, crearEquipo, ofrecerPuesto, salidaEjecutivo, semanaEquipo } from './empresa/equipo';
 import {
+  adelantable,
+  adelantarCobros,
   cancelarPrestamo,
   cierreAnualFinanzas,
+  COMISION_ADELANTO,
   cierreMensualFinanzas,
   evaluarPrestamo,
   gananciasDistribuibles,
@@ -222,9 +225,11 @@ export function preverFundacion(p0: EstadoPartida, c: ConfigEmpresa): PrevisionF
     let semanasPrevias = 0;
     let semanaVenta = -1;
     let semanaSinCaja = -1;
+    let cajaMinima = e.libro.saldos.caja;
     const fam = familiaDe(e);
     let textoPublicidad = '';
-    for (let i = 0; i < 30 && e.estado === 'operando'; i++) {
+    const horizonte = fam.semanasPrevision ?? 30;
+    for (let i = 0; i < horizonte && e.estado === 'operando'; i++) {
       const antes = { ...e.libro.saldos };
       const pub = fam.publicidadArranque?.(p, e);
       if (pub) {
@@ -233,7 +238,9 @@ export function preverFundacion(p0: EstadoPartida, c: ConfigEmpresa): PrevisionF
       }
       semanaEnEstado(p);
       if (semanaVenta < 0 && e.primeraVenta != null) semanaVenta = i;
-      if (semanaSinCaja < 0 && e.libro.saldos.caja <= 0) semanaSinCaja = i;
+      // Casi sin caja también cuenta: las fábricas viven adelantando cobros y quedan con lo justo.
+      if (semanaSinCaja < 0 && e.libro.saldos.caja <= caja * 0.01) semanaSinCaja = i;
+      if (semanaVenta < 0) cajaMinima = Math.min(cajaMinima, e.libro.saldos.caja);
       const dif: Partial<Record<Cuenta, Centavos>> = {};
       for (const k of CUENTAS_GASTO) dif[k] = e.libro.saldos[k] - antes[k];
       const er = estadoResultados(dif);
@@ -257,14 +264,15 @@ export function preverFundacion(p0: EstadoPartida, c: ConfigEmpresa): PrevisionF
     }
     if (semanaSinCaja >= 0 && (semanaVenta < 0 || semanaSinCaja < semanaVenta)) {
       // Se queda sin plata antes de vender: no tiene sentido fundar así.
-      const hasta = (semanaVenta < 0 ? 30 : semanaVenta) + 4;
+      const hasta = (semanaVenta < 0 ? horizonte : semanaVenta) + 4;
       const pagos = pagosFundacion.filter((x) => x.semana <= p0.semana + hasta).reduce((a, x) => a + x.monto, 0);
       const previo = semanasPrevias > 0 ? gastoPrevio / semanasPrevias : gastoSemanal;
-      const faltan = redondear(pagos + previo * hasta - caja);
+      // (o lo que llegó a faltar en la simulación: mercadería o insumos que se pagan al llegar)
+      const faltan = Math.max(redondear(pagos + previo * hasta - caja), -cajaMinima);
       ok = false;
       motivo = `Con esa plata la empresa se queda sin caja en la semana ${semanaSinCaja + 1}, antes de ${semanaVenta < 0 ? 'empezar a vender' : 'abrir'}: las cuotas y los gastos de arranque vencen antes de que entre plata. Te faltan unos ${formatoMoneda(Math.max(faltan, 0), moneda)} más un colchón para los primeros meses. Poné más plata, conseguí socios o un préstamo, o elegí algo más chico.`;
     } else if (semanaSinCaja >= 0) {
-      aviso = `Ojo: con lo mínimo, la empresa se queda sin caja en la semana ${semanaSinCaja + 1}: ya vende, pero al principio poco. Conviene tener al menos ${SEMANAS_COLCHON} semanas (3 meses) de colchón. Podés poner más plata, sumar amigos y familia, pedir un préstamo o elegir algo más chico.`;
+      aviso = `Ojo: con lo mínimo, la empresa se queda sin caja en la semana ${semanaSinCaja + 1}: ya vende, pero al principio poco (o cobra mucho después de pagar). Conviene tener al menos ${SEMANAS_COLCHON} semanas (3 meses) de colchón. Podés poner más plata, sumar amigos y familia, pedir un préstamo o elegir algo más chico.`;
     } else if (semanasDeCaja < SEMANAS_COLCHON) {
       aviso = `Ojo: con esta caja cubrís unas ${formatoNumero(Math.max(0, semanasDeCaja), 0)} semanas de gastos. Un negocio nuevo tarda meses en vender lo suficiente: conviene tener al menos ${SEMANAS_COLCHON} semanas (3 meses) de colchón. Podés poner más plata, sumar amigos y familia, pedir un préstamo o elegir algo más chico.`;
     }
@@ -366,7 +374,8 @@ export function fundarEmpresa(p: EstadoPartida, c: ConfigEmpresa): { empresa: Em
 export type Accion =
   | { tipo: 'fundarEmpresa'; config: ConfigEmpresa }
   | { tipo: 'sueldoFundador'; empresaId: string; monto: number }
-  | { tipo: 'politicas'; empresaId: string; indexarPrecios?: boolean; fundadorEnOperacion?: boolean }
+  | { tipo: 'politicas'; empresaId: string; indexarPrecios?: boolean; fundadorEnOperacion?: boolean; adelantarCobros?: boolean }
+  | { tipo: 'adelantarCobros'; empresaId: string; monto: number }
   | { tipo: 'presupuestoMarketing'; empresaId: string; canal: string; monto: number }
   | { tipo: 'area'; empresaId: string; area: string; objetivo?: number; nivelSueldo?: number; capacitacion?: boolean }
   | { tipo: 'horasExtra'; empresaId: string; semanas: number }
@@ -437,7 +446,15 @@ export function aplicarEnEstado(p: EstadoPartida, a: Accion): ResultadoAccion {
     case 'politicas':
       if (typeof a.indexarPrecios === 'boolean') e.politicas.indexarPrecios = a.indexarPrecios;
       if (typeof a.fundadorEnOperacion === 'boolean') e.politicas.fundadorEnOperacion = a.fundadorEnOperacion;
+      if (typeof a.adelantarCobros === 'boolean') e.politicas.adelantarCobros = a.adelantarCobros;
       return { ok: true, mensaje: 'Listo.' };
+    case 'adelantarCobros': {
+      const ad = adelantable(p, e);
+      if (ad.neto <= 0) return { ok: false, mensaje: 'Tus clientes no te deben nada que se pueda adelantar.' };
+      const buscado = Number.isFinite(a.monto) && a.monto > 0 ? Math.min(redondear(a.monto), ad.neto) : ad.neto;
+      const entro = adelantarCobros(p, e, buscado);
+      return { ok: true, mensaje: `El banco te adelantó ${formatoMoneda(entro, monedaDe(e.pais))} de lo que te deben tus clientes, cobrándote ${formatoPorcentaje(ad.tasa)} anual más ${formatoPorcentaje(COMISION_ADELANTO, 1)} de comisión.` };
+    }
     case 'presupuestoMarketing': {
       if (!(a.canal in e.marketing.presupuestos)) return { ok: false, mensaje: 'Canal desconocido.' };
       if (!esNumero(a.monto) || a.monto < 0) return { ok: false, mensaje: 'Monto inválido.' };

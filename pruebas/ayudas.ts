@@ -10,8 +10,8 @@ import type { Empresa, EstadoPartida, PaisId, RubroId } from '../src/motor/tipos
 
 export const LOGO = { forma: 'circulo' as const, color: '#1d4ed8', colorFondo: '#dbeafe', inicial: 'P' };
 
-const MODELO_PRUEBA: Record<RubroId, string> = { saas: 'suscripcion', licencias: 'licencia', app: 'suscripcion', climatizacion: 'contratos', alarmas: 'comodato', restaurante: 'propio', comidaRapida: 'propio', supermercado: 'autoservicio', ropa: 'local', marcaOnline: 'tienda' };
-const CLIENTE_PRUEBA: Record<RubroId, string> = { saas: 'pymes', licencias: 'pymes', app: 'consumidores', climatizacion: 'hogares', alarmas: 'hogaresComercios', restaurante: 'consumidores', comidaRapida: 'consumidores', supermercado: 'hogares', ropa: 'consumidores', marcaOnline: 'consumidores' };
+const MODELO_PRUEBA: Record<RubroId, string> = { saas: 'suscripcion', licencias: 'licencia', app: 'suscripcion', climatizacion: 'contratos', alarmas: 'comodato', restaurante: 'propio', comidaRapida: 'propio', supermercado: 'autoservicio', ropa: 'local', marcaOnline: 'tienda', electrodomesticos: 'otrasMarcas', indumentaria: 'pedido' };
+const CLIENTE_PRUEBA: Record<RubroId, string> = { saas: 'pymes', licencias: 'pymes', app: 'consumidores', climatizacion: 'hogares', alarmas: 'hogaresComercios', restaurante: 'consumidores', comidaRapida: 'consumidores', supermercado: 'hogares', ropa: 'consumidores', marcaOnline: 'consumidores', electrodomesticos: 'marcas', indumentaria: 'marcas' };
 
 export function configEmpresa(p: EstadoPartida, rubro: RubroId, aporteFraccion = 0.9, extra: Partial<ConfigEmpresa> = {}): ConfigEmpresa {
   const pais = p.fundador.pais;
@@ -25,9 +25,11 @@ export function configEmpresa(p: EstadoPartida, rubro: RubroId, aporteFraccion =
     ciudad: pais === 'AR' ? (rubro === 'climatizacion' ? 'rosario' : 'buenos-aires') : rubro === 'climatizacion' ? 'phoenix' : 'atlanta',
     nicho: rubro === 'restaurante' ? 'parrilla' : undefined,
     ubicacion: rubro === 'restaurante' || rubro === 'supermercado' ? 'barrio' : rubro === 'comidaRapida' ? 'avenida' : rubro === 'ropa' ? 'calle' : undefined,
-    formato: rubro === 'comidaRapida' ? 'mostrador' : rubro === 'supermercado' ? 'almacen' : rubro === 'marcaOnline' ? 'estrella' : undefined,
+    formato: rubro === 'comidaRapida' ? 'mostrador' : rubro === 'supermercado' ? 'almacen' : rubro === 'marcaOnline' ? 'estrella' : rubro === 'electrodomesticos' || rubro === 'indumentaria' ? 'taller' : undefined,
     sociedad: pais === 'AR' ? 'sas' : 'llc',
     aporte: Math.floor(p.fundador.caja * aporteFraccion),
+    // Una fábrica no se arma con los ahorros solos: se suman amigos y familia.
+    ...(rubro === 'electrodomesticos' || rubro === 'indumentaria' ? { amigos: { monto: Math.floor(p.fundador.amigosFamiliaDisponible * p.mundo.paises[pais].indicePrecios * 0.6), fraccion: 0.4 } } : {}),
   };
   return { ...base, ...extra };
 }
@@ -101,6 +103,13 @@ export function decisionesIniciales(p: EstadoPartida): Accion[] {
         { tipo: 'presupuestoMarketing', empresaId: id, canal: 'buscadores', monto: sueldo(400) },
         { tipo: 'presupuestoMarketing', empresaId: id, canal: 'influencers', monto: sueldo(400) },
       ];
+    case 'electrodomesticos':
+      return [
+        { tipo: 'presupuestoMarketing', empresaId: id, canal: 'promotoras', monto: sueldo(3000) },
+        { tipo: 'presupuestoMarketing', empresaId: id, canal: 'publicidad', monto: sueldo(2000) },
+      ];
+    case 'indumentaria':
+      return [{ tipo: 'presupuestoMarketing', empresaId: id, canal: 'ferias', monto: sueldo(800) }];
   }
   return [];
 }

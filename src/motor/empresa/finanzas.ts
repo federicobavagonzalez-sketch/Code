@@ -142,6 +142,71 @@ export function pagarPasivo(
   return monto - pagado;
 }
 
+// ---------------- Adelanto de cobros (descuento de facturas) ----------------
+
+/** Comisión fija del banco por adelantar una factura (sobre lo adelantado). */
+export const COMISION_ADELANTO = 0.005;
+
+/** Tasa anual con la que el banco adelanta lo que te deben tus clientes. */
+export function tasaAdelanto(p: EstadoPartida, e: Empresa): number {
+  const cfo = e.equipo.ejecutivos.find((x) => x.cargo === 'finanzas');
+  return p.mundo.paises[e.pais].tasaBase + datosPais(e.pais).spreadBancario + 0.02 - (cfo ? 0.01 : 0);
+}
+
+/** Lo que te deben tus clientes y todavía no venció: lo que se puede adelantar y cuánto te darían hoy. */
+export function adelantable(p: EstadoPartida, e: Empresa): { monto: Centavos; neto: Centavos; tasa: number } {
+  const tasa = tasaAdelanto(p, e);
+  let monto = 0;
+  let neto = 0;
+  for (const c of e.tesoreria.aCobrar) {
+    if (c.semana <= p.semana || c.monto <= 0) continue;
+    monto += c.monto;
+    neto += c.monto * Math.max(0, 1 - COMISION_ADELANTO - (tasa * (c.semana - p.semana)) / 52);
+  }
+  return { monto, neto: redondear(neto), tasa };
+}
+
+/**
+ * El banco te adelanta lo que te deben (empezando por lo que vence antes) hasta conseguir `buscado` de caja.
+ * Lo que descuenta (interés y comisión) es un gasto financiero. Devuelve la plata que entró.
+ */
+export function adelantarCobros(p: EstadoPartida, e: Empresa, buscado: Centavos): Centavos {
+  buscado = redondear(buscado);
+  if (buscado <= 0) return 0;
+  const tasa = tasaAdelanto(p, e);
+  e.tesoreria.aCobrar.sort((a, b) => a.semana - b.semana);
+  let entro = 0;
+  let descuento = 0;
+  let adelantado = 0;
+  const quedan: typeof e.tesoreria.aCobrar = [];
+  for (const c of e.tesoreria.aCobrar) {
+    if (entro >= buscado || c.semana <= p.semana || c.monto <= 0) {
+      quedan.push(c);
+      continue;
+    }
+    const factor = Math.max(0.05, 1 - COMISION_ADELANTO - (tasa * (c.semana - p.semana)) / 52);
+    const falta = buscado - entro;
+    const parte = Math.min(c.monto, redondear(falta / factor) + 1);
+    const neto = redondear(parte * factor);
+    entro += neto;
+    descuento += parte - neto;
+    adelantado += parte;
+    if (parte < c.monto) quedan.push({ ...c, monto: c.monto - parte });
+  }
+  e.tesoreria.aCobrar = quedan;
+  if (adelantado <= 0) return 0;
+  mover(e.libro, p.semana, 'Adelanto de cobros (el banco te paga hoy lo que te deben tus clientes)', 'caja', 'cuentasPorCobrar', adelantado - descuento);
+  if (descuento > 0) mover(e.libro, p.semana, 'Interés y comisión por adelantar cobros', 'intereses', 'cuentasPorCobrar', descuento);
+  return entro;
+}
+
+/** Si está la política activada y no alcanza la caja para lo que vence, adelanta cobros. */
+function adelantarSiHaceFalta(p: EstadoPartida, e: Empresa, necesita: Centavos): void {
+  if (!e.politicas.adelantarCobros) return;
+  const falta = necesita - e.libro.saldos.caja;
+  if (falta > 0) adelantarCobros(p, e, redondear(falta * 1.05));
+}
+
 // ---------------- Tesorería semanal ----------------
 
 export function tesoreriaSemanal(p: EstadoPartida, e: Empresa): void {
@@ -152,6 +217,12 @@ export function tesoreriaSemanal(p: EstadoPartida, e: Empresa): void {
     else pendientesCobro.push(c);
   }
   e.tesoreria.aCobrar = pendientesCobro;
+  if (e.politicas.adelantarCobros) {
+    let vence = 0;
+    for (const d of e.tesoreria.aPagar) if (d.semana <= p.semana) vence += d.monto;
+    if (e.mora.vencido > 0) for (const cuenta of ['sueldosAPagar', 'cargasAPagar'] as const) vence += Math.max(0, -e.libro.saldos[cuenta] - devengadoDelMes(e, cuenta));
+    adelantarSiHaceFalta(p, e, vence);
+  }
 
   // Pagos que vencen (y los vencidos de antes), en orden de antigüedad.
   e.tesoreria.aPagar.sort((a, b) => a.semana - b.semana);
@@ -268,7 +339,11 @@ export function cierreMensualFinanzas(p: EstadoPartida, e: Empresa): Suceso[] {
 
   amortizar(p, e);
 
-  // Sueldos y cargas del mes.
+  // Sueldos y cargas del mes (si hace falta y está la política, se adelantan cobros para pagarlos).
+  if (e.politicas.adelantarCobros) {
+    const cuotas = e.financiamiento.prestamos.reduce((s, x) => s + x.cuotaMensual, 0);
+    adelantarSiHaceFalta(p, e, -e.libro.saldos.sueldosAPagar - e.libro.saldos.cargasAPagar + Math.max(0, -e.libro.saldos.ivaAPagar - e.libro.saldos.ivaCredito) + cuotas);
+  }
   const sinPagarSueldos = pagarPasivo(p, e, 'sueldosAPagar', -e.libro.saldos.sueldosAPagar, 'Pago de sueldos');
   const sinPagarCargas = pagarPasivo(p, e, 'cargasAPagar', -e.libro.saldos.cargasAPagar, 'Pago de cargas sociales');
   if (sinPagarSueldos > 0) {
