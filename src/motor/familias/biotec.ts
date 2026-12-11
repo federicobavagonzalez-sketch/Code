@@ -9,7 +9,7 @@
 import type { DatosEtapaBiotec, DatosIndicacion, DatosRubroBiotec, DisenoEnsayo } from '../../datos/tipos';
 import { estadoResultados, registrar, sumarMovimientos } from '../contabilidad/libro';
 import { aUSD, datosPais, deUSD, desdeUSD, importadoUSD, limitar, monedaDe, nuevoId, RUBROS } from '../contexto';
-import { elegir, elegirConPeso, entre, siguiente, type EstadoAzar } from '../nucleo/azar';
+import { elegir, elegirConPeso, entre, normal, siguiente, type EstadoAzar } from '../nucleo/azar';
 import { MESES_POR_SEMANA, SEMANAS_POR_ANIO } from '../nucleo/calendario';
 import { formatoMoneda, formatoNumero, formatoPorcentaje, redondear, type Centavos } from '../nucleo/dinero';
 import { metrica, type Metrica, type ValorExplicado } from '../nucleo/explicacion';
@@ -313,10 +313,35 @@ export function factorGenericos(e: Empresa, c: CandidatoBiotec, semana: number):
 }
 
 /** Pacientes (u hospitales) que puede llegar a tener en un país si lo vende bien. */
+/**
+ * Cómo reciben los médicos (u hospitales) algo recién aprobado frente a lo que ya usan: se sabe recién al lanzarlo.
+ * A la mitad de los lanzamientos les va peor de lo que se esperaba; a unos pocos, mucho mejor. Mientras no se sabe,
+ * se valúa con lo que pasa en promedio.
+ */
+export const ACOGIDA_MEDIA = 0.64;
+
+export function sortearAcogida(az: EstadoAzar): number {
+  return limitar(0.55 * Math.exp(0.55 * normal(az)), 0.12, 1.4);
+}
+
+export function textoAcogida(a: number): string {
+  if (a >= 0.9) return 'Los médicos lo reciben con entusiasmo: es claramente mejor que lo que ya usan.';
+  if (a >= 0.5) return 'Lo reciben bien, aunque muchos van a seguir con lo que ya conocen.';
+  if (a >= 0.25) return 'Los médicos lo ven apenas mejor que lo que ya existe: va a costar que lo cambien.';
+  return 'Casi nadie lo ve mejor que lo que ya usa: va a vender poco.';
+}
+
 export function techoUnidades(e: Empresa, c: CandidatoBiotec, pais: PaisId): number {
   const D = datosRubro(e);
   const ind = datosIndicacion(e, c.indicacion);
-  return ind.mercadoUS * D.mercadoPais[pais] * ind.techo * D.ajusteSegmento[e.segmento].techo * c.competencia * limitar(c.impulso, 0.88, 1.12);
+  return ind.mercadoUS * D.mercadoPais[pais] * ind.techo * D.ajusteSegmento[e.segmento].techo * c.competencia * limitar(c.impulso, 0.88, 1.12) * (c.acogida ?? ACOGIDA_MEDIA);
+}
+
+/** Por encima de 1,25 veces el precio de referencia, los seguros, el Estado y los comités de compra lo dejan de cubrir. */
+export const TOPE_PRECIO = 1.25;
+
+export function factorTopePrecio(rel: number): number {
+  return rel > TOPE_PRECIO ? Math.exp(-4 * (rel - TOPE_PRECIO)) : 1;
 }
 
 /** Lo que deja por año cada unidad (paciente u hospital) a precio de referencia, antes del margen. */
@@ -650,6 +675,8 @@ function resolverEtapa(p: EstadoPartida, e: Empresa, o: EstadoBiotec, c: Candida
       c.etapa = etapas.length;
       const paises: PaisId[] = c.acuerdo ? PAISES_ID : [e.pais];
       for (const pais of paises) aprobar(p, e, c, pais);
+      c.acogida = sortearAcogida(az);
+      texto += ` ${textoAcogida(c.acogida)}`;
       if (c.acuerdo?.tipo === 'licencia') texto += ` Lo vende ${socio} en los dos países; vos cobrás el ${formatoPorcentaje(c.acuerdo.regalia, 0)} de las ventas.`;
       else if (c.acuerdo?.tipo === 'sociedad') texto += ` Lo vende ${socio}; te toca el ${formatoPorcentaje(1 - c.acuerdo.parteSocio, 0)} de la ganancia.`;
       else {
@@ -760,7 +787,7 @@ function ventasSemana(p: EstadoPartida, e: Empresa, o: EstadoBiotec): void {
         if (!disp) rel = precio / Math.max(1, ref.precio);
         else rel = ref.precio > 0 ? 0.5 * (precio / ref.precio) + 0.5 * (precioD / Math.max(1, ref.descartable)) : precioD / Math.max(1, ref.descartable);
       }
-      const precioFactor = porSocio ? 1 : Math.pow(Math.max(0.05, rel), elast * 1.5);
+      const precioFactor = porSocio ? 1 : Math.pow(Math.max(0.05, rel), elast * 1.5) * factorTopePrecio(rel);
       const objetivo = (porSocio ? 0.9 : cob) * factorGenericos(e, c, p.semana) * Math.min(1.3, precioFactor);
       const rapidez = Math.min(1, rapidezBase * (comodato && !porSocio ? (D.comodato?.rapidez ?? 1) : 1));
       const antes = c.adopcion[pais] ?? 0;
@@ -1550,6 +1577,23 @@ function metricas(p: EstadoPartida, e: Empresa): Metrica[] {
 
 // ---------------- Valuación ----------------
 
+/** Ventas propias y regalías del último año (sin los pagos únicos de licencias, ventas de candidatos ni hitos). */
+export function ventasRecurrentesAnuales(e: Empresa): Centavos {
+  const ms = op(e).meses.slice(-12);
+  return ms.length > 0 ? redondear((ms.reduce((t, m) => t + m.ventas + m.regalias, 0) * 12) / ms.length) : 0;
+}
+
+/**
+ * Qué parte de lo que valen los candidatos (rNPV) pagan los fondos según lo avanzado que esté el mejor: lo que
+ * está lejos del mercado se descuenta a tasas mucho más altas (con los pocos que salen bien hay que cubrir los
+ * muchos que fallan, y todavía falta poner la plata de los ensayos). Ya aprobado, se paga casi todo.
+ */
+export function parteFondos(e: Empresa): number {
+  const em = etapaMaxima(e);
+  const madurez = em.total > 0 ? Math.max(0, em.indice) / em.total : 0;
+  return limitar(0.3 + 0.7 * madurez, 0.3, 1);
+}
+
 function valuar(p: EstadoPartida, e: Empresa): ValorExplicado {
   const o = op(e);
   const D = datosRubro(e);
@@ -1557,16 +1601,18 @@ function valuar(p: EstadoPartida, e: Empresa): ValorExplicado {
   const pipeline = valorPipeline(p, e);
   const cientificos = personas(area(e, 'investigacion'));
   const plataforma = redondear(deUSD(p, e.pais, cientificos * 150_000 * (0.5 + o.reputacion)));
-  const ult = e.historial.slice(-12);
-  const ventas = ult.length > 0 ? redondear((estadoResultados(sumarMovimientos(ult)).ventas * 12) / ult.length) : 0;
-  const a = estadoResultados(sumarMovimientos(e.historial.slice(-6))).ventas;
-  const b = estadoResultados(sumarMovimientos(e.historial.slice(-12, -6))).ventas;
+  // Solo lo que se repite (lo vendido y las regalías): un pago al firmar una licencia no se multiplica.
+  const ventas = ventasRecurrentesAnuales(e);
+  const suma = (ms: MesBiotec[]) => ms.reduce((t, m) => t + m.ventas + m.regalias, 0);
+  const a = suma(o.meses.slice(-6));
+  const b = suma(o.meses.slice(-12, -6));
   const crec = b > 0 ? limitar(a / b - 1, -0.5, 1) : 0;
   const [m0, m1] = esDispositivo(e) ? [3, 6] : [3, 8];
   const mult = limitar(m0 + (m1 - m0) * (0.4 + crec * 1.5), m0, m1);
   const porVentas = redondear(ventas * mult);
   const ajuste = p.mundo.paises[e.pais].humorInversor * humorBiotec(p.mundo) * (e.pais === 'AR' ? 0.75 : 1);
-  const base = Math.max(pipeline + plataforma, porVentas);
+  const parte = parteFondos(e);
+  const base = Math.max((pipeline + plataforma) * parte, porVentas);
   const neto = e.libro.saldos.caja + e.libro.saldos.deudaBancaria + e.libro.saldos.cuentasPorPagar + Math.max(0, e.libro.saldos.cuentasPorCobrar);
   const activos = Math.max(0, redondear(valorLibrosBienes(e) * 0.4) + neto);
   const valor = Math.max(activos, redondear(base * ajuste) + neto);
@@ -1575,7 +1621,8 @@ function valuar(p: EstadoPartida, e: Empresa): ValorExplicado {
     pasos: [
       `${D.palabras.candidatos[0].toUpperCase()}${D.palabras.candidatos.slice(1)} (valor esperado de cada uno, rNPV): ${formatoMoneda(pipeline, moneda)}`,
       `Plataforma (${cientificos} ${D.palabras.cientificos} que pueden encontrar más): ${formatoMoneda(plataforma, moneda)}`,
-      ventas > 0 ? `Por ventas: ${formatoMoneda(ventas, moneda)} por año × ${formatoNumero(mult, 1)} = ${formatoMoneda(porVentas, moneda)} (se toma lo que sea más alto)` : 'Sin ventas todavía: vale por lo que podría pasar',
+      `× ${formatoNumero(parte, 2)}: la parte que pagan los fondos por ${D.palabras.candidatos} tan avanzados como el mejor tuyo (lo que está lejos del mercado se paga mucho menos: con los pocos que salen bien se cubren los muchos que fallan, y falta la plata de los ensayos)`,
+      ventas > 0 ? `Por ventas: ${formatoMoneda(ventas, moneda)} por año (lo vendido y las regalías, sin pagos únicos de licencias) × ${formatoNumero(mult, 1)} = ${formatoMoneda(porVentas, moneda)} (se toma lo que sea más alto)` : 'Sin ventas todavía: vale por lo que podría pasar',
       `× humor de los inversores con la biotecnología (sube con las tecnológicas y baja cuando suben las tasas)${e.pais === 'AR' ? ' y riesgo país' : ''} (${formatoNumero(ajuste, 2)})`,
       `+ caja y lo que te deben, − deudas y proveedores: ${formatoMoneda(neto, moneda)}`,
       `Valuación: ${formatoMoneda(valor, moneda)}`,

@@ -6,17 +6,18 @@ import { caja, estadoResultados, sumarMovimientos } from '../../src/motor/contab
 import { PAISES } from '../../src/datos/paises';
 import { RUBRO_MARCA_ONLINE } from '../../src/datos/rubros/marca-online';
 import { RUBRO_LICENCIAS } from '../../src/datos/rubros/licencias';
-import { aUSD, empresasActivas } from '../../src/motor/contexto';
+import { aUSD, desdeUSD, deUSD, empresasActivas, importadoUSD } from '../../src/motor/contexto';
 import { area, personas, sueldoArea, totalPersonas } from '../../src/motor/empresa/equipo';
 import { evaluarPrestamo, gananciasDistribuibles } from '../../src/motor/empresa/finanzas';
 import { mesesDeCaja } from '../../src/motor/empresa/valuacion';
-import { ofertaDeudaVenture } from '../../src/motor/financiamiento/fuentes';
+import { ofertaDeudaVenture, programasPara } from '../../src/motor/financiamiento/fuentes';
 import { etapasDe, evaluarEtapa, metricasInversor } from '../../src/motor/financiamiento/rondas';
 import { familiaDe } from '../../src/motor/familias';
 import { alquilerLocal, costoObra, formato as formatoRapido, ubicacionRapida } from '../../src/motor/familias/gastronomia-rapida';
 import { formatoSuper, necesarioAbrir, plazoMaximo, ubicacionSuper } from '../../src/motor/familias/comercio-super';
 import { faseTemporada, inicioTemporada, necesarioAbrirRopa, ubicacionRopa } from '../../src/motor/familias/comercio-ropa';
 import { costoVariable, llegaATiempo, precioPedido } from '../../src/motor/familias/industria';
+import { datosRubro as datosBiotec, etapaDe, gruposDe, MAX_CANDIDATOS, precioReferencia, propio, valorCandidato, velocidades } from '../../src/motor/familias/biotec';
 import { costoDeVidaHoy, costoDeVidaPleno, sueldoBrutoParaVivir } from '../../src/motor/fundador';
 import { aplicarEnEstado, preverFundacion, type Accion, type ConfigEmpresa } from '../../src/motor/simulacion';
 import type { Empresa, EstadoOnline, EstadoPartida, PaisId, RubroId } from '../../src/motor/tipos';
@@ -95,6 +96,11 @@ export interface Bot {
   vendedoresIniciales?: number;
   /** Mes del último cambio de turnos (fábricas): no se cambia todos los meses. */
   mesTurnos?: number;
+  /** Biotecnológica: mes de la última búsqueda de socio y precio elegido (respecto del de referencia) por producto. */
+  mesSocio?: number;
+  /** Biotecnológica: meses seguidos sin ningún candidato vivo. */
+  mesesSinCandidatos?: number;
+  precioBio?: Record<string, number>;
 }
 
 function hacer(p: EstadoPartida, bot: Bot, a: Accion): boolean {
@@ -118,6 +124,12 @@ export function ultimos(e: Empresa, n: number) {
 /** Una fábrica con marca propia desde el arranque (modelo y cliente que van con eso). */
 function marcaPropia(rubro: RubroId): Partial<ConfigEmpresa> {
   return rubro === 'electrodomesticos' ? { formato: 'taller', modelo: 'cadenas', cliente: 'cadenas' } : { formato: 'taller', modelo: 'coleccion', cliente: 'mayoristas' };
+}
+
+/** Si el bot sale a buscar inversores: el perfil que lo hace siempre y, en biotecnología (donde sin plata de afuera
+ *  no se llega a ningún lado), todos menos el ahorrador, que prefiere subsidios y licenciar. */
+function buscaInversores(bot: Bot): boolean {
+  return bot.perfil.inversores === true || ((bot.rubro === 'medicamentos' || bot.rubro === 'dispositivos') && bot.perfil.nombre !== 'ahorrador');
 }
 
 export function fundar(p: EstadoPartida, bot: Bot, pais: PaisId): boolean {
@@ -146,6 +158,11 @@ export function fundar(p: EstadoPartida, bot: Bot, pais: PaisId): boolean {
           pf.azar && bot.az.sig() < 0.4
           ? [marcaPropia(bot.rubro), { formato: 'taller' }, { formato: 'taller', aporte: -1 }]
           : [{ formato: 'taller' }, { formato: 'taller', aporte: -1 }]
+        : bot.rubro === 'medicamentos' || bot.rubro === 'dispositivos'
+        ? // Casi todas arrancan en una incubadora con el candidato de la universidad; el azaroso a veces intenta el laboratorio propio.
+          pf.azar && bot.az.sig() < 0.3
+          ? [{ formato: 'laboratorio' }, { formato: 'incubadora' }, { formato: 'incubadora', aporte: -1 }]
+          : [{ formato: 'incubadora' }, { formato: 'incubadora', aporte: -1 }]
         : bot.rubro === 'ropa'
         ? pf.azar
           ? [{ ubicacion: ['calle', 'shopping', 'barrio'][Math.floor(bot.az.sig() * 3)] }, { ubicacion: 'barrio' }, { ubicacion: 'barrio', aporte: -1 }]
@@ -159,7 +176,7 @@ export function fundar(p: EstadoPartida, bot: Bot, pais: PaisId): boolean {
     cfg.nombre = `${cfg.nombre} ${p.empresas.length + 1}`;
     cfg.sueldoFundador = 0;
     // Quien piensa levantar inversión arranca con una sociedad en la que los fondos pueden entrar.
-    if (pf.inversores) cfg.sociedad = pais === 'AR' ? 'sa' : 'ccorp';
+    if (buscaInversores(bot)) cfg.sociedad = pais === 'AR' ? 'sa' : 'ccorp';
     if (pf.amigos && p.fundador.amigosFamiliaDisponible > 0) {
       const disp = Math.floor(p.fundador.amigosFamiliaDisponible * p.mundo.paises[pais].indicePrecios * 0.6);
       if (disp > 0) cfg.amigos = { monto: disp, fraccion: 0.2 };
@@ -217,6 +234,7 @@ export function fundar(p: EstadoPartida, bot: Bot, pais: PaisId): boolean {
       continue;
     }
     bot.meses = 0;
+    bot.mesesSinCandidatos = 0;
     bot.aportes = 0;
     const e = empresasActivas(p)[0];
     arrancar(p, bot, e);
@@ -311,6 +329,17 @@ function arrancar(p: EstadoPartida, bot: Bot, e: Empresa): void {
       fam(p, bot, e, { tipo: 'mantenimiento', activo: bot.az.sig() < 0.6 });
       if (o.modo === 'stock') fam(p, bot, e, { tipo: 'plan', cobertura: Math.round(bot.az.entre(4, 20)) });
     }
+  } else if (o.tipo === 'biotec') {
+    // Científicos que la caja banque un año y medio (en la incubadora, casi siempre ninguno: trabaja el fundador).
+    const costo = sueldoArea(p, e, area(e, 'investigacion')) * 1.5;
+    const posibles = Math.floor(caja(e.libro) / Math.max(1, costo * 18));
+    const n = Math.min(o.laboratorio.maxCientificos - 1, Math.round(posibles * pf.dotacion));
+    if (n > area(e, 'investigacion').objetivo) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'investigacion', objetivo: n });
+    if (pf.azar) {
+      const g = gruposDe(e);
+      fam(p, bot, e, { tipo: 'enfoque', enfoque: g[Math.floor(bot.az.sig() * g.length)] });
+    }
+    postularProgramas(p, bot, e);
   } else {
     fam(p, bot, e, { tipo: 'carta', factor: pf.precio });
   }
@@ -340,9 +369,20 @@ function marketing(p: EstadoPartida, bot: Bot, e: Empresa, inicio = false): void
     marketingOnline(p, bot, e, canales, inicio);
     return;
   }
+  // Una biotecnológica sin nada en el mercado solo va a congresos (que la conozcan médicos, fondos y farmacéuticas).
+  if (o.tipo === 'biotec' && !o.candidatos.some((c) => c.estado === 'mercado' && !c.acuerdo)) {
+    const congreso = Math.round(desdeUSD(p, e.pais, (e.pais === 'AR' ? 300 : 1000) * (pf.marketing / 0.06), 'servicios'));
+    const monto = Math.min(congreso, Math.max(0, Math.round(caja(e.libro) / 24)));
+    for (const c of canales) {
+      const m = c === 'congresos' ? monto : 0;
+      if (Math.abs(e.marketing.presupuestos[c] - m) > m * 0.15 + 1) hacer(p, bot, { tipo: 'presupuestoMarketing', empresaId: e.id, canal: c, monto: m });
+    }
+    return;
+  }
   // Lo que gasta en publicidad un negocio así: un súper deja 2 a 5 de cada 100 vendidos, así que pone ~1%; una tienda de ropa, ~4%.
   // Una fábrica que trabaja para otras marcas casi no hace publicidad (alguna feria); con marca propia, algo más.
-  const pesoRubro = o.tipo === 'super' ? 0.2 : o.tipo === 'ropa' ? 0.4 : o.tipo === 'industria' ? (o.modo === 'stock' ? 0.3 : 0.08) : 1;
+  // (una biotecnológica vende sobre todo con su propia fuerza de ventas: la publicidad es la mitad de lo de otros rubros)
+  const pesoRubro = o.tipo === 'super' ? 0.2 : o.tipo === 'ropa' ? 0.4 : o.tipo === 'industria' ? (o.modo === 'stock' ? 0.3 : 0.08) : o.tipo === 'biotec' ? 0.5 : 1;
   // Piso para que te conozcan al arrancar: unos US$ 800 por mes (AR) o US$ 2.500 (EE.UU.), ajustado por perfil.
   const pisoUSD = (e.pais === 'AR' ? 800 : 2500) * (pf.marketing / 0.06) * pesoRubro;
   const piso = Math.round((pisoUSD / Math.max(1e-9, aUSD(p, e.pais, 100))) * 100);
@@ -440,7 +480,7 @@ export function mensual(p: EstadoPartida, bot: Bot): void {
   if (Math.abs(sueldo - e.politicas.sueldoFundador) > cv * 0.1) hacer(p, bot, { tipo: 'sueldoFundador', empresaId: e.id, monto: sueldo });
 
   // Equipo según la carga.
-  if (pf.inversores) levantar(p, bot, e);
+  if (buscaInversores(bot)) levantar(p, bot, e);
   if (o.tipo === 'software' && pf.inversores && conInversores(e)) {
     crecerStartup(p, bot, e, u.ventas, u.gastos, u.ebitda);
     ajustarArea(p, bot, e, 'soporte', carga.soporte ?? 0, 0);
@@ -574,6 +614,8 @@ export function mensual(p: EstadoPartida, bot: Bot): void {
     if (!o.curva.sistema && bot.meses >= 12 && mesesCaja > 6 && pf.nombre !== 'ahorrador') fam(p, bot, e, { tipo: 'sistemaTalles' });
   } else if (o.tipo === 'industria') {
     industriaMensual(p, bot, e, mesesCaja);
+  } else if (o.tipo === 'biotec') {
+    biotecMensual(p, bot, e, mesesCaja);
   } else if (o.tipo === 'gastronomia') {
     // Un local gastado pierde clientes: se remodela cuando la ambientación cae y hay caja.
     for (const l of o.locales.filter((x) => x.estado === 'abierto' && x.ambientacion < 55)) {
@@ -583,7 +625,7 @@ export function mensual(p: EstadoPartida, bot: Bot): void {
   // Con 10 personas o más, la última persona de administración no se despide (si no, se contrata y despide en loop).
   // En el súper, la ropa y la marca online la administración se busca sola: si el bot la toca, el juego la vuelve
   // a su número la semana siguiente y se paga una indemnización por mes.
-  const adminSola = e.rubro === 'supermercado' || e.rubro === 'ropa' || e.rubro === 'marcaOnline' || e.operacion.tipo === 'industria';
+  const adminSola = e.rubro === 'supermercado' || e.rubro === 'ropa' || e.rubro === 'marcaOnline' || e.operacion.tipo === 'industria' || e.operacion.tipo === 'biotec';
   if (!adminSola && e.equipo.areas.some((x) => x.id === 'administracion')) ajustarArea(p, bot, e, 'administracion', carga.administracion ?? 0, totalPersonas(e) >= 10 && personas(area(e, 'administracion')) > 0 ? 1 : 0);
 
   marketing(p, bot, e);
@@ -666,7 +708,9 @@ export function mensual(p: EstadoPartida, bot: Bot): void {
   const creciendo = ventasAntes > 0 ? (u.ventas * 3) / ventasAntes > 1.15 : u.ventas > 0;
   // (en un comercio la mercadería entra en los gastos del mes: tener poco más de un mes de caja es lo normal)
   const mesesAlerta = o.tipo === 'super' || o.tipo === 'ropa' || o.tipo === 'industria' ? 0.6 : 1.5;
-  if (pf.nombre !== 'agresivo' && !(pf.inversores && conInversores(e)) && bot.meses > 30 && anio.ebitda < 0 && mesesCaja < mesesAlerta && !creciendo && e.mora.vencido === 0) {
+  // (una biotecnológica que está buscando socio o tiene ofertas en la mesa espera la respuesta)
+  const esperaSocio = o.tipo === 'biotec' && (o.buscandoSocio != null || o.ofertas.length > 0);
+  if (pf.nombre !== 'agresivo' && !(pf.inversores && conInversores(e)) && bot.meses > 30 && anio.ebitda < 0 && mesesCaja < mesesAlerta && !creciendo && !esperaSocio && e.mora.vencido === 0) {
     hacer(p, bot, { tipo: 'cerrarEmpresa', empresaId: e.id });
   }
 }
@@ -721,6 +765,117 @@ function industriaMensual(p: EstadoPartida, bot: Bot, e: Empresa, mesesCaja: num
     if (fam(p, bot, e, { tipo: 'modo', valor: 'stock' })) {
       for (const x of o.productos.filter((y) => y.estado === 'activo')) fam(p, bot, e, { tipo: 'precio', productoId: x.id, precio: Math.round(x.precio * pf.precio) });
     }
+  }
+}
+
+/**
+ * Biotecnológica: científicos según lo que piden los candidatos y lo que banca la caja, el diseño de los
+ * ensayos según el perfil, las ofertas de las farmacéuticas comparadas con seguir solo, socio cuando la caja
+ * se acaba, precio y aprobación en el otro país para lo que llega al mercado, y un laboratorio más grande
+ * cuando el chico ya no da.
+ */
+/** Subsidios, concursos y (si acepta socios) incubadoras que invierten: se postula a todo lo que abra y se pueda pagar. */
+function postularProgramas(p: EstadoPartida, bot: Bot, e: Empresa): void {
+  for (const x of programasPara(p, e)) {
+    if (!x.puede || (x.programa.tipo === 'aceleradora' && !buscaInversores(bot)) || x.costoTramite > caja(e.libro) * 0.2) continue;
+    financiar(p, bot, e, { tipo: 'postular', programaId: x.programa.id });
+  }
+}
+
+function biotecMensual(p: EstadoPartida, bot: Bot, e: Empresa, mesesCaja: number): void {
+  const pf = bot.perfil;
+  const o = e.operacion;
+  if (o.tipo !== 'biotec') return;
+  const D = datosBiotec(e);
+  const u = ultimos(e, 3);
+  const c = caja(e.libro);
+  const inv = buscaInversores(bot) && conInversores(e);
+  postularProgramas(p, bot, e);
+  // Cuánto puede gastar por mes: lo que entra más la caja repartida en 20 meses (con inversores) o en 30.
+  const presupuesto = u.ventas + c / (inv ? MESES_OBJETIVO : 30);
+  const v = velocidades(p, e);
+  const inv0 = area(e, 'investigacion');
+  const enLab = e.politicas.fundadorEnOperacion ? 1 : 0;
+  const maxLab = Math.max(0, o.laboratorio.maxCientificos - enLab);
+  const costoCient = sueldoArea(p, e, inv0) * 1.5;
+  // Científicos: los que piden los candidatos (y unos más para buscar candidatos nuevos si hay lugar), si la caja los banca.
+  const quiere = Math.min(maxLab, Math.ceil(v.necLab * pf.dotacion + (o.candidatos.filter((x) => x.estado === 'activo').length < 3 ? 1 : 0) - enLab));
+  if (quiere > inv0.objetivo && u.gastos + costoCient < presupuesto && mesesCaja > (inv ? 8 : 12) && personas(inv0) >= inv0.objetivo) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'investigacion', objetivo: inv0.objetivo + 1 });
+  else if (inv0.objetivo > 0 && ((mesesCaja < 4 && u.ebitda < 0 && !levantandoAhora(e)) || (quiere < inv0.objetivo - 1 && v.libres > costoCient))) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'investigacion', objetivo: inv0.objetivo - 1 });
+  // Vendedores para lo que se vende solo.
+  const carga = familiaDe(e).sobrecarga(p, e);
+  const vendiendo = o.candidatos.some((x) => x.estado === 'mercado' && !x.acuerdo);
+  if (vendiendo) ajustarArea(p, bot, e, 'ventas', carga.ventas ?? 0, 1, mesesCaja > 3 ? 400 : Math.max(1, personas(area(e, 'ventas'))));
+  else if (area(e, 'ventas').objetivo > 0) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'ventas', objetivo: 0 });
+
+  // Diseño de los ensayos: el ahorrador, chico; el agresivo, grande; el azaroso, cualquiera.
+  for (const x of o.candidatos.filter((y) => y.estado === 'activo' && propio(y) && y.avance < 2)) {
+    if (!etapaDe(e, x)?.ensayo) continue;
+    const quiereDiseno = pf.azar ? (['chico', 'normal', 'grande'] as const)[Math.floor(bot.az.sig() * 3)] : pf.nombre === 'ahorrador' ? 'chico' : pf.nombre === 'agresivo' ? 'grande' : 'normal';
+    if (x.diseno !== quiereDiseno) fam(p, bot, e, { tipo: 'diseno', candidatoId: x.id, diseno: quiereDiseno });
+  }
+
+  // Ofertas: se firma si lo que deja el acuerdo se acerca a lo que vale seguir solo (con poca caja, se pide menos).
+  const apurado = mesesCaja < 6 && !levantandoAhora(e);
+  const exige = (pf.nombre === 'agresivo' ? 1.2 : pf.nombre === 'ahorrador' ? 0.7 : 0.9) * (apurado ? 0.6 : 1);
+  for (const x of [...o.ofertas]) {
+    const cand = o.candidatos.find((y) => y.id === x.candidatoId);
+    if (!cand) continue;
+    const solo = valorCandidato(p, e, cand).valor;
+    // (seguir solo exige pagar los ensayos: si no hay con qué, vale bastante menos)
+    const alcanza = c + presupuesto * 6 > Math.max(0, cand.costoEtapa - cand.gastado);
+    if (x.valorEsperado >= solo * exige * (alcanza ? 1 : 0.5) || (pf.azar && bot.az.sig() < 0.2)) fam(p, bot, e, { tipo: 'aceptarOferta', ofertaId: x.id });
+    else if (x.vence <= p.semana + 4) fam(p, bot, e, { tipo: 'rechazarOferta', ofertaId: x.id });
+  }
+
+  // Socio: cuando la caja se acaba y no hay plata de inversores a la vista, se sale a buscar uno para el mejor candidato.
+  const sinSocio = o.candidatos.filter((x) => (x.estado === 'activo' || x.estado === 'pausado' || x.estado === 'mercado') && !x.acuerdo);
+  const mejor = [...sinSocio].sort((a, b) => valorCandidato(p, e, b).valor - valorCandidato(p, e, a).valor)[0];
+  const costoSocio = desdeUSD(p, e.pais, D.busquedaSocioUSD, 'servicios');
+  if (mejor && !o.buscandoSocio && o.ofertas.length === 0 && mesesCaja < (pf.nombre === 'agresivo' ? 4 : 9) && !levantandoAhora(e) && bot.meses - (bot.mesSocio ?? -99) >= 6 && c > costoSocio * 2) {
+    if (fam(p, bot, e, { tipo: 'buscarSocio', candidatoId: mejor.id })) bot.mesSocio = bot.meses;
+  }
+
+  // Con la caja casi vacía, se pausa lo que menos vale (salvo el agresivo); con caja de nuevo, se retoma.
+  const activos = o.candidatos.filter((x) => x.estado === 'activo' && propio(x));
+  if (mesesCaja < 2 && u.ebitda < 0 && activos.length > 1 && pf.nombre !== 'agresivo' && !levantandoAhora(e)) {
+    const peor = [...activos].sort((a, b) => valorCandidato(p, e, a).valor - valorCandidato(p, e, b).valor)[0];
+    fam(p, bot, e, { tipo: 'pausar', candidatoId: peor.id });
+  } else if (mesesCaja > 8) {
+    for (const x of o.candidatos.filter((y) => y.estado === 'pausado')) fam(p, bot, e, { tipo: 'reanudar', candidatoId: x.id });
+  }
+  // Se abandona lo que ya no vale nada (con varios en marcha y salvo el que nunca suelta nada: el azaroso).
+  if (!pf.azar && activos.length > 2) {
+    for (const x of activos) if (valorCandidato(p, e, x).valor <= 0) fam(p, bot, e, { tipo: 'abandonar', candidatoId: x.id });
+  }
+
+  // Lo que está en el mercado: precio según el perfil (el azaroso elige uno al azar la primera vez) y, si hay caja, aprobación en el otro país.
+  for (const x of o.candidatos.filter((y) => y.estado === 'mercado' && !y.acuerdo)) {
+    const factor = ((bot.precioBio ??= {})[x.id] ??= pf.azar ? bot.az.entre(0.6, 1.6) : pf.precio);
+    for (const pais of ['AR', 'US'] as const) {
+      if (x.aprobado[pais] == null) continue;
+      const ref = precioReferencia(p, e, x, pais);
+      const precio = Math.round(ref.precio * factor);
+      if (Math.abs((x.precio[pais] ?? 0) - precio) > precio * 0.05) fam(p, bot, e, { tipo: 'precio', candidatoId: x.id, pais, precio, ...(ref.descartable > 0 ? { descartable: Math.round(ref.descartable * factor) } : {}) });
+    }
+    const otro = e.pais === 'AR' ? 'US' : 'AR';
+    const costo = deUSD(p, e.pais, D.agencias[otro].costoUSD);
+    if (pf.expandir && x.aprobado[otro] == null && !x.tramites.some((t) => t.pais === otro) && mesesCaja > 6 && c > costo * 3) fam(p, bot, e, { tipo: 'pedirAprobacion', candidatoId: x.id, pais: otro });
+  }
+
+  // Sin ningún candidato vivo durante un año (y sin regalías que cobrar), se cierra: es una empresa vacía.
+  const vivos = o.candidatos.some((x) => x.estado === 'activo' || x.estado === 'pausado' || x.estado === 'mercado' || (x.estado === 'vendido' && x.acuerdo?.regalia));
+  bot.mesesSinCandidatos = vivos ? 0 : (bot.mesesSinCandidatos ?? 0) + 1;
+  if (bot.mesesSinCandidatos >= 12 && pf.nombre !== 'agresivo') {
+    hacer(p, bot, { tipo: 'cerrarEmpresa', empresaId: e.id });
+    return;
+  }
+
+  // Laboratorio más grande: cuando el chico está lleno y la caja da para la mudanza con dos años de gastos de sobra.
+  const siguiente = D.arranques.filter((a) => a.maxCientificos > o.laboratorio.maxCientificos).sort((a, b) => a.maxCientificos - b.maxCientificos)[0];
+  if (siguiente && o.laboratorio.semanasObra === 0 && inv0.objetivo >= maxLab && o.candidatos.filter((x) => x.estado === 'activo').length < MAX_CANDIDATOS) {
+    const costo = importadoUSD(p, e.pais, siguiente.equiposUSD) + desdeUSD(p, e.pais, siguiente.obraUSD, 'obras');
+    if (c > costo + u.gastos * 24 && pf.nombre !== 'ahorrador') fam(p, bot, e, { tipo: 'laboratorio', id: siguiente.id });
   }
 }
 
@@ -782,7 +937,8 @@ function levantar(p: EstadoPartida, bot: Bot, e: Empresa): void {
   const m = metricasInversor(p, e);
   const runway = mesesDeCaja(e).meses;
   // Desde Argentina, los fondos grandes de EE. UU. piden la sociedad en Delaware.
-  if (e.pais === 'AR' && !e.delaware && m.arrUSD > 400_000 && runway > 6) {
+  // (en una biotecnológica, cuando lo que valen sus candidatos interesa a los fondos de afuera)
+  if (e.pais === 'AR' && !e.delaware && (m.arrUSD > 400_000 || (e.familia === 'biotec' && m.pipelineUSD > 15_000_000)) && runway > 6) {
     financiar(p, bot, e, { tipo: 'sociedad', sociedad: e.sociedad, delaware: true });
     return;
   }
@@ -848,6 +1004,7 @@ function estadoEnRango(e: Empresa): boolean {
   if (o.tipo === 'super' && (Object.values(o.precios).some((v) => !Number.isFinite(v) || v < 0.8 || v > 1.4) || ![30, 45, 60].includes(o.plazoProveedores) || o.ofertas.descuento < 0.05 || o.ofertas.descuento > 0.4)) return false;
   if (o.tipo === 'ropa' && ([o.precios.basico, o.precios.moda].some((v) => !Number.isFinite(v) || v <= 0) || o.rebajas.descuento < 0.1 || o.rebajas.descuento > 0.6 || o.rebajas.liquidacion > 0.8 || o.plan.basicos < 0 || o.plan.moda < 0)) return false;
   if (o.tipo === 'industria' && (![1, 2, 3].includes(o.turnos) || o.productos.some((x) => !Number.isFinite(x.precio) || x.precio <= 0 || x.plan < 0 || x.stock.unidades < 0 || x.insumo.unidades < 0) || o.plan.cobertura < 2 || o.plan.cobertura > 30 || o.lineas.length > o.galpon.maxLineas)) return false;
+  if (o.tipo === 'biotec' && (o.candidatos.some((x) => Object.values(x.precio).some((v) => !Number.isFinite(v) || (v ?? 0) < 0) || Object.values(x.precioDescartable).some((v) => !Number.isFinite(v) || (v ?? 0) <= 0) || !['chico', 'normal', 'grande'].includes(x.diseno)) || o.candidatos.filter((x) => x.estado === 'activo' || x.estado === 'pausado').length > 8 || !(o.reputacion >= 0 && o.reputacion <= 1) || o.laboratorio.maxCientificos <= 0)) return false;
   if (o.tipo === 'online' && (o.productos.some((x) => !Number.isFinite(x.precio) || x.precio <= 0) || o.suscripcion.descuento < 0 || o.suscripcion.descuento > 0.3 || o.descuentoOfertas < 0 || o.descuentoOfertas > 0.5 || o.compras.cobertura < 4 || o.compras.cobertura > 26)) return false;
   return true;
 }
@@ -920,6 +1077,14 @@ function trampas(p: EstadoPartida, bot: Bot, e: Empresa): void {
     { tipo: 'familia', empresaId: id, accion: { tipo: 'cobertura', fraccion: 3 } },
     { tipo: 'familia', empresaId: id, accion: { tipo: 'abastecimiento', valor: 'gratis' } },
     { tipo: 'familia', empresaId: id, accion: { tipo: 'modo', valor: 'mixto' } },
+    { tipo: 'familia', empresaId: id, accion: { tipo: 'aceptarOferta', ofertaId: 'no-existe' } },
+    { tipo: 'familia', empresaId: id, accion: { tipo: 'buscarSocio', candidatoId: 'no-existe' } },
+    { tipo: 'familia', empresaId: id, accion: { tipo: 'diseno', candidatoId: e.operacion.tipo === 'biotec' ? (e.operacion.candidatos[0]?.id ?? 'x') : 'x', diseno: 'gigante' } },
+    { tipo: 'familia', empresaId: id, accion: { tipo: 'precio', candidatoId: e.operacion.tipo === 'biotec' ? (e.operacion.candidatos[0]?.id ?? 'x') : 'x', pais: 'AR', precio: -1e6 } },
+    { tipo: 'familia', empresaId: id, accion: { tipo: 'pedirAprobacion', candidatoId: e.operacion.tipo === 'biotec' ? (e.operacion.candidatos[0]?.id ?? 'x') : 'x', pais: 'BR' } },
+    { tipo: 'familia', empresaId: id, accion: { tipo: 'laboratorio', id: 'incubadora' } },
+    { tipo: 'familia', empresaId: id, accion: { tipo: 'enfoque', enfoque: 'inventado' } },
+    { tipo: 'familia', empresaId: id, accion: { tipo: 'reanudar', candidatoId: 'no-existe' } },
   ];
   // Algunas se aceptan recortando el valor a un rango válido (o ignorando el campo inválido): eso está
   // bien, siempre que el estado quede dentro de los límites. Las demás se tienen que rechazar.
@@ -945,7 +1110,7 @@ function trampas(p: EstadoPartida, bot: Bot, e: Empresa): void {
  * si el bot busca inversores, las ofertas que llegaron.
  */
 export function responderEventos(p: EstadoPartida, bot: Bot): void {
-  if (bot.perfil.inversores) for (const e of empresasActivas(p)) atenderOfertas(p, bot, e);
+  if (buscaInversores(bot)) for (const e of empresasActivas(p)) atenderOfertas(p, bot, e);
   for (const e of empresasActivas(p)) atenderPedidos(p, bot, e);
   for (const ev of [...p.pendientes]) {
     const op = bot.perfil.azar ? ev.opciones[Math.floor(bot.az.sig() * ev.opciones.length)] : ev.opciones[ev.opciones.length - 1];

@@ -83,9 +83,10 @@ export const RUBRO_DISPOSITIVOS: DatosRubroBiotec = {
       corto: 'Banco',
       descripcion: 'Seguridad eléctrica, duración, esterilización y software: laboratorios certificados prueban todo.',
       semanas: [26, 39],
-      costoUSD: [200_000, 1_000_000],
+      // (laboratorios certificados, lotes piloto con el fabricante, validación del software y de la esterilización)
+      costoUSD: [1_000_000, 4_000_000],
       exito: 0.75,
-      cientificos: 2,
+      cientificos: 4,
       clinica: 1,
       textoExito: 'Pasó todas las pruebas de banco.',
       textoFracaso: 'Falló pruebas de seguridad que obligarían a rediseñarlo de cero.',
@@ -111,7 +112,8 @@ export const RUBRO_DISPOSITIVOS: DatosRubroBiotec = {
       corto: 'Aprobación',
       descripcion: 'La agencia lo compara con equipos parecidos ya aprobados (o revisa el ensayo, si es de alto riesgo).',
       semanas: [26, 52],
-      costoUSD: [300_000, 3_000_000],
+      // (la mayoría pide algunos datos en pacientes, el expediente, la inspección de la fábrica y las tasas)
+      costoUSD: [1_000_000, 5_000_000],
       exito: 0.85,
       cientificos: 0,
       clinica: 2,
@@ -120,11 +122,13 @@ export const RUBRO_DISPOSITIVOS: DatosRubroBiotec = {
       textoFracaso: 'La agencia lo rechazó: no lo considera equivalente a lo que ya existe.',
     },
   ],
+  // (techo: la parte de los hospitales que puede llegar a usar el tuyo; los que ya existen tienen contratos de años
+  // con los hospitales y sus centrales de compra, así que un recién llegado rara vez pasa del 5 al 15%)
   indicaciones: [
-    { id: 'parche', nombre: 'Parche de monitoreo cardíaco', descripcion: 'Un parche que registra el corazón durante dos semanas. Riesgo moderado: se aprueba por equivalencia. Cada estudio usa un parche nuevo.', grupo: 'moderado', mercadoUS: 3_000, escala: 0.2, exitoMult: 1, techo: 0.25, precioUSD: 4_000, costo: 0.35, descartableUSD: 120, costoDescartable: 0.2, usosSemana: 12, vendedoresUS: 100 },
-    { id: 'monitor', nombre: 'Monitores de signos vitales', descripcion: 'Monitores para salas de internación, con sensores descartables por paciente.', grupo: 'moderado', mercadoUS: 5_000, escala: 0.45, exitoMult: 1, techo: 0.15, precioUSD: 60_000, costo: 0.4, descartableUSD: 15, costoDescartable: 0.25, usosSemana: 150, vendedoresUS: 150 },
-    { id: 'bomba', nombre: 'Bombas de infusión inteligentes', descripcion: 'Bombas que dosifican medicamentos por vena y avisan si algo está mal. Cada paciente usa un set descartable.', grupo: 'moderado', mercadoUS: 5_000, escala: 0.5, exitoMult: 0.95, techo: 0.12, precioUSD: 80_000, costo: 0.45, descartableUSD: 10, costoDescartable: 0.3, usosSemana: 400, vendedoresUS: 150 },
-    { id: 'valvula', nombre: 'Válvula cardíaca sin cirugía abierta', descripcion: 'Se coloca por una arteria, sin abrir el pecho. Alto riesgo: hace falta un ensayo de años. Cada paciente lleva una válvula carísima.', grupo: 'alto', mercadoUS: 600, escala: 0.8, exitoMult: 1, techo: 0.3, precioUSD: 0, costo: 0, descartableUSD: 30_000, costoDescartable: 0.25, usosSemana: 2, vendedoresUS: 120 },
+    { id: 'parche', nombre: 'Parche de monitoreo cardíaco', descripcion: 'Un parche que registra el corazón durante dos semanas. Riesgo moderado: se aprueba por equivalencia. Cada estudio usa un parche nuevo.', grupo: 'moderado', mercadoUS: 3_000, escala: 0.2, exitoMult: 1, techo: 0.15, precioUSD: 4_000, costo: 0.35, descartableUSD: 120, costoDescartable: 0.2, usosSemana: 12, vendedoresUS: 100 },
+    { id: 'monitor', nombre: 'Monitores de signos vitales', descripcion: 'Monitores para salas de internación, con sensores descartables por paciente.', grupo: 'moderado', mercadoUS: 5_000, escala: 0.45, exitoMult: 1, techo: 0.08, precioUSD: 60_000, costo: 0.4, descartableUSD: 15, costoDescartable: 0.25, usosSemana: 150, vendedoresUS: 150 },
+    { id: 'bomba', nombre: 'Bombas de infusión inteligentes', descripcion: 'Bombas que dosifican medicamentos por vena y avisan si algo está mal. Cada paciente usa un set descartable.', grupo: 'moderado', mercadoUS: 5_000, escala: 0.5, exitoMult: 0.95, techo: 0.06, precioUSD: 80_000, costo: 0.45, descartableUSD: 10, costoDescartable: 0.3, usosSemana: 400, vendedoresUS: 150 },
+    { id: 'valvula', nombre: 'Válvula cardíaca sin cirugía abierta', descripcion: 'Se coloca por una arteria, sin abrir el pecho. Alto riesgo: hace falta un ensayo de años. Cada paciente lleva una válvula carísima.', grupo: 'alto', mercadoUS: 600, escala: 0.8, exitoMult: 1, techo: 0.2, precioUSD: 0, costo: 0, descartableUSD: 30_000, costoDescartable: 0.25, usosSemana: 2, vendedoresUS: 120 },
   ],
   arranques: [
     { id: 'incubadora', nombre: 'Taller en una incubadora', descripcion: 'Mesas de trabajo y equipos de medición compartidos en una incubadora de tecnología médica. Arrancás vos con el producto que traés de la universidad; los ingenieros los sumás cuando consigas plata (entran hasta 6). Se paga cada mesa ocupada.', equiposUSD: 2_500, obraUSD: 0, alquilerUSD: 1_200, porPuesto: true, semanasObra: 2, maxCientificos: 6, candidatos: 1, cientificosIniciales: 0 },

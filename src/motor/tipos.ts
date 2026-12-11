@@ -1501,6 +1501,8 @@ export interface CandidatoBiotec {
   motivoFrenado: string;
   /** Multiplica la probabilidad de la etapa en curso por algo que pasó en ella (un evento). */
   ajusteEtapa: number;
+  /** Cómo lo recibieron médicos y hospitales frente a lo que ya existe (se sabe al aprobarlo; multiplica el techo). */
+  acogida?: number;
 }
 
 export interface MesBiotec {

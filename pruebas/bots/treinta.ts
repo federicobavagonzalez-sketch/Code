@@ -86,8 +86,18 @@ export function probarRubro(rubro: RubroId): ResultadoBot[] {
   expect(tramposos.reduce((s, r) => s + r.trampasProbadas, 0), 'no se probó ninguna trampa').toBeGreaterThan(0);
   expect([...new Set(tramposos.flatMap((r) => r.trampasAceptadas))], 'trampas que el juego aceptó').toEqual([]);
   const medTramposo = mediana(tramposos.map((r) => r.patrimonioUSD));
-  const medSensato = mediana(resultados.filter((r) => r.perfil === 'sensato').map((r) => r.patrimonioUSD));
-  expect(medTramposo, 'hacer trampa conviene').toBeLessThanOrEqual(Math.max(medSensato * 1.5, medSensato + 100_000));
+  const sensatos = resultados.filter((r) => r.perfil === 'sensato');
+  const medSensato = mediana(sensatos.map((r) => r.patrimonioUSD));
+  const mejor = (a: number, b: number) => a > Math.max(b * 1.5, b + 100_000);
+  // (en rubros donde casi todo termina en nada o en muchísimo, como la biotecnología, la mediana es casi azar: la
+  // ventaja tiene que verse también partida contra partida, con el mismo país y la misma semilla)
+  const parejas = tramposos.map((t) => sensatos.find((x) => x.pais === t.pais && x.semilla === t.semilla)).filter((x) => x != null);
+  const ganaTramposo = tramposos.filter((t) => {
+    const x = sensatos.find((y) => y.pais === t.pais && y.semilla === t.semilla);
+    return x != null && mejor(t.patrimonioUSD, x.patrimonioUSD);
+  }).length;
+  const conviene = mejor(medTramposo, medSensato) && ganaTramposo > parejas.length / 2;
+  expect(conviene, `hacer trampa conviene (mediana ${Math.round(medTramposo)} contra ${Math.round(medSensato)}; gana en ${ganaTramposo} de ${parejas.length} partidas)`).toBe(false);
   return resultados;
 }
 

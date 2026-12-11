@@ -9,7 +9,7 @@ import { estadoResultados, sumarMovimientos } from '../contabilidad/libro';
 import { aUSD, deUSD, limitar, monedaDe, nuevoId, RUBROS } from '../contexto';
 import { buscarCandidatos } from '../empresa/equipo';
 import { esRecurrente } from '../familias';
-import { valorPipeline } from '../familias/biotec';
+import { parteFondos, valorPipeline, ventasRecurrentesAnuales } from '../familias/biotec';
 import { gastar } from '../empresa/finanzas';
 import { mesesDeCaja, valuacion } from '../empresa/valuacion';
 import { entre, normal, sucede } from '../nucleo/azar';
@@ -367,7 +367,8 @@ function crearExterna(p: EstadoPartida, e: Empresa): EmpresaExterna {
   const er = estadoResultados(sumarMovimientos(ult));
   const anualizar = ult.length > 0 ? 12 / ult.length : 0;
   const software = esRecurrente(e);
-  const ventas = software ? redondear((e.historial[e.historial.length - 1]?.indicadores.mrr ?? 0) * 12) : redondear(er.ventas * anualizar);
+  // (en una biotecnológica, sin los pagos únicos de licencias: no se repiten)
+  const ventas = software ? redondear((e.historial[e.historial.length - 1]?.indicadores.mrr ?? 0) * 12) : e.familia === 'biotec' ? ventasRecurrentesAnuales(e) : redondear(er.ventas * anualizar);
   const deuda = -(e.libro.saldos.deudaBancaria ?? 0) - (e.libro.saldos.notasConvertibles ?? 0);
   const ult3 = estadoResultados(sumarMovimientos(e.historial.slice(-3)));
   const biotec = e.familia === 'biotec' ? { pipeline: valorPipeline(p, e), gastoMensual: Math.max(0, redondear((ult3.ventas - ult3.ebitda) / Math.max(1, Math.min(3, e.historial.length)))) } : undefined;
@@ -391,7 +392,7 @@ function valorExterna(p: EstadoPartida, e: Empresa, x: EmpresaExterna): Centavos
   if (x.biotec) {
     // Lo que valen sus candidatos (o lo que gana con lo que ya vende, si es más), más la caja.
     const porVentas = Math.max(0, x.ventasAnuales * x.margen) * 8;
-    return Math.max(0, redondear(Math.max(x.biotec.pipeline, porVentas) * humor * (e.pais === 'AR' ? 0.75 : 1) + x.caja));
+    return Math.max(0, redondear(Math.max(x.biotec.pipeline * parteFondos(e), porVentas) * humor * (e.pais === 'AR' ? 0.75 : 1) + x.caja));
   }
   if (x.recurrente) {
     const arrUSD = aUSD(p, e.pais, x.ventasAnuales);

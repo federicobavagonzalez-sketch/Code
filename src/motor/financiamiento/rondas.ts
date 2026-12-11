@@ -422,14 +422,17 @@ export function evaluarEtapa(p: EstadoPartida, e: Empresa, etapa: EtapaRonda, m:
   } else {
     const piso = deUSD(p, e.pais, preBajo * aj.valuacion * 0.5);
     const techo = deUSD(p, e.pais, preAlto * aj.valuacion);
-    // Biotecnología: los fondos pagan una parte de lo que valen los candidatos (necesitan ganar mucho con los
-    // que salen bien para cubrir los que fallan); cuanto más avanzada la ronda, más se acerca a ese valor.
-    const parteBio = e.familia === 'biotec' ? limitar(0.35 + 0.1 * d.orden, 0.4, 0.95) : 1;
-    const porNumeros = fundamental * parteBio * (0.8 + 0.5 * puntaje) * humor;
+    // Biotecnología: la valuación ya trae la parte que pagan los fondos según lo avanzado de los candidatos y
+    // su humor con el sector (no se vuelve a multiplicar).
+    const bio = e.familia === 'biotec';
+    const porNumeros = fundamental * (0.8 + 0.5 * puntaje) * (bio ? 1 : humor);
     preMoney = redondear(limitar(porNumeros, piso, techo));
-    pasos.push(`Lo que vale el negocio por sus números: ${formatoMoneda(fundamental, moneda)}.`);
-    if (parteBio < 1) pasos.push(`× ${formatoNumero(parteBio, 2)}: en una ${d.nombre} los fondos de biotecnología pagan esa parte de lo que valen tus candidatos, porque con los que salen bien tienen que cubrir los muchos que fallan.`);
-    pasos.push(`× ${formatoNumero(0.8 + 0.5 * puntaje, 2)} por tu puntaje y × ${formatoNumero(humor, 2)} por el humor de los inversores.`);
+    pasos.push(
+      bio
+        ? `Lo que vale la empresa para los fondos (la parte que pagan por candidatos tan avanzados, con su humor de hoy con la biotecnología): ${formatoMoneda(fundamental, moneda)}.`
+        : `Lo que vale el negocio por sus números: ${formatoMoneda(fundamental, moneda)}.`,
+    );
+    pasos.push(bio ? `× ${formatoNumero(0.8 + 0.5 * puntaje, 2)} por tu puntaje.` : `× ${formatoNumero(0.8 + 0.5 * puntaje, 2)} por tu puntaje y × ${formatoNumero(humor, 2)} por el humor de los inversores.`);
     if (porNumeros < piso) pasos.push(`Como mínimo, lo que se paga por un negocio de esta etapa: ${formatoMoneda(piso, moneda)}.`);
     if (porNumeros > techo) pasos.push(`Como máximo, lo que se paga en esta etapa: ${formatoMoneda(techo, moneda)}.`);
   }
