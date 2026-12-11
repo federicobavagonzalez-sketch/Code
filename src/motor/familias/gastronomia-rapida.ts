@@ -848,7 +848,7 @@ function escena(_p: EstadoPartida, e: Empresa): DescripcionEscena {
       { etiqueta: 'Pedidos/día', valor: formatoNumero(l.semana.pedidos / 7, 0) },
       { etiqueta: 'Espera pico', valor: `${formatoNumero(l.semana.esperaPico, 0)} min` },
     ],
-    extras: { mesas: 20, ocupacion: Math.min(1, ocup), locales: n, delivery: l.semana.delivery, ambientacion: 80, obra: l.estado === 'abierto' ? 0 : 1, franquicias: o.franquicias.locales.length },
+    extras: { rapida: 1, mesas: 20, ocupacion: Math.min(1, ocup), locales: n, delivery: l.semana.delivery, ambientacion: 80, obra: l.estado === 'abierto' ? 0 : 1, franquicias: o.franquicias.locales.length },
   };
 }
 

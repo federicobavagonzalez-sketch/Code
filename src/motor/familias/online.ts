@@ -394,7 +394,11 @@ function semana(p: EstadoPartida, e: Empresa, az: EstadoAzar): Suceso[] {
   const x = elegido / 0.3;
   const fElegido = (2 * x) / (1 + x);
   const vendiendo = act.some((y) => y.stock.unidades > 0);
-  const conv = vendiendo ? D.conversionBase * D.ajusteSegmento[e.segmento].conversion * fElegido * D.envio[o.envio].conversion * D.devoluciones[o.devoluciones].conversion * (1 + k * 0.4) * (0.3 + 0.7 * dispo) * (ef.huelga > 0 ? 0.75 : 1) * (1 + descuento * 2) : 0;
+  // Además de compararte, la gente mira el precio en el carrito: caro respecto de lo habitual, más carritos abandonados
+  // y menos clientes que vuelven (a precio de referencia da 1).
+  const pagaPrecio = Math.pow(Math.max(0.2, precioRel * (1 - descuento)), elasticidad * 0.6);
+  const vuelvenPrecio = Math.pow(Math.max(0.2, precioRel * (1 - descuento)), elasticidad * 0.5);
+  const conv = vendiendo ? pagaPrecio * D.conversionBase * D.ajusteSegmento[e.segmento].conversion * fElegido * D.envio[o.envio].conversion * D.devoluciones[o.devoluciones].conversion * (1 + k * 0.4) * (0.3 + 0.7 * dispo) * (ef.huelga > 0 ? 0.75 : 1) * (1 + descuento * 2) : 0;
   const organicas = audiencia * k * 0.03 * resFactor * (o.marketplace ? 1 - D.marketplace.canibaliza : 1);
   const visitasMp = o.marketplace && vendiendo ? audiencia * D.marketplace.visitas * (0.08 + k) * resFactor * (1 - (ef.copia > 0 ? 0.4 : 0)) : 0;
 
@@ -404,7 +408,7 @@ function semana(p: EstadoPartida, e: Empresa, az: EstadoAzar): Suceso[] {
   const dura = pesoDur > 0 ? durables.reduce((s, y) => s + parte[act.indexOf(y)] * datosProducto(y.id).duraSemanas, 0) / pesoDur : 8;
   const calFactor = Math.exp((cal - 55) / 60);
   let pedidosNuevos = vendiendo ? poisson(az, (pagas + organicas) * conv) : 0;
-  const tasaRecompra = D.recompra * (o.email ? D.email.recompra : 1) * calFactor * (resenas / 4.2) * (0.5 + 0.5 * dispo) * (oferta ? 1.6 : 1);
+  const tasaRecompra = vuelvenPrecio * D.recompra * (o.email ? D.email.recompra : 1) * calFactor * (resenas / 4.2) * (0.5 + 0.5 * dispo) * (oferta ? 1.6 : 1);
   let recompras = vendiendo ? poisson(az, (o.clientes * tasaRecompra) / dura) : 0;
   let pedidosSus = vendiendo ? poisson(az, o.suscriptores / dura) : 0;
   let pedidosMp = vendiendo ? poisson(az, visitasMp * D.marketplace.conversion * Math.pow(Math.max(0.2, precioRel * (1 - descuento)), elasticidad * 1.2) * calFactor * dispo) : 0;

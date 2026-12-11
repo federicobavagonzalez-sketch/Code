@@ -75,7 +75,7 @@ export function OperacionGastronomia({ e }: { e: Empresa }) {
           <Termino id="ingenieriaMenu">Ingeniería de menú</Termino>: cada plato según lo que se vende y lo que deja. Con muchos platos la cocina desperdicia más (hoy {formatoPorcentaje(econ.desperdicio, 1)}).
         </p>
         <div className="tabla-cont">
-          <table className="tabla">
+          <table className="tabla tabla-fichas">
             <thead>
               <tr>
                 <th>Plato</th>
@@ -240,18 +240,18 @@ export function OperacionGastronomia({ e }: { e: Empresa }) {
           const c = CLASE[f.clase];
           return (
             <tr key={f.id} className={f.activo ? '' : 'inactivo'}>
-              <td>{f.nombre}</td>
-              <td className="n">
-                <div style={{ width: 130, marginLeft: 'auto' }}>
+              <td className="fuerte-movil">{f.nombre}</td>
+              <td className="n" data-etiqueta="Precio">
+                <div className="celda-campo">
                   <CampoMoneda valor={f.precio} moneda={moneda} etiqueta={`Precio de ${f.nombre}`} onCambio={(v) => accion({ tipo: 'plato', platoId: f.id, precio: v }, false)} />
                 </div>
               </td>
-              <td className="n">{formatoMoneda(f.costo, moneda)}</td>
-              <td className="n">{f.activo ? formatoPorcentaje(f.porcentajeCosto, 0) : '—'}</td>
-              <td className="n">{f.activo ? formatoMoneda(f.margen, moneda) : '—'}</td>
-              <td className="n">{f.activo ? formatoNumero(f.pedidosCada100, 0) : '—'}</td>
-              <td title={c.consejo}>{c.tono ? <span className={`estado ${c.tono}`}>{c.nombre}</span> : <span className="secundario chico">{c.nombre}</span>}</td>
-              <td>
+              <td className="n" data-etiqueta="Costo">{formatoMoneda(f.costo, moneda)}</td>
+              <td className="n" data-etiqueta="% costo">{f.activo ? formatoPorcentaje(f.porcentajeCosto, 0) : '—'}</td>
+              <td className="n" data-etiqueta="Deja">{f.activo ? formatoMoneda(f.margen, moneda) : '—'}</td>
+              <td className="n" data-etiqueta="Pedidos cada 100">{f.activo ? formatoNumero(f.pedidosCada100, 0) : '—'}</td>
+              <td title={c.consejo} data-etiqueta="Clase">{c.tono ? <span className={`estado ${c.tono}`}>{c.nombre}</span> : <span className="secundario chico">{c.nombre}</span>}</td>
+              <td data-etiqueta="En carta" className="segundo-movil">
                 <input type="checkbox" aria-label={`${f.nombre} en la carta`} checked={f.activo} onChange={(ev) => accion({ tipo: 'plato', platoId: f.id, activo: ev.target.checked }, false)} />
               </td>
             </tr>

@@ -293,13 +293,17 @@ function semana(p: EstadoPartida, e: Empresa, az: EstadoAzar): Suceso[] {
       k.participacion = atractivo({ calidad: k.calidad, precioRelativo: k.precio, conocimiento: k.conocimiento, resenas: 4.1 }, elasticidad) / (atrUs + atrComp + atrNo);
       k.ventasSemana = (totalCuentasMercado * k.participacion) / 4.33;
     }
+    // Cuanto más grande sos en la ciudad, menos queda para sumar: los que se van casi nunca vuelven a la misma
+    // empresa y los vecinos que querían alarma ya la tienen. Cerca de la cuota máxima ya casi no se suman abonados.
+    const cuota = totalCuentasMercado > 0 ? cuentasCiudad(c) / totalCuentasMercado : 0;
+    const saturacion = limitar(1 - cuota / D.cuotaMaxima, 0, 1);
     // Los que llaman (por anuncios, recomendaciones o la marca).
-    const ventasH = o.vendeA.hogares ? poisson(az, prospH * parte * perm * factorInst(instRelH)) : 0;
-    const ventasC = poisson(az, prospC * parte * perm * factorInst(instRelC));
+    const ventasH = o.vendeA.hogares ? poisson(az, prospH * parte * perm * factorInst(instRelH) * saturacion) : 0;
+    const ventasC = poisson(az, prospC * parte * perm * factorInst(instRelC) * saturacion);
     // Puerta a puerta: muchas casas ya tienen alarma; los comercios compran algo menos por visita.
     const visitas = capVentas * D.visitasPorVendedor * (1 + bonusCom * 0.4) * (hog / Math.max(1, totalHogaresCub));
     s.visitas += visitas;
-    const conv = D.conversionVisita * notaRes * perm * (1 - pen * 0.5) * (0.85 + 0.3 * e.marketing.conocimiento) * (0.9 + p.fundador.habilidades.ventas / 500);
+    const conv = saturacion * D.conversionVisita * notaRes * perm * (1 - pen * 0.5) * (0.85 + 0.3 * e.marketing.conocimiento) * (0.9 + p.fundador.habilidades.ventas / 500);
     const visH = o.vendeA.hogares ? (o.vendeA.comercios ? 0.75 : 1) : 0;
     const visC = o.vendeA.comercios ? 1 - visH : 0;
     const pp = (r: number) => limitar(Math.pow(Math.max(0.2, r), elasticidad * 0.8), 0.15, 2.5);
@@ -313,8 +317,9 @@ function semana(p: EstadoPartida, e: Empresa, az: EstadoAzar): Suceso[] {
       c.pendientes.hogares += nuevasH;
       c.pendientes.comercios += nuevasC;
       c.pendientes.camaras += redondeoAleatorio(az, nuevasH * fracCam(0.3) + nuevasC * fracCam(0.55));
-      // Comisión de los vendedores (solo por lo que venden ellos).
-      const com = desdeUSD(p, e.pais, D.comisionVentaUSD, 'servicios') * (puertaH + puertaC);
+      // Comisión de los vendedores: lo que venden puerta a puerta y la visita de cotización a los que llaman
+      // (alguien tiene que ir a la casa a ver qué hace falta y cerrar el contrato).
+      const com = desdeUSD(p, e.pais, D.comisionVentaUSD, 'servicios') * (puertaH + puertaC + D.comisionCotizacion * (ventasH + ventasC));
       if (com > 0) {
         gastar(p, e, 'comisiones', com, 'Comisiones de los vendedores');
         comisiones += com;
@@ -880,7 +885,7 @@ function escena(p: EstadoPartida, e: Empresa): DescripcionEscena {
       { etiqueta: 'Abonados', valor: formatoNumero(cuentas) },
       { etiqueta: 'Respuesta', valor: `${formatoNumero(o.respuestaMin, 1)} min` },
     ],
-    extras: { sucursales: o.ciudades.length, stock: 0, verano, abonados: cuentas, centralPropia: o.central.tipo === 'propia' ? 1 : 0 },
+    extras: { alarmas: 1, sucursales: o.ciudades.length, stock: 0, verano, abonados: cuentas, centralPropia: o.central.tipo === 'propia' ? 1 : 0 },
   };
 }
 

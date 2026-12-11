@@ -313,6 +313,12 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
   table.tabla-fichas td.ancho { grid-column: 1 / -1; }
   table.tabla-fichas td[data-etiqueta]::before { content: attr(data-etiqueta); display: block; font-size: 0.74rem; color: var(--tinta-2); font-weight: 600; }
   table.tabla-fichas .celda-campo { margin-left: 0; width: 100%; max-width: 220px; }
+  table.tabla-fichas tr.sub { display: block; padding: 0; }
+  table.tabla-fichas tr.sub td { padding: 7px 8px; }
+  table.tabla-fichas td { order: 2; }
+  table.tabla-fichas td.ancho, table.tabla-fichas td.fuerte-movil { order: 0; }
+  table.tabla-fichas td.fuerte-movil { font-weight: 650; align-self: center; }
+  table.tabla-fichas td.segundo-movil { order: 1; }
 }
 .neg { color: var(--peligro); }
 

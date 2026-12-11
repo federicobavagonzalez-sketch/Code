@@ -90,7 +90,7 @@ export const RUBRO_ALARMAS: DatosRubroAlarmas = {
     'Comprar carteras de abonados de otras empresas (Fase 6)',
   ],
   nombresCompetidores: ['Centinela 24', 'Guardián Hogar', 'Alerta Total', 'Vigía Seguridad', 'Escudo Monitoreo', 'Faro Alarmas', 'Torre Segura', 'Ojo Atento', 'Candado Express', 'Prisma Seguridad'],
-  kitUSD: { hogar: 320, comercio: 650, camaras: 260 },
+  kitUSD: { hogar: 420, comercio: 750, camaras: 260 },
   // Instalar suele cobrarse por debajo del costo: lo que importa es el abono.
   referencia: { instalacionHogar: 99, instalacionComercio: 299, abonoHogar: 42, abonoComercio: 79, camaras: 15, guardia: 18 },
   ajusteSegmento: { barato: 0.75, intermedio: 1, premium: 1.4 },
@@ -102,11 +102,16 @@ export const RUBRO_ALARMAS: DatosRubroAlarmas = {
   // ~13% por año en casas (la mitad, mudanzas) y ~17% en comercios.
   bajaMensual: { hogar: 0.011, comercio: 0.015 },
   efectoPermanencia: 0.6,
-  // Un vendedor toca ~90 timbres por semana; con precio y reseñas promedio, compra ~1 de cada 45
-  // (unas 8 ventas por mes: el costo de conseguir un abonado queda en US$ 300–600, como en el mercado).
+  // Un vendedor toca ~90 timbres por semana; con precio y reseñas promedio, compra ~1 de cada 55
+  // (unas 7 ventas por mes). Sumando sueldo, comisión, equipo e instalación, conseguir un abonado cuesta
+  // unas 25–35 veces el abono mensual, como en el mercado: crecer rápido quema mucha caja.
   visitasPorVendedor: 90,
-  conversionVisita: 0.022,
-  comisionVentaUSD: 120,
+  conversionVisita: 0.018,
+  comisionVentaUSD: 250,
+  // A los que llaman también hay que ir a cotizarles: esa visita se paga como 60% de una venta puerta a puerta.
+  comisionCotizacion: 0.6,
+  // Una sola empresa difícilmente pasa de un tercio de las casas y comercios con alarma de una ciudad.
+  cuotaMaxima: 0.35,
   centralTercerizada: { minimoUSD: 300, porCuentaUSD: 7 },
   centralPropia: { inversionUSD: 180_000, semanas: 14, fijoMensualUSD: 5_000, cuentasPorOperador: 700, minimoOperadores: 5 },
   movilUSD: 16_000,

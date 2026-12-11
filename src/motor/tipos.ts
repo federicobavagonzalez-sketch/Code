@@ -200,6 +200,8 @@ export interface Prestamo {
   cuotaMensual: Centavos;
   mesesRestantes: number;
   garantiaPersonal: boolean;
+  /** Hasta cuánto responde el fundador (80% de su plata neta al pedirlo). Partidas viejas: todo el saldo. */
+  montoGarantizado?: Centavos;
   cuotasImpagas: number;
   semanaOtorgado: number;
   /** banco (Fase 1) o deuda para startups (venture debt, con warrants). */

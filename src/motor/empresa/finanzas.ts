@@ -481,8 +481,15 @@ export interface OfertaPrestamo {
   tasaAnual: number;
   montoMaximo: Centavos;
   cuotaMensual: Centavos;
+  /** Hasta cuánto respondés vos si la empresa no paga (0 sin garantía personal). */
+  montoGarantizado: Centavos;
   pasos: string[];
   motivo: string;
+}
+
+/** Lo que el fundador ya garantizó con su plata en los préstamos vigentes de la empresa. */
+export function garantiasVigentes(e: Empresa): Centavos {
+  return e.financiamiento.prestamos.filter((x) => x.garantiaPersonal).reduce((a, x) => a + Math.min(x.saldo, x.montoGarantizado ?? x.saldo), 0);
 }
 
 /** Lo que gana la empresa por mes, promedio de los últimos meses (EBITDA). */
@@ -520,7 +527,7 @@ export function evaluarPrestamo(p: EstadoPartida, e: Empresa, monto: Centavos, p
   const porGarantia = garantiaPersonal ? redondear(patrimonioPersonal * 0.8) : 0;
   pasos.push(
     garantiaPersonal
-      ? `Con tu garantía personal: 80% de tu plata personal neta (${formatoMoneda(patrimonioPersonal, moneda)}) = ${formatoMoneda(porGarantia, moneda)}`
+      ? `Con tu garantía personal: 80% de tu plata personal neta (${formatoMoneda(patrimonioPersonal, moneda)}) = ${formatoMoneda(porGarantia, moneda)}. Si la empresa no paga, respondés hasta ese monto`
       : 'Sin tu garantía personal: tu plata no cuenta. (Si la ponés, y la empresa no paga, el banco te la cobra a vos.)',
   );
   const tope = localHoy(p, e.pais, (dp.id === 'US' ? 5_000_000 : 1_000_000) * dp.tipoDeCambio);
@@ -572,7 +579,7 @@ export function evaluarPrestamo(p: EstadoPartida, e: Empresa, monto: Centavos, p
   else if (monto > montoMaximo) motivo = `El banco ofrece como máximo ${formatoMoneda(montoMaximo, moneda)}.`;
   const aprobado = motivo === '';
   if (aprobado) pasos.push(`Cuota mensual (sistema francés, ${plazo} meses): ${formatoMoneda(cuota, moneda)}`);
-  return { aprobado, tasaAnual: tasa, montoMaximo, cuotaMensual: cuota, pasos, motivo };
+  return { aprobado, tasaAnual: tasa, montoMaximo, cuotaMensual: cuota, montoGarantizado: garantiaPersonal ? Math.min(Math.max(0, monto), porGarantia) : 0, pasos, motivo };
 }
 
 export function otorgarPrestamo(p: EstadoPartida, e: Empresa, monto: Centavos, plazoMeses: number, garantiaPersonal: boolean, az: EstadoAzar): Prestamo {
@@ -589,6 +596,7 @@ export function otorgarPrestamo(p: EstadoPartida, e: Empresa, monto: Centavos, p
     cuotaMensual: ev.cuotaMensual,
     mesesRestantes: plazo,
     garantiaPersonal,
+    montoGarantizado: ev.montoGarantizado,
     cuotasImpagas: 0,
     semanaOtorgado: p.semana,
   };
@@ -739,7 +747,7 @@ export function liquidar(p: EstadoPartida, e: Empresa, quiebra: boolean, indemni
   const deudaBancoRestante = -s.deudaBancaria;
   let deudaSinPagar = totalPasivo(e.libro);
   if (deudaBancoRestante > 0) {
-    const garantizado = e.financiamiento.prestamos.filter((x) => x.garantiaPersonal).reduce((a, x) => a + x.saldo, 0);
+    const garantizado = garantiasVigentes(e);
     const reclamable = Math.min(deudaBancoRestante, Math.max(0, garantizado));
     if (reclamable > 0) {
       const desdeCaja = Math.min(p.fundador.caja, reclamable);

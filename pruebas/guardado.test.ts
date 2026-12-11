@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { deserializar, ErrorGuardado, exportarTexto, importarTexto, migrar, serializar } from '../src/guardado/formato';
+import { RUBROS } from '../src/motor/contexto';
 import { aplicarEnEstado, avanzar } from '../src/motor/simulacion';
 import { VERSION_FORMATO, type RubroId } from '../src/motor/tipos';
 import { decisionesIniciales, invariantes, partidaCon } from './ayudas';
@@ -37,9 +38,10 @@ describe('guardado', () => {
     expect(serializar(avanzar(q, 13, false).estado)).toBe(serializar(avanzar(p, 13, false).estado));
   });
 
-  it('los rubros de producto (licencias y app) también se guardan y siguen igual', () => {
-    for (const rubro of ['licencias', 'app'] as RubroId[]) {
-      const p = jugada(rubro, `guardar-${rubro}`, 'US', 30);
+  it('los 14 rubros se guardan y siguen igual, en los dos países', () => {
+    for (const rubro of Object.keys(RUBROS) as RubroId[]) {
+      const p = jugada(rubro, `guardar-${rubro}`, rubro.length % 2 ? 'AR' : 'US', 30);
+      expect(p.empresas.length, rubro).toBe(1);
       const copia = deserializar(serializar(p));
       expect(copia, rubro).toEqual(p);
       expect(serializar(avanzar(copia, 20, false).estado), rubro).toBe(serializar(avanzar(p, 20, false).estado));

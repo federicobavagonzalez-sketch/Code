@@ -301,8 +301,10 @@ function semana(p: EstadoPartida, e: Empresa, az: EstadoAzar): Suceso[] {
       // Aun con el mejor sistema se pierden ventas (precio, relación con el vendedor de siempre, miedo a cambiar).
       const share = atrUs / (atrUs + atrProm * 2 + 0.6);
       const faltantes = opo.grande ? D.funciones.filter((x) => x.exigidaPorGrandes && !estaLanzada(o, x.id)).length : 0;
+      // El presupuesto: aunque el sistema les guste, cuanto más caro que lo habitual, más dicen que no (o que el año que viene).
+      const presupuesto = Math.pow(Math.max(0.3, precioRel), elasticidad * (opo.grande ? 0.7 : 1) * 1.5);
       const prob = limitar(
-        D.cierreBase * (0.45 + share) * Math.pow(0.5, faltantes) * (1 + 1.2 * o.precios.descuentoMaximo) * (o.precios.implementacion === 'precioFijo' ? 1.15 : 1) *
+        D.cierreBase * (0.45 + share) * presupuesto * Math.pow(0.5, faltantes) * (1 + 1.2 * o.precios.descuentoMaximo) * (o.precios.implementacion === 'precioFijo' ? 1.15 : 1) *
           (1 + bonusCom * 0.8) * (0.85 + ventasFundador * 0.3) * (opo.revendedor ? 0.9 : 1) * referencias,
         0,
         0.9,
@@ -709,7 +711,7 @@ function escena(_p: EstadoPartida, e: Empresa): DescripcionEscena {
       { etiqueta: 'Clientes', valor: formatoNumero(o.clientes.length) },
       { etiqueta: 'Mantenimiento', valor: formatoMoneda(mantenimientoAnual(o), moneda) },
     ],
-    extras: { deuda: o.deudaTecnica, lanzado: estaLanzada(o, 'mvp') ? 1 : 0 },
+    extras: { licencias: 1, deuda: o.deudaTecnica, lanzado: estaLanzada(o, 'mvp') ? 1 : 0 },
   };
 }
 

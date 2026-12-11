@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { RUBRO_MEDICAMENTOS } from '../../src/datos/rubros/medicamentos';
 import { mover } from '../../src/motor/contabilidad/libro';
-import { deUSD } from '../../src/motor/contexto';
+import { aUSD, deUSD } from '../../src/motor/contexto';
 import { familiaDe } from '../../src/motor/familias';
 import {
   ACOGIDA_MEDIA,
@@ -156,6 +156,23 @@ describe('biotecnología', () => {
     c.etapa = fase3;
     expect(parteFondos(e)).toBeGreaterThan(0.7);
     expect(parteFondos(e)).toBeLessThanOrEqual(1);
+  });
+
+  it('puede valer miles de millones sin vender nada, y caer casi a cero si el ensayo sale mal', () => {
+    // Lo que pide la lista de control del diseño: el valor de una biotecnológica es lo que se espera de sus candidatos.
+    const p = biotec('medicamentos', 'bio-valor', 'US', 1_000_000);
+    const e = p.empresas[0];
+    const c = op(p).candidatos[0];
+    c.indicacion = 'alzheimer';
+    c.etapa = etapasDe(e, c).findIndex((d) => d.id === 'fase3');
+    const antes = aUSD(p, 'US', familiaDe(e).valuar(p, e).valor);
+    expect(e.libro.saldos.ventas ?? 0).toBe(0);
+    expect(antes).toBeGreaterThan(1_000_000_000);
+    // La fase III sale mal: queda la caja y poco más.
+    c.estado = 'fracasado';
+    const despues = aUSD(p, 'US', familiaDe(e).valuar(p, e).valor);
+    expect(despues).toBeLessThan(antes * 0.01);
+    expect(despues).toBeLessThan(5_000_000);
   });
 
   it('al lanzar, la recepción de los médicos es incierta: muchas veces menos de lo esperado, a veces mucho más', () => {

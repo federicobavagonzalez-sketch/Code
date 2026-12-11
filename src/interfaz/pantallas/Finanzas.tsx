@@ -335,7 +335,7 @@ function Prestamos({ e }: { e: Empresa }) {
                     <td className="n">{formatoPorcentaje(x.tasaAnual, 1)}</td>
                     <td className="n">{formatoMoneda(x.cuotaMensual, moneda)}</td>
                     <td className="n">{x.mesesRestantes}</td>
-                    <td>{x.garantiaPersonal ? 'Tuya' : 'De la empresa'}</td>
+                    <td>{x.garantiaPersonal ? (x.montoGarantizado !== undefined && x.montoGarantizado < x.saldo ? `Tuya, hasta ${formatoMoneda(x.montoGarantizado, moneda)}` : 'Tuya') : 'De la empresa'}</td>
                     <td><button className="boton chico" onClick={() => { if (confirm('¿Cancelar el préstamo pagando todo el saldo ahora?')) hacer({ tipo: 'cancelarPrestamo', empresaId: e.id, prestamoId: x.id }); }}>Cancelar</button></td>
                   </tr>
                 ))}

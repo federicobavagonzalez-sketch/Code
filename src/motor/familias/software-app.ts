@@ -727,7 +727,7 @@ function escena(_p: EstadoPartida, e: Empresa): DescripcionEscena {
       { etiqueta: 'Calificación', valor: `${formatoNumero(o.calificacion, 1)} ★` },
       { etiqueta: 'Por mes', valor: formatoMoneda(mrrApp(o), moneda) },
     ],
-    extras: { deuda: o.deudaTecnica, lanzado: estaLanzada(o, 'mvp') ? 1 : 0 },
+    extras: { app: 1, deuda: o.deudaTecnica, lanzado: estaLanzada(o, 'mvp') ? 1 : 0 },
   };
 }
 

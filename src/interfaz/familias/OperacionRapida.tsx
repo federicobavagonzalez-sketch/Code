@@ -74,7 +74,7 @@ export function OperacionRapida({ e }: { e: Empresa }) {
           Acá se compara el precio del combo con el de la hamburguesería de enfrente. Los productos sueltos dejan mucho margen, pero si están caros se piden menos.
         </p>
         <div className="tabla-cont">
-          <table className="tabla">
+          <table className="tabla tabla-fichas">
             <thead>
               <tr>
                 <th>Producto</th>
@@ -91,17 +91,17 @@ export function OperacionRapida({ e }: { e: Empresa }) {
                 <tr className="sub" key={`t-${tipo}`}><td colSpan={7}>{tipo === 'combo' ? 'Combos' : 'Sueltos'}</td></tr>,
                 ...econ.filas.filter((f) => f.tipo === tipo).map((f) => (
                   <tr key={f.id} className={f.activo ? '' : 'inactivo'}>
-                    <td>{f.nombre}</td>
-                    <td className="n">
-                      <div style={{ width: 130, marginLeft: 'auto' }}>
+                    <td className="fuerte-movil">{f.nombre}</td>
+                    <td className="n" data-etiqueta="Precio">
+                      <div className="celda-campo">
                         <CampoMoneda valor={f.precio} moneda={moneda} etiqueta={`Precio de ${f.nombre}`} onCambio={(v) => accion({ tipo: 'producto', productoId: f.id, precio: v }, false)} />
                       </div>
                     </td>
-                    <td className="n">{formatoMoneda(f.referencia, moneda)}</td>
-                    <td className="n">{formatoMoneda(f.costo, moneda)}</td>
-                    <td className="n">{f.activo ? formatoPorcentaje(f.porcentajeCosto, 0) : '—'}</td>
-                    <td className="n">{f.activo ? formatoNumero(f.cada100, 0) : '—'}</td>
-                    <td>
+                    <td className="n" data-etiqueta="Referencia">{formatoMoneda(f.referencia, moneda)}</td>
+                    <td className="n" data-etiqueta="Costo">{formatoMoneda(f.costo, moneda)}</td>
+                    <td className="n" data-etiqueta="% costo">{f.activo ? formatoPorcentaje(f.porcentajeCosto, 0) : '—'}</td>
+                    <td className="n" data-etiqueta="Cada 100 pedidos">{f.activo ? formatoNumero(f.cada100, 0) : '—'}</td>
+                    <td data-etiqueta="En carta" className="segundo-movil">
                       <input type="checkbox" aria-label={`${f.nombre} en la carta`} checked={f.activo} onChange={(ev) => accion({ tipo: 'producto', productoId: f.id, activo: ev.target.checked }, false)} />
                     </td>
                   </tr>

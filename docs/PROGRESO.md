@@ -7,7 +7,7 @@
 | 0 | Plan, sin código | **Aprobada** (2026-12-09) |
 | 1 | Primer juego jugable (SaaS, aires, restaurante) | **Terminada** (2026-12-09); OK para seguir ("segui") |
 | 2 | Financiamiento completo | **Terminada** (2026-12-10) |
-| 3 | Más rubros (en 4 tandas: A, B, C, D) | **En curso: tanda A** (desde 2026-12-10, "seguí sin parar, no me pidas permiso para seguir") |
+| 3 | Más rubros (en 4 tandas: A, B, C, D) | **Tanda A terminada** (2026-12-11: 14 rubros jugables); sigue la tanda B |
 | 4 | Bolsa | Pendiente |
 | 5 | Patrimonio y ranking | Pendiente |
 | 6 | Comprar y vender empresas | Pendiente |
@@ -211,7 +211,7 @@ Bot "inversores", software para pymes y luego para empresas grandes, 10 años (`
 | Un trimestre con el mundo completo < 2 s | ✅ con el mundo de la Fase 1 | Test de rendimiento (hoy ~15 ms por trimestre); se vuelve a medir con los 100 magnates (Fase 5) |
 | Partida exportada abre igual en compu y celular | ✅ | Test: exportar → importar → seguir da lo mismo; partidas de ejemplo en `pruebas/partidas/` |
 
-## Fase 3 — Más rubros, tanda A (en curso)
+## Fase 3 — Más rubros, tanda A (terminada el 2026-12-11)
 
 Once rubros, cuatro familias nuevas (ver `RUBROS.md`). Cada familia nueva con su pantalla, sus decisiones, sus
 riesgos y su valuación, y bots que la prueben 30 años. Un commit por parte:
@@ -224,7 +224,7 @@ riesgos y su valuación, y bots que la prueben 30 años. Un commit por parte:
 | 4 | Marca propia online (E2) | **Terminada** (2026-12-10) |
 | 5 | Industria: electrodomésticos (I1) e indumentaria (I2) | **Terminada** (2026-12-10) |
 | 6 | Biotecnología: medicamentos (B1) y dispositivos médicos (B2) | **Terminada** (2026-12-11) |
-| 7 | Escenas 2D, bots de 30 años con los 14 rubros, calibración, pulido general de la interfaz (pedido del 2026-12-10), documentos y cierre | Pendiente |
+| 7 | Escenas 2D, bots de 30 años con los 14 rubros, calibración, pulido general de la interfaz (pedido del 2026-12-10), documentos y cierre | **Terminada** (2026-12-11) |
 
 ### Parte 1 — software con licencia y app de consumo (2026-12-10)
 
@@ -556,6 +556,90 @@ y solo falla si el tramposo le gana al prolijo en más de la mitad.
 
 **Para revisar en la parte 7:** en la Argentina casi nadie llega al mercado con medicamentos (los ensayos se pagan en
 dólares y hay pocos fondos): mirar si es realista o si hace falta un camino más (licenciar antes, un socio local).
+
+### Parte 7 — escenas, bots de 30 años con los 14 rubros, calibración y cierre (2026-12-11)
+
+**Escenas 2D:**
+- Dos dibujos nuevos: **alarmas** (de noche: el barrio con las luces de las alarmas que titilan y se ponen rojas si
+  hay un robo, la antena, la central de monitoreo con sus pantallas, operadores, camionetas y la cantidad de
+  ciudades) y **comida rápida** (de día: fachada con el color de tu marca, carteles del menú, freidoras, cajas con
+  su fila según la gente que espera, motos del delivery, y la obra o la clausura cuando pasan).
+- El software se distingue por rubro: SaaS con sus notas en la pared, la app con un celular grande y licencias con
+  la estantería de manuales y, más grande, la sala de capacitación.
+- Arreglos: el tablero de números se agranda si el texto es largo, el cartel de la empresa usa el color de la marca
+  y el cartel de la incubadora ya no se corta. Se revisaron las 28 combinaciones (14 rubros × 2 países) en compu y
+  en celular.
+
+**Interfaz:** las cartas del restaurante y de la comida rápida pasan a fichas en el celular (nombre y "en carta"
+arriba, precio, costo y lo que deja abajo), como ya estaban las de biotecnología y la marca online. Se recorrieron
+todas las secciones de alarmas, comida rápida, licencias y marca online sin errores.
+
+**Bots:** `npm run bots` ahora juega los 14 rubros (2 países, 6 semillas, 9 estrategias: 1.512 partidas de 30
+años; unos 20 minutos, o menos repartiendo con `RUBROS=` en varias terminales). Todos en verde: reglas, números con
+sentido, se puede ganar y perder, y la trampa no conviene.
+
+**Lo que encontraron los bots y se corrigió:**
+- **Licencias:** cobrar el máximo ganaba 7 de 12. Faltaba el presupuesto del cliente: aunque el sistema guste,
+  cuanto más caro que lo habitual, más empresas dicen que no o lo pasan al año que viene.
+- **Marca online:** cobrar caro ganaba (6,5 y 3,5 de 12). Ahora el precio pesa en el carrito y en las recompras.
+- **Alarmas:** el agresivo ganaba 8 de 12, con fortunas de hasta US$ 1.000 M reinvirtiendo todo. Ahora el
+  vendedor también cobra comisión por los clientes que llaman solos (cotizar e instalar lleva trabajo), el kit
+  cuesta lo que cuesta de verdad y en cada ciudad hay un techo: pasado un tercio de las casas y comercios con
+  alarma, cada cliente nuevo cuesta mucho más (el resto ya tiene la de otro o no quiere).
+- **Garantía personal:** si firmabas un préstamo con tu garantía, respondías por toda la deuda de la empresa, aunque
+  la garantía cubriera una parte. Ahora cada préstamo dice hasta cuánto respondés vos (se ve en Finanzas).
+- **Biotecnología:** prueba nueva de la lista del diseño: un medicamento para el Alzheimer en fase III hace valer a
+  la empresa más de US$ 1.000 M sin haber vendido nada, y si el ensayo sale mal cae a casi nada (lo que queda en la caja).
+
+**Quién terminó más rico** (168 grupos: 14 rubros × 2 países × 6 semillas): inversores 35, prolijo 28, al azar 24,
+precios altos 20, agresivo 18, el que prueba trampas 17 (el juego le rechazó todas: gana por gastar poco en
+publicidad), ahorrador 16, precio máximo 8, precio mínimo 3. Ninguna gana siempre; cada rubro premia otra cosa:
+
+| Rubro | Gana más seguido | Resultado típico del prolijo en 30 años (mediana) |
+| --- | --- | --- |
+| SaaS | Levantar fondos (8 de 12) | EE. UU.: casi todo o nada; el mejor caso, US$ 2.400 M |
+| Licencias | Repartido (el que gasta poco en publicidad, 4,5) | EE. UU. US$ 43 M; Argentina no llega (hace falta más plata de arranque) |
+| App | Levantar fondos (5) y gastar poco en publicidad (4) | Casi siempre chica |
+| Alarmas | Agresivo (5) | EE. UU. US$ 37 M; Argentina US$ 4 M |
+| Restaurante | Levantar fondos (4,3) y azar (3,3) | Da para vivir; los gastronómicos sin plata no llegan a abrir |
+| Comida rápida | Repartido | Da para vivir; algunos franquician (hasta US$ 40 M) |
+| Supermercado | Ahorrador (4), precios altos (3) | Un súper deja ~3%: da para vivir, no para hacerse rico |
+| Ropa | Repartido (2 de 12 cada una) | Muy dura en los dos países |
+| Marca online | Agresivo (4), fondos (3) | Chica; el mejor caso, US$ 67 M |
+| Aires | Precios altos (5), prolijo (3) | Gana desde el primer año, crece por sucursales |
+| Electrodomésticos | Azar (5,2), prolijo (4,2) | EE. UU. US$ 12 M |
+| Indumentaria | Prolijo (7,1) | EE. UU. US$ 3,5 M; Argentina US$ 1,6 M |
+| Medicamentos | Levantar fondos (4) y azar (3) | US$ 5–6 M; los aciertos, US$ 60–85 M |
+| Dispositivos | Repartido (2 de 12) | EE. UU. US$ 35 M; el mejor caso, US$ 750 M |
+
+**Límites conocidos (para revisar más adelante):**
+- **Alarmas en EE. UU.:** reinvirtiendo todo, el agresivo todavía llega a veces a US$ 1.000 M (otras veces se funde).
+  Es el negocio de abonos: se valúa a muchas veces el abono y escala. Mirarlo con la bolsa (Fase 4) y jugando.
+- **Los bots no arman cadenas:** casi nunca abren un segundo súper, local de ropa o restaurante (con ~3% de margen
+  el banco presta poco y juntar para otro local lleva años). Una persona que juega sí puede; se revisa jugando y
+  con comprar empresas (Fase 6).
+- **Licencias en Argentina** no arranca con US$ 22 k (como dice la ficha, hacen falta US$ 100–300 k).
+- **Medicamentos desde Argentina** casi nunca llega al mercado (los ensayos se pagan en dólares y hay pocos
+  fondos); hoy el camino es licenciar a una farmacéutica antes de la fase III. Un socio local, más adelante.
+- **Ropa en Argentina** con hiperinflación casi nadie sobrevive; marcas chicas online en Argentina, lo mismo.
+- **Trasfondo gastronómico** con poca plata: no alcanza para abrir sin préstamo o socios (como en la realidad).
+
+## Lista "Cómo sé que está bien hecho" — estado al cerrar la Fase 3 (tanda A)
+
+| Punto | Estado | Cómo se verifica |
+| --- | --- | --- |
+| Dos rubros distintos no comparten pantalla ni decisiones de precio | ✅ (14 rubros, 8 familias) | Cada familia tiene su pantalla de operación, sus decisiones, su escena y su valuación; dos rubros de la misma familia (por ejemplo restaurante y comida rápida) tienen pantallas propias |
+| SaaS bien manejado llega a ~US$ 100 M de ARR en 7–10 años | ✅ en EE. UU. | Igual que en la Fase 2. Desde Argentina, recién al poder vender afuera (Fase 7) |
+| Aires: gana antes, crece más lento, escala por sucursales/franquicias/compras | ✅ en parte | Gana desde el primer año y crece por sucursales; las franquicias ya existen en comida rápida; comprar empresas, Fase 6 |
+| Restaurante: gana poco por local y crece de a un local | ✅ | Bots: ~5–10% de EBITDA por local; la comida rápida escala por franquicias |
+| Biotecnológica: vale miles de millones sin vender y puede caer casi a cero | ✅ | Test: un candidato para el Alzheimer en fase III hace valer a la empresa más de US$ 1.000 M sin ventas; si el ensayo falla, cae a menos del 1%. Con la bolsa (Fase 4), además, el precio de la acción |
+| Ninguna estrategia fija domina | ✅ | `npm run bots` (1.512 partidas de 30 años, 14 rubros): la que más veces terminó primera ("inversores") ganó 35 de 168 grupos; cada rubro premia otra cosa |
+| Se puede quebrar y te pueden echar | ✅ | Bots: quiebras en los 14 rubros; el directorio echa al fundador |
+| Ningún número importante sin explicación | ✅ | Test "cada número se explica", para cada familia |
+| Dilución y waterfall = cuenta a mano | ✅ | Igual que en la Fase 2 |
+| Llegar al top 100 lleva décadas | Pendiente | Fase 5 |
+| Un trimestre con el mundo completo < 2 s | ✅ con el mundo actual | Test de rendimiento; se vuelve a medir con los 100 magnates (Fase 5) |
+| Partida exportada abre igual en compu y celular | ✅ | Test: exportar → importar → seguir da lo mismo, también con los rubros nuevos |
 
 ## Plan de la Fase 1 (cada parte termina con un commit)
 

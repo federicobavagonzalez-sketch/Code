@@ -467,6 +467,10 @@ export interface DatosRubroAlarmas extends DatosRubroBase {
   conversionVisita: number;
   /** Comisión que se lleva el vendedor por cada venta (dólares de referencia). */
   comisionVentaUSD: number;
+  /** Visita de cotización a los que llaman, como fracción de la comisión de una venta puerta a puerta. */
+  comisionCotizacion: number;
+  /** Parte máxima de las cuentas con alarma de una ciudad que puede tener una sola empresa. */
+  cuotaMaxima: number;
   /** Central tercerizada: un mínimo por mes y un costo por cuenta por mes (dólares). */
   centralTercerizada: { minimoUSD: number; porCuentaUSD: number };
   /** Central propia: inversión, semanas de obra y habilitación, gastos fijos por mes y cuentas que vigila un operador. */
