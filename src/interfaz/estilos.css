@@ -428,3 +428,21 @@ details.desplegable[open] summary { margin-bottom: 8px; }
 .fila-embudo-cabeza { display: flex; justify-content: space-between; gap: 8px; font-size: 0.9rem; }
 .fila-embudo-barra { height: 10px; background: var(--superficie-2); border-radius: 5px; overflow: hidden; }
 .fila-embudo-barra > div { height: 100%; background: var(--acento); border-radius: 5px; }
+
+/* ---------- Pipeline de biotecnología ---------- */
+.candidato { border: 1px solid var(--borde); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: var(--superficie); }
+.candidato.mercado { border-color: color-mix(in srgb, var(--estado-bien) 45%, var(--borde)); }
+.candidato .cabecera { align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+.candidato .etiqueta { margin-left: 4px; }
+.candidato p { margin: 0; }
+.camino { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
+.camino .paso { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.camino .paso .barra { height: 8px; border-radius: 4px; background: var(--superficie-2); border: 1px solid var(--borde); overflow: hidden; }
+.camino .paso .barra > div { height: 100%; background: var(--serie-1); }
+.camino .paso.hecho .barra { background: var(--serie-1); border-color: var(--serie-1); }
+.camino .paso.final.hecho .barra { background: var(--estado-bien); border-color: var(--estado-bien); }
+.camino .paso.fallo .barra { background: var(--serie-neg); border-color: var(--serie-neg); }
+.camino .paso .nombre { font-size: 0.68rem; color: var(--tinta-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.camino .paso.actual .nombre, .camino .paso.hecho .nombre { color: var(--tinta-2); }
+.camino .paso.actual .nombre { color: var(--tinta); font-weight: 650; }
+.lista-simple { list-style: none; margin: 0; padding: 0; }

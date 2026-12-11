@@ -9,6 +9,7 @@ import { estadoResultados, sumarMovimientos } from '../contabilidad/libro';
 import { aUSD, deUSD, limitar, monedaDe, nuevoId, RUBROS } from '../contexto';
 import { buscarCandidatos } from '../empresa/equipo';
 import { esRecurrente } from '../familias';
+import { valorPipeline } from '../familias/biotec';
 import { gastar } from '../empresa/finanzas';
 import { mesesDeCaja, valuacion } from '../empresa/valuacion';
 import { entre, normal, sucede } from '../nucleo/azar';
@@ -126,6 +127,11 @@ export function aprobacion(_p: EstadoPartida, e: Empresa, decision: DecisionGran
 
 // ---------------- Reunión trimestral ----------------
 
+/** El número con el que te mide el directorio (dólares de hoy). */
+export function valorDelPlan(metrica: string, m: { arrUSD: number; ventasUSD: number; pipelineUSD: number }): number {
+  return metrica === 'arrUSD' ? m.arrUSD : metrica === 'pipelineUSD' ? m.pipelineUSD : m.ventasUSD;
+}
+
 export function esperadoDelPlan(plan: NonNullable<Empresa['financiamiento']['directorio']['plan']>, semana: number): number {
   const t = limitar((semana - plan.desde) / Math.max(1, plan.hasta - plan.desde), 0, 1);
   if (plan.inicial > 0) return plan.inicial * Math.pow(plan.objetivo / plan.inicial, t);
@@ -139,7 +145,7 @@ export function cambioConfianza(p: EstadoPartida, e: Empresa): { cambio: number;
   const pasos: string[] = [];
   let d = 0;
   if (dir.plan) {
-    const actual = dir.plan.metrica === 'arrUSD' ? m.arrUSD : m.ventasUSD;
+    const actual = valorDelPlan(dir.plan.metrica, m);
     const esperado = esperadoDelPlan(dir.plan, p.semana);
     const ratio = esperado > 0 ? actual / esperado : 1;
     const porPlan = limitar((ratio - 1) * 40, -20, 12);
@@ -226,11 +232,11 @@ function reunion(p: EstadoPartida, e: Empresa): Suceso[] {
   // Plan nuevo al cumplirse el año.
   if (dir.plan && p.semana >= dir.plan.hasta) {
     const m = metricasInversor(p, e);
-    const actual = dir.plan.metrica === 'arrUSD' ? m.arrUSD : m.ventasUSD;
+    const actual = valorDelPlan(dir.plan.metrica, m);
     const cumplido = actual >= dir.plan.objetivo * 0.95;
     pasos.push(`${cumplido ? 'Cumpliste' : 'No llegaste a'} el plan del año (objetivo US$ ${formatoNumero(dir.plan.objetivo, 0)}, hay US$ ${formatoNumero(actual, 0)}).`);
     const software = dir.plan.metrica === 'arrUSD';
-    const crec = software ? limitar(m.crecimiento * 0.9, 0.3, 2) : limitar(m.crecimiento * 0.9, 0.1, 0.5);
+    const crec = dir.plan.metrica === 'pipelineUSD' ? 0.3 : software ? limitar(m.crecimiento * 0.9, 0.3, 2) : limitar(m.crecimiento * 0.9, 0.1, 0.5);
     dir.plan = { ...dir.plan, inicial: actual, objetivo: Math.max(actual * (1 + crec), 1), desde: p.semana, hasta: p.semana + 52 };
     pasos.push(`Plan para el año que viene: US$ ${formatoNumero(dir.plan.objetivo, 0)} (${formatoPorcentaje(crec, 0)} más).`);
   }
@@ -363,7 +369,10 @@ function crearExterna(p: EstadoPartida, e: Empresa): EmpresaExterna {
   const software = esRecurrente(e);
   const ventas = software ? redondear((e.historial[e.historial.length - 1]?.indicadores.mrr ?? 0) * 12) : redondear(er.ventas * anualizar);
   const deuda = -(e.libro.saldos.deudaBancaria ?? 0) - (e.libro.saldos.notasConvertibles ?? 0);
+  const ult3 = estadoResultados(sumarMovimientos(e.historial.slice(-3)));
+  const biotec = e.familia === 'biotec' ? { pipeline: valorPipeline(p, e), gastoMensual: Math.max(0, redondear((ult3.ventas - ult3.ebitda) / Math.max(1, Math.min(3, e.historial.length)))) } : undefined;
   return {
+    biotec,
     desde: p.semana,
     ventasAnuales: Math.max(0, ventas),
     // Un gerente nuevo tarda en tomar el ritmo: el crecimiento arranca algo más bajo.
@@ -379,6 +388,11 @@ function crearExterna(p: EstadoPartida, e: Empresa): EmpresaExterna {
 function valorExterna(p: EstadoPartida, e: Empresa, x: EmpresaExterna): Centavos {
   const humor = humorPara(p, e);
   const pais = e.pais === 'AR' ? 0.6 : 1;
+  if (x.biotec) {
+    // Lo que valen sus candidatos (o lo que gana con lo que ya vende, si es más), más la caja.
+    const porVentas = Math.max(0, x.ventasAnuales * x.margen) * 8;
+    return Math.max(0, redondear(Math.max(x.biotec.pipeline, porVentas) * humor * (e.pais === 'AR' ? 0.75 : 1) + x.caja));
+  }
   if (x.recurrente) {
     const arrUSD = aUSD(p, e.pais, x.ventasAnuales);
     const tam = arrUSD < 1_000_000 ? 0.55 : arrUSD < 5_000_000 ? 0.75 : arrUSD < 20_000_000 ? 0.9 : 1;
@@ -411,9 +425,10 @@ export function mesExterna(p: EstadoPartida, e: Empresa): Suceso[] {
   x.ventasAnuales = redondear(x.ventasAnuales * Math.pow(1 + x.crecimiento, 1 / 12) * infl);
   const margenObjetivo = (x.recurrente ? 0.2 : 0.1) - Math.max(0, x.crecimiento - 0.5) * 0.3;
   x.margen = limitar(x.margen + (margenObjetivo - x.margen) * 0.03 + normal(az) * 0.005, -1.5, 0.45);
-  x.caja = redondear(x.caja * infl + (x.ventasAnuales / 12) * x.margen);
+  if (!x.biotec) x.caja = redondear(x.caja * infl + (x.ventasAnuales / 12) * x.margen);
   const s: Suceso[] = [];
-  if (x.caja < 0) {
+  if (x.biotec) s.push(...mesBiotecExterna(p, e, x, infl));
+  else if (x.caja < 0) {
     // Sin caja: si crece, los fondos ponen más (y te diluyen); si no, quiebra.
     if (x.recurrente ? x.crecimiento > 0.25 : x.margen > 0.02 && x.crecimiento > 0.05) {
       const monto = redondear(Math.max(-x.caja, x.ventasAnuales * 0.5));
@@ -429,6 +444,7 @@ export function mesExterna(p: EstadoPartida, e: Empresa): Suceso[] {
       return [{ tipo: 'alerta', titulo: `${e.nombre} quebró`, texto: 'Se quedó sin caja y nadie quiso poner más plata. Tus acciones ya no valen nada.', frena: true }];
     }
   }
+  if (e.estado !== 'sinVos') return s;
   x.valor = valorConMarca(p, e, x);
   x.historial.push({ semana: p.semana, valor: x.valor, ventasAnuales: x.ventasAnuales });
   if (x.historial.length > 240) x.historial.splice(0, x.historial.length - 240);
@@ -437,6 +453,49 @@ export function mesExterna(p: EstadoPartida, e: Empresa): Suceso[] {
   const anios = (p.semana - primera) / 52;
   const prob = x.valor > 0 ? 0.008 + 0.004 * Math.max(0, anios - 5) : 0;
   if (sucede(az, prob)) s.push(...venderSinVos(p, e, redondear(x.valor * entre(az, 0.85, 1.3))));
+  return s;
+}
+
+/**
+ * Una biotecnológica sin vos: gasta en sus ensayos, de vez en cuando uno de sus candidatos tiene un
+ * resultado (sube o se desploma lo que vale) y, cuando se queda sin caja, levanta plata si lo que tiene vale
+ * la pena; si no, cierra.
+ */
+function mesBiotecExterna(p: EstadoPartida, e: Empresa, x: EmpresaExterna, infl: number): Suceso[] {
+  const b = x.biotec!;
+  const az = p.azar.inversion;
+  const moneda = monedaDe(e.pais);
+  const s: Suceso[] = [];
+  b.gastoMensual = redondear(b.gastoMensual * infl);
+  x.caja = redondear(x.caja * infl + x.ventasAnuales / 12 - b.gastoMensual);
+  b.pipeline = redondear(b.pipeline * infl);
+  if (b.pipeline > 0 && sucede(az, 1 / 9)) {
+    if (sucede(az, 0.5)) {
+      const f = entre(az, 1.3, 1.9);
+      b.pipeline = redondear(b.pipeline * f);
+      s.push({ tipo: 'empresa', titulo: `${e.nombre}: un ensayo salió bien`, texto: `Uno de sus candidatos pasó de etapa: lo que valen sus candidatos sube ${formatoPorcentaje(f - 1, 0)}.`, frena: false });
+    } else {
+      const f = entre(az, 0.3, 0.7);
+      b.pipeline = redondear(b.pipeline * f);
+      s.push({ tipo: 'empresa', titulo: `${e.nombre}: un ensayo falló`, texto: `Uno de sus candidatos no funcionó: lo que valen sus candidatos cae ${formatoPorcentaje(1 - f, 0)}.`, frena: false });
+    }
+  }
+  if (x.caja < 0) {
+    if (b.pipeline > b.gastoMensual * 18) {
+      // Los fondos ponen para dos años más de ensayos, con descuento porque la empresa necesita la plata.
+      const monto = redondear(Math.max(-x.caja, b.gastoMensual * 24));
+      const pre = Math.max(1, redondear(b.pipeline * 0.6 * humorPara(p, e)));
+      diluirSinVos(p, e, monto, pre);
+      x.caja += monto;
+      s.push({ tipo: 'empresa', titulo: `${e.nombre} levantó ${formatoMoneda(monto, moneda)} sin vos`, texto: `Entraron inversores nuevos para seguir con los ensayos, a una valuación de ${formatoMoneda(pre, moneda)} antes de la plata: tu parte se diluye.`, frena: false });
+    } else {
+      e.estado = 'quebrada';
+      e.semanaFin = p.semana;
+      e.motivoFin = 'Cerró después de que te fuiste';
+      e.externa = { ...x, valor: 0 };
+      return [...s, { tipo: 'alerta', titulo: `${e.nombre} cerró`, texto: 'Se quedó sin caja y lo que quedaba de sus candidatos no convenció a nadie de poner más plata. Tus acciones ya no valen nada.', frena: true }];
+    }
+  }
   return s;
 }
 

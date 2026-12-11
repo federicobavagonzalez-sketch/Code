@@ -5,6 +5,7 @@ import { OperacionAlarmas } from '../familias/OperacionAlarmas';
 import { OperacionApp } from '../familias/OperacionApp';
 import { OperacionGastronomia } from '../familias/OperacionGastronomia';
 import { OperacionIndustria } from '../familias/OperacionIndustria';
+import { OperacionBiotec } from '../familias/OperacionBiotec';
 import { OperacionHogar } from '../familias/OperacionHogar';
 import { OperacionLicencias } from '../familias/OperacionLicencias';
 import { OperacionOnline } from '../familias/OperacionOnline';
@@ -86,6 +87,7 @@ export function Operacion() {
       {e.operacion.tipo === 'ropa' && <OperacionRopa e={e} />}
       {e.operacion.tipo === 'online' && <OperacionOnline e={e} />}
       {e.operacion.tipo === 'industria' && <OperacionIndustria e={e} />}
+      {e.operacion.tipo === 'biotec' && <OperacionBiotec e={e} />}
     </div>
   );
 }

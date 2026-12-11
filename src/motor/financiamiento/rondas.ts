@@ -18,6 +18,8 @@ export { deUSD };
 import { gastar } from '../empresa/finanzas';
 import { mesesDeCaja } from '../empresa/valuacion';
 import { esRecurrente, familiaDe } from '../familias';
+import { datosRubro as datosBiotec } from '../familias/biotec';
+import { humorBiotec } from '../mundo/economia';
 import { elegir, enteroEntre, normal, sucede } from '../nucleo/azar';
 import { formatoMoneda, formatoNumero, formatoPorcentaje, redondear, type Centavos } from '../nucleo/dinero';
 import type { ContactoInversor, Director, Empresa, EstadoPartida, ProcesoRonda, Suceso, TermSheet } from '../tipos';
@@ -49,10 +51,10 @@ export function invierteEnRubro(inv: Pick<DatosInversor, 'familias' | 'excluyeRu
   return inv.familias.includes(e.familia) && !(inv.excluyeRubros ?? []).includes(e.rubro);
 }
 
-/** Humor del mercado para tu rubro: el de los inversores del país y, en software, el del sector. */
+/** Humor del mercado para tu rubro: el de los inversores del país y, en software y biotecnología, el del sector. */
 export function humorPara(p: EstadoPartida, e: Empresa): number {
   const pais = p.mundo.paises[e.pais].humorInversor;
-  return e.familia === 'software' ? pais * p.mundo.humorSoftware : pais;
+  return e.familia === 'software' ? pais * p.mundo.humorSoftware : e.familia === 'biotec' ? pais * humorBiotec(p.mundo) : pais;
 }
 
 /** 0,5 justo en el mínimo; sube a 0,85 al doble y baja a 0,15 a la mitad. */
@@ -98,6 +100,11 @@ export interface MetricasInversor {
   meses: number;
   clientes: number;
   enMora: boolean;
+  /** Biotecnología: qué tan avanzado está el mejor candidato (0 a 1), lo que vale el pipeline (dólares de hoy), candidatos vivos y reputación científica. */
+  madurez: number;
+  pipelineUSD: number;
+  candidatos: number;
+  reputacion: number;
 }
 
 /** Crecimiento anual a partir de una serie mensual (en dólares, para no confundir inflación con crecimiento). */
@@ -175,6 +182,10 @@ export function metricasInversor(p: EstadoPartida, e: Empresa): MetricasInversor
     meses: h.length,
     clientes,
     enMora: e.mora.vencido > 0,
+    madurez: e.familia === 'biotec' ? (ind.etapaMax ?? 0) : 0,
+    pipelineUSD: e.familia === 'biotec' ? (ind.pipelineUSD ?? 0) : 0,
+    candidatos: e.familia === 'biotec' ? (ind.candidatos ?? 0) : 0,
+    reputacion: e.familia === 'biotec' ? (ind.reputacion ?? 0) : 0,
   };
 }
 
@@ -182,8 +193,8 @@ export function metricasInversor(p: EstadoPartida, e: Empresa): MetricasInversor
 export function numerosMostrados(m: MetricasInversor, presentacion: ProcesoRonda['presentacion']): MetricasInversor {
   if (presentacion === 'honesta') return { ...m };
   if (presentacion === 'optimista') {
-    // Proyectar el mes en curso y contar contratos firmados que todavía no facturan.
-    return { ...m, arrUSD: m.arrUSD * 1.08, crecimiento: m.crecimiento > 0 ? m.crecimiento * 1.25 : m.crecimiento, ventasUSD: m.ventasUSD * 1.05 };
+    // Proyectar el mes en curso y contar contratos firmados que todavía no facturan (en biotecnología: suponer el mejor escenario del ensayo).
+    return { ...m, arrUSD: m.arrUSD * 1.08, crecimiento: m.crecimiento > 0 ? m.crecimiento * 1.25 : m.crecimiento, ventasUSD: m.ventasUSD * 1.05, pipelineUSD: m.pipelineUSD * 1.15 };
   }
   // Maquillar: contar clientes en prueba como pagos, esconder cancelaciones, correr gastos de mes.
   return {
@@ -195,6 +206,8 @@ export function numerosMostrados(m: MetricasInversor, presentacion: ProcesoRonda
     margenEbitda: m.margenEbitda + 0.08,
     nrr: m.nrr > 0 ? m.nrr + 0.12 : 0,
     multiploQuema: m.multiploQuema * 0.7,
+    // Biotecnología: mostrar solo los pacientes a los que les fue bien y un mercado inflado.
+    pipelineUSD: m.pipelineUSD * 1.45,
   };
 }
 
@@ -203,7 +216,11 @@ export function puntajeEquipo(p: EstadoPartida, e: Empresa): { valor: number; pa
   const f = p.fundador;
   const h = f.habilidades;
   const pesos: Record<string, number> =
-    e.familia === 'software' ? { tecnica: 0.3, ventas: 0.25, gestion: 0.2, liderazgo: 0.15, finanzas: 0.1 } : { gestion: 0.3, ventas: 0.25, tecnica: 0.15, liderazgo: 0.15, finanzas: 0.15 };
+    e.familia === 'software'
+      ? { tecnica: 0.3, ventas: 0.25, gestion: 0.2, liderazgo: 0.15, finanzas: 0.1 }
+      : e.familia === 'biotec'
+        ? { tecnica: 0.45, gestion: 0.2, finanzas: 0.15, liderazgo: 0.1, ventas: 0.1 }
+        : { gestion: 0.3, ventas: 0.25, tecnica: 0.15, liderazgo: 0.15, finanzas: 0.15 };
   let base = 0;
   for (const [k, w] of Object.entries(pesos)) base += (w * h[k as keyof typeof h]) / 100;
   const conoc = f.conocimiento[e.familia] / 100;
@@ -257,7 +274,9 @@ export function evaluarEtapa(p: EstadoPartida, e: Empresa, etapa: EtapaRonda, m:
   const eq = puntajeEquipo(p, e);
   const comp: ComponentePuntaje[] = [];
   const faltan: string[] = [];
-  const min = d.minimos;
+  const biotec = e.familia === 'biotec' ? d.biotec : undefined;
+  // En biotecnología no se pide vender: se pide que la ciencia haya avanzado.
+  const min = e.familia === 'biotec' ? {} : d.minimos;
   const add = (id: string, nombre: string, valor: number, peso: number, texto: string, motivo: string) => comp.push({ id, nombre, valor: limitar(valor, 0, 1), peso, texto, motivo });
 
   if (min.productoLanzado && !m.productoLanzado) faltan.push(e.familia === 'software' ? 'Tener el producto lanzado y clientes usándolo.' : 'Estar vendiendo.');
@@ -270,9 +289,28 @@ export function evaluarEtapa(p: EstadoPartida, e: Empresa, etapa: EtapaRonda, m:
   if (min.ebitdaUSD && m.ebitdaUSD < exig(min.ebitdaUSD)) faltan.push(`EBITDA anual de al menos ${usd(exig(min.ebitdaUSD))} (hoy: ${usd(m.ebitdaUSD)}).`);
   if (min.margenEbitda && m.margenEbitda < min.margenEbitda) faltan.push(`Margen EBITDA de al menos ${formatoPorcentaje(min.margenEbitda, 0)} (hoy: ${formatoPorcentaje(m.margenEbitda, 0)}).`);
 
+  if (biotec && m.madurez < biotec.madurez) faltan.push(`Tener un candidato que haya llegado al menos a: ${etapaParaMadurez(e, biotec.madurez)}.`);
+
   const crecTxt = m.crecimientoConocido ? formatoPorcentaje(m.crecimiento, 0) : 'sin datos';
   const nivelCrec = (minimo: number) => (m.crecimientoConocido ? limitar(0.5 + 0.5 * Math.log2(Math.max(0.01, 1 + m.crecimiento) / (1 + minimo)), 0, 1) : 0.3);
   const equipoMotivo = 'Todavía no los convence el equipo: quieren ver más experiencia en el rubro o alguien fuerte al lado tuyo.';
+  if (biotec) {
+    const temprana = d.orden <= 2;
+    const ref = exig(biotec.pipelineUSD);
+    const masAvanzado = etapaParaMadurez(e, Math.max(m.madurez, 0));
+    add(
+      'ciencia',
+      'Etapa de la ciencia',
+      0.5 + (m.madurez - biotec.madurez) * 3,
+      0.3,
+      `Tu candidato más avanzado está en: ${m.madurez >= 1 ? 'el mercado' : masAvanzado} (para una ${d.nombre} se espera al menos: ${etapaParaMadurez(e, biotec.madurez)}).`,
+      'Les parece temprano: quieren ver un candidato más avanzado antes de poner esta plata.',
+    );
+    add('pipeline', 'Valor esperado', nivel(m.pipelineUSD, ref), temprana ? 0.2 : 0.35, `Lo que valen tus candidatos, pesado por las chances de llegar: ${usd(m.pipelineUSD)} (lo típico en esta etapa: ${usd(ref)}).`, 'Les parece que lo que tenés vale poco para el tamaño de la ronda: el mercado es chico o las chances, bajas.');
+    add('cartera', 'Cartera', nivel(m.candidatos, 3), 0.1, `${formatoNumero(m.candidatos, 0)} candidatos en curso.`, 'Todo depende de un solo candidato: si falla un ensayo, no queda nada.');
+    add('resultados', 'Resultados', m.reputacion / 100, 0.1, `Reputación científica: ${formatoNumero(m.reputacion, 0)}/100 (sube con ensayos que salen bien y publicaciones).`, 'Todavía no tienen resultados tuyos para mirar.');
+    add('equipo', 'Equipo', limitar(eq.valor + (temprana ? 0 : Math.min(0.2, e.equipo.ejecutivos.length * 0.06)), 0, 1), temprana ? 0.3 : 0.15, `Equipo: ${formatoNumero(eq.valor * 100, 0)}/100${temprana ? '' : ` y ${e.equipo.ejecutivos.length} ejecutivos`}.`, temprana ? equipoMotivo : 'Quieren un equipo directivo armado: alguien que haya llevado ensayos y hablado con la agencia.');
+  } else
   switch (etapa) {
     case 'preseed': {
       add('equipo', 'Equipo', eq.valor, 0.6, `Equipo: ${formatoNumero(eq.valor * 100, 0)}/100.`, equipoMotivo);
@@ -327,7 +365,7 @@ export function evaluarEtapa(p: EstadoPartida, e: Empresa, etapa: EtapaRonda, m:
     }
   }
   let puntaje = comp.reduce((s, c) => s + c.valor * c.peso, 0) / Math.max(0.0001, comp.reduce((s, c) => s + c.peso, 0));
-  const pasos = [`Qué miran en una ${d.nombre}: ${d.queMiran}`, ...comp.map((c) => `${c.texto} → ${formatoNumero(c.valor * 100, 0)}/100 (pesa ${formatoPorcentaje(c.peso, 0)}).`)];
+  const pasos = [`Qué miran en una ${d.nombre}: ${biotec?.queMiran ?? d.queMiran}`, ...comp.map((c) => `${c.texto} → ${formatoNumero(c.valor * 100, 0)}/100 (pesa ${formatoPorcentaje(c.peso, 0)}).`)];
   pasos.push(`Puntaje por tus números: ${formatoNumero(puntaje * 100, 0)}/100.`);
   if (m.mesesCaja < 3) {
     puntaje -= 0.08;
@@ -406,6 +444,18 @@ export function evaluarEtapa(p: EstadoPartida, e: Empresa, etapa: EtapaRonda, m:
     preMoney,
     pasos: [...pasos, ...eq.pasos.map((x) => `Equipo: ${x}`)],
   };
+}
+
+function etapasBiotecMasLargas(e: Empresa): { nombre: string }[] {
+  return e.familia === 'biotec' ? datosBiotec(e).etapas : [];
+}
+
+/** El nombre de la etapa de los candidatos que corresponde a un grado de avance (0 a 1). */
+export function etapaParaMadurez(e: Empresa, madurez: number): string {
+  const et = etapasBiotecMasLargas(e);
+  if (madurez >= 1 || et.length === 0) return 'en el mercado';
+  const i = Math.min(et.length - 1, Math.ceil(madurez * et.length - 1e-9));
+  return et[i].nombre;
 }
 
 /** Etapas que tienen sentido para el rubro, en orden. */
@@ -592,6 +642,7 @@ function aRegistro(m: MetricasInversor): Record<string, number> {
     multiploQuema: m.multiploQuema,
     clientes: m.clientes,
     productoLanzado: m.productoLanzado ? 1 : 0,
+    pipelineUSD: m.pipelineUSD,
   };
 }
 
@@ -608,6 +659,7 @@ function deRegistro(r: Record<string, number>, real: MetricasInversor): Metricas
     multiploQuema: r.multiploQuema ?? real.multiploQuema,
     clientes: r.clientes ?? real.clientes,
     productoLanzado: (r.productoLanzado ?? 0) > 0 || real.productoLanzado,
+    pipelineUSD: r.pipelineUSD ?? real.pipelineUSD,
   };
 }
 
@@ -1195,7 +1247,17 @@ function revisarDiligencia(p: EstadoPartida, e: Empresa, ts: TermSheet): Suceso[
     baja = Math.max(baja, 0.15);
     pRetiro = Math.max(pRetiro, 0.25);
   }
-  const caida = esRecurrente(e) ? (mostrado.arrUSD > 0 ? real.arrUSD / mostrado.arrUSD : 1) : mostrado.ventasUSD > 0 ? real.ventasUSD / mostrado.ventasUSD : 1;
+  const caida = esRecurrente(e)
+    ? mostrado.arrUSD > 0
+      ? real.arrUSD / mostrado.arrUSD
+      : 1
+    : e.familia === 'biotec'
+      ? mostrado.pipelineUSD > 0
+        ? real.pipelineUSD / mostrado.pipelineUSD
+        : 1
+      : mostrado.ventasUSD > 0
+        ? real.ventasUSD / mostrado.ventasUSD
+        : 1;
   if (ts.presentacion === 'honesta' && caida < 0.85) {
     hallazgos.push('Los números empeoraron mientras negociaban.');
     baja = Math.max(baja, 0.15);
@@ -1364,6 +1426,16 @@ function fijarPlan(p: EstadoPartida, e: Empresa, ts: TermSheet): string[] {
   const real = metricasInversor(p, e);
   const mostrado = deRegistro(ts.mostrado, real);
   const software = esRecurrente(e);
+  if (e.familia === 'biotec') {
+    // En biotecnología no hay ventas que prometer: se promete que la ciencia avance y que los candidatos valgan más.
+    const inicial = real.pipelineUSD;
+    const base = Math.max(mostrado.pipelineUSD, real.pipelineUSD);
+    const objetivo = Math.max(base * 1.3, inicial * 1.15, 1);
+    e.financiamiento.directorio.plan = { metrica: 'pipelineUSD', nombre: 'Valor esperado de tus candidatos', inicial, objetivo, desde: p.semana, hasta: p.semana + 52 };
+    return [
+      `El plan que aprobó el directorio: que tus candidatos valgan ${usd(objetivo)} en un año (hoy: ${usd(inicial)}), pesando cada uno por sus chances de llegar. Se logra avanzando de etapa y con resultados buenos; un ensayo que falla lo baja de golpe.${ts.presentacion === 'maquillada' ? ' Ojo: el objetivo sale de los números que mostraste.' : ''}`,
+    ];
+  }
   // Lo que mostraste, con un techo: nadie firma triplicar más de una vez por año.
   const crec = software ? limitar(mostrado.crecimiento * 0.8, 0.5, 2) : limitar(mostrado.crecimiento * 0.8, 0.15, 0.6);
   const inicial = software ? real.arrUSD : real.ventasUSD;

@@ -14,6 +14,7 @@ import { MESES_POR_SEMANA, SEMANAS_POR_ANIO } from '../nucleo/calendario';
 import { formatoMoneda, formatoNumero, formatoPorcentaje, redondear, type Centavos } from '../nucleo/dinero';
 import { metrica, type Metrica, type ValorExplicado } from '../nucleo/explicacion';
 import { crearMercado } from '../mercado/demanda';
+import { humorBiotec } from '../mundo/economia';
 import { area, areaDelFundador, bonusCargo, capacidadArea, indemnizacion, personas, sueldoArea } from '../empresa/equipo';
 import { actualizarConocimiento, efectoCanal } from '../empresa/marketing';
 import { comprarBien, gastar, valorLibrosBienes, vender } from '../empresa/finanzas';
@@ -1557,7 +1558,7 @@ function valuar(p: EstadoPartida, e: Empresa): ValorExplicado {
   const [m0, m1] = esDispositivo(e) ? [3, 6] : [3, 8];
   const mult = limitar(m0 + (m1 - m0) * (0.4 + crec * 1.5), m0, m1);
   const porVentas = redondear(ventas * mult);
-  const ajuste = p.mundo.paises[e.pais].humorInversor * (e.pais === 'AR' ? 0.75 : 1);
+  const ajuste = p.mundo.paises[e.pais].humorInversor * humorBiotec(p.mundo) * (e.pais === 'AR' ? 0.75 : 1);
   const base = Math.max(pipeline + plataforma, porVentas);
   const neto = e.libro.saldos.caja + e.libro.saldos.deudaBancaria + e.libro.saldos.cuentasPorPagar + Math.max(0, e.libro.saldos.cuentasPorCobrar);
   const activos = Math.max(0, redondear(valorLibrosBienes(e) * 0.4) + neto);
@@ -1568,7 +1569,7 @@ function valuar(p: EstadoPartida, e: Empresa): ValorExplicado {
       `${D.palabras.candidatos[0].toUpperCase()}${D.palabras.candidatos.slice(1)} (valor esperado de cada uno, rNPV): ${formatoMoneda(pipeline, moneda)}`,
       `Plataforma (${cientificos} ${D.palabras.cientificos} que pueden encontrar más): ${formatoMoneda(plataforma, moneda)}`,
       ventas > 0 ? `Por ventas: ${formatoMoneda(ventas, moneda)} por año × ${formatoNumero(mult, 1)} = ${formatoMoneda(porVentas, moneda)} (se toma lo que sea más alto)` : 'Sin ventas todavía: vale por lo que podría pasar',
-      `× humor de los inversores${e.pais === 'AR' ? ' y riesgo país' : ''} (${formatoNumero(ajuste, 2)})`,
+      `× humor de los inversores con la biotecnología (sube con las tecnológicas y baja cuando suben las tasas)${e.pais === 'AR' ? ' y riesgo país' : ''} (${formatoNumero(ajuste, 2)})`,
       `+ caja y lo que te deben, − deudas y proveedores: ${formatoMoneda(neto, moneda)}`,
       `Valuación: ${formatoMoneda(valor, moneda)}`,
     ],

@@ -10,7 +10,7 @@ import type { DatosInversor, EtapaRonda, Instrumento, TipoInversor } from '../..
 import { evaluarAmigosFamilia, porcentajeFundador, totalAcciones } from '../../motor/empresa/accionistas';
 import { deUSD, monedaDe } from '../../motor/contexto';
 import { accionesFundadorNoGanadas, tablaCapital } from '../../motor/financiamiento/capital';
-import { aprobacion, controlasComunes, esperadoDelPlan, tieneDirectorio, votacionDespido } from '../../motor/financiamiento/directorio';
+import { aprobacion, controlasComunes, esperadoDelPlan, tieneDirectorio, valorDelPlan, votacionDespido } from '../../motor/financiamiento/directorio';
 import { atractivoCampania, ofertaDeudaVenture, plataformasCrowdfunding, programasPara } from '../../motor/financiamiento/fuentes';
 import {
   cerrarRonda,
@@ -740,7 +740,7 @@ function Directorio({ e }: { e: Empresa }) {
           <div className="tarjeta pila">
             <h2>Lo que prometiste</h2>
             {dir.plan ? (() => {
-              const actual = dir.plan.metrica === 'arrUSD' ? m.arrUSD : m.ventasUSD;
+              const actual = valorDelPlan(dir.plan.metrica, m);
               const esperado = esperadoDelPlan(dir.plan, p.semana);
               return (
                 <>

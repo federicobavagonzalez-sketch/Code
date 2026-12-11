@@ -1279,6 +1279,11 @@ export interface DatosEtapa {
   pesoNumeros?: number;
   /** Software: cuánta plata quemada por cada dólar nuevo de ingresos recurrentes se tolera en esta etapa. */
   quemaTolerada?: number;
+  /**
+   * Biotecnología: qué tan avanzado tiene que estar tu mejor candidato (0 = descubriendo, 1 = en el
+   * mercado; es la etapa en curso sobre el total de etapas) y cuánto suele valer el pipeline en esta etapa.
+   */
+  biotec?: { madurez: number; pipelineUSD: number; queMiran: string };
 }
 
 export type TipoPrograma = 'aceleradora' | 'subsidio' | 'concurso';

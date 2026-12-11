@@ -160,7 +160,7 @@ export function postularPrograma(p: EstadoPartida, e: Empresa, programaId: strin
 /** Puntaje para un programa: el equipo y la tracción, con más peso del papeleo en los subsidios. */
 function puntajePrograma(p: EstadoPartida, e: Empresa, prog: DatosPrograma): number {
   const eq = puntajeEquipo(p, e).valor;
-  const etapa: EtapaRonda = e.familia === 'software' ? 'preseed' : 'angeles';
+  const etapa: EtapaRonda = e.familia === 'software' || e.familia === 'biotec' ? 'preseed' : 'angeles';
   const tr = evaluarEtapa(p, e, etapa).puntaje;
   if (prog.tipo === 'subsidio') {
     const papeles = p.fundador.habilidades.finanzas / 100 + (e.equipo.ejecutivos.some((x) => x.cargo === 'finanzas') ? 0.2 : 0);

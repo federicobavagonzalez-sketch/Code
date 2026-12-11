@@ -1624,6 +1624,8 @@ export interface EmpresaExterna {
   valor: Centavos;
   /** Recurrente (software) o no. */
   recurrente: boolean;
+  /** Biotecnología: lo que valen sus candidatos (pesados por sus chances) y lo que gasta por mes. */
+  biotec?: { pipeline: Centavos; gastoMensual: Centavos };
   historial: { semana: number; valor: Centavos; ventasAnuales: Centavos }[];
 }
 

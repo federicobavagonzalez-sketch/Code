@@ -171,6 +171,15 @@ function cierreMensualPais(p: EstadoPais, d: DatosPais, f: Fecha, az: EstadoAzar
 }
 
 /** Clima por ciudad: anomalía de temperatura con memoria y olas de calor en verano. */
+/**
+ * Clima de mercado para la biotecnología (euforia > 1, sequía < 1): acompaña al de las tecnológicas, pero
+ * sufre más cuando suben las tasas de EE. UU., porque sus ganancias están a muchos años.
+ */
+export function humorBiotec(mundo: EstadoMundo): number {
+  const tasa = mundo.paises.US.tasaBase;
+  return Math.max(0.4, Math.min(2, 0.5 + 0.5 * mundo.humorSoftware - 5 * (tasa - 0.04)));
+}
+
 export function avanzarClima(mundo: EstadoMundo, f: Fecha, az: EstadoAzar): Suceso[] {
   const sucesos: Suceso[] = [];
   for (const p of Object.values(PAISES)) {
