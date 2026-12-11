@@ -3,7 +3,7 @@
 
 import { useMemo, useState } from 'react';
 import { PAISES } from '../../datos/paises';
-import type { DatosRubroGastronomia, DatosRubroIndustria, DatosRubroOnline, DatosRubroRapida, DatosRubroRopa, DatosRubroSuper, RubroId, Segmento } from '../../datos/tipos';
+import type { DatosRubroBiotec, DatosRubroGastronomia, DatosRubroIndustria, DatosRubroOnline, DatosRubroRapida, DatosRubroRopa, DatosRubroSuper, RubroId, Segmento } from '../../datos/tipos';
 import { desdeUSD, importadoUSD, monedaDe, RUBROS } from '../../motor/contexto';
 import { costoDeVidaHoy } from '../../motor/fundador';
 import { formatoMoneda, formatoPorcentaje } from '../../motor/nucleo/dinero';
@@ -29,6 +29,8 @@ const QUE_TIENE: Partial<Record<RubroId, string>> = {
   marcaOnline: 'Una marca de cosmética natural sin local: un laboratorio fabrica, un depósito despacha y vos vendés por internet. Cobrás al instante, pero el laboratorio cobra por adelantado y tarda meses, con un lote mínimo. Cada visita de anuncios se paga en una subasta y sale más cara cuanto más querés crecer. Clave: que los clientes vuelvan a comprar.',
   electrodomesticos: 'Una fábrica que arma aires acondicionados split: un galpón, una línea con gente y kits que se importan. Podés fabricar para otras marcas (te mandan los kits y te pagan el armado) o vender tu marca en cadenas, que pagan a 90 días: mucho más margen, pero hace falta mucha caja. Clave: tener la planta llena, pocas fallas y no quedarte sin plata en el invierno.',
   indumentaria: 'Un taller de costura: mesas de corte, máquinas de coser y mucha gente. Podés coser pedidos de otras marcas con fecha de entrega o hacer tu colección para mayoristas y casas de ropa. La tela se compra antes y se cobra después. Clave: llenar el taller, entregar a tiempo y, con colección propia, acertar con la temporada.',
+  medicamentos: 'Una biotecnológica: traés una molécula de la universidad y la llevás por el laboratorio, los animales y tres fases de ensayos en personas. Cada etapa cuesta más que la anterior y la mayoría falla; el que llega vale cientos de millones. Casi no hay ventas por años: se vive de inversores, subsidios y licencias a farmacéuticas. Clave: elegir qué candidatos seguir, cuándo licenciarlos y no quedarte sin caja antes del resultado.',
+  dispositivos: 'Equipos médicos: diseñás, probás en banco y pedís la aprobación; los de alto riesgo necesitan además un ensayo clínico. Llegan al mercado antes que un medicamento y el negocio está en los descartables que los hospitales compran todos los meses. Clave: pocos productos bien elegidos, aprobaciones a tiempo y vendedores que convenzan a los comités de los hospitales.',
   ropa: 'Un local a la calle con vidriera, vendedores y una colección que hay que encargar meses antes sin saber si va a gustar. Lo que no se vende se rebaja y lo que sobra se liquida. Clave: acertar con la moda, comprar la cantidad justa y rebajar a tiempo.',
 };
 
@@ -49,6 +51,7 @@ export function FundarEmpresa() {
   const [rubro, setRubro] = useState<RubroId>('saas');
   const r = RUBROS[rubro];
   const fabrica = r.familia === 'industria';
+  const bio = r.familia === 'biotec';
   const [modelo, setModelo] = useState(r.modelos[0].id);
   const [cliente, setCliente] = useState(r.clientes[0].id);
   const [segmento, setSegmento] = useState<Segmento>('intermedio');
@@ -62,6 +65,7 @@ export function FundarEmpresa() {
   const [ubicacionRopa, setUbicacionRopa] = useState('calle');
   const [arranqueOnline, setArranqueOnline] = useState('estrella');
   const [arranqueFabrica, setArranqueFabrica] = useState('taller');
+  const [arranqueBio, setArranqueBio] = useState('incubadora');
   const [mesas, setMesas] = useState(56);
   const [nombre, setNombre] = useState('');
   const [logo, setLogo] = useState<Logo>({ forma: 'circulo', color: COLORES[0], colorFondo: FONDOS[0], inicial: 'A' });
@@ -92,7 +96,7 @@ export function FundarEmpresa() {
     ciudad,
     nicho: rubro === 'restaurante' ? nicho : undefined,
     ubicacion: rubro === 'restaurante' ? ubicacion : rubro === 'comidaRapida' ? ubicacionRapida : rubro === 'supermercado' ? ubicacionSuper : rubro === 'ropa' ? ubicacionRopa : undefined,
-    formato: rubro === 'comidaRapida' ? formatoRapido : rubro === 'supermercado' ? formatoSuper : rubro === 'marcaOnline' ? arranqueOnline : fabrica ? arranqueFabrica : undefined,
+    formato: rubro === 'comidaRapida' ? formatoRapido : rubro === 'supermercado' ? formatoSuper : rubro === 'marcaOnline' ? arranqueOnline : fabrica ? arranqueFabrica : bio ? arranqueBio : undefined,
     mesas: rubro === 'restaurante' ? mesas : undefined,
     sociedad,
     aporte,
@@ -112,6 +116,7 @@ export function FundarEmpresa() {
   const ropa = RUBROS.ropa as DatosRubroRopa;
   const online = RUBROS.marcaOnline as DatosRubroOnline;
   const datosFabrica = fabrica ? (RUBROS[rubro] as DatosRubroIndustria) : null;
+  const datosBio = bio ? (RUBROS[rubro] as DatosRubroBiotec) : null;
   const puedeSeguir = paso !== 3 || (nombre.trim().length >= 2 && nombre.trim().length <= 40);
   const fundar = () => {
     const res = hacer({ tipo: 'fundarEmpresa', config });
@@ -164,7 +169,8 @@ export function FundarEmpresa() {
             </div>
           </div>
           {!fabrica && (<div>
-            <h2>¿A quién le vendés?</h2>
+            <h2>{rubro === 'medicamentos' ? '¿Qué enfermedades vas a buscar?' : rubro === 'dispositivos' ? '¿Cómo llegás a los hospitales?' : '¿A quién le vendés?'}</h2>
+            {rubro === 'medicamentos' && <p className="secundario chico" style={{ margin: '4px 0 0' }}>Es hacia dónde apuntan tus científicos cuando buscan candidatos nuevos (se puede cambiar después). El primero lo traés de la universidad.</p>}
             <div className="opciones" style={{ marginTop: 8 }}>
               {r.clientes.map((m) => (
                 <button key={m.id} className={`opcion ${cliente === m.id ? 'activo' : ''}`} onClick={() => setCliente(m.id)}>
@@ -179,7 +185,11 @@ export function FundarEmpresa() {
           )}
           <div>
             <h2>¿Barato, intermedio o premium?</h2>
-            <p className="secundario chico" style={{ margin: '4px 0 8px' }}>Lo barato vende más volumen pero con menos margen y clientes que se van por un peso. Lo premium vende menos, a clientes más fieles, y exige más calidad.</p>
+            <p className="secundario chico" style={{ margin: '4px 0 8px' }}>
+              {bio
+                ? 'El precio de lo que llegues a vender. Más barato: los seguros y los hospitales lo aceptan antes y llega a más pacientes. Más caro: deja más por cada uno, pero llega a menos.'
+                : 'Lo barato vende más volumen pero con menos margen y clientes que se van por un peso. Lo premium vende menos, a clientes más fieles, y exige más calidad.'}
+            </p>
             <Segmentado
               etiqueta="Segmento"
               opciones={[{ id: 'barato', nombre: 'Barato' }, { id: 'intermedio', nombre: 'Intermedio' }, { id: 'premium', nombre: 'Premium' }]}
@@ -324,6 +334,30 @@ export function FundarEmpresa() {
                   );
                 })}
               </div>
+            </div>
+          )}
+          {datosBio && (
+            <div>
+              <h2>¿Dónde investigás?</h2>
+              <p className="secundario chico">
+                Los equipos se importan y se pagan al contado. Tu primer {datosBio.palabras.candidato} viene de la universidad: la primera etapa ya está adelantada y sale la mitad, pero la universidad se queda con {formatoPorcentaje(datosBio.universidad.regalia, 0)} de las ventas y {formatoPorcentaje(datosBio.universidad.parteLicencias, 0)} de lo que cobres por licenciarlo.
+              </p>
+              <div className="opciones" style={{ marginTop: 8 }}>
+                {datosBio.arranques.map((x) => (
+                  <button key={x.id} className={`opcion ${arranqueBio === x.id ? 'activo' : ''}`} onClick={() => setArranqueBio(x.id)}>
+                    <span className="t">{x.nombre}</span>
+                    <span className="d">{x.descripcion}</span>
+                    <span className="d">
+                      Equipos: unos {formatoMoneda(importadoUSD(p, f.pais, x.equiposUSD), moneda)}
+                      {x.obraUSD > 0 ? ` · obra: ${formatoMoneda(desdeUSD(p, f.pais, x.obraUSD, 'obras'), moneda)} + IVA (${x.semanasObra} semanas)` : ''} · alquiler {formatoMoneda(desdeUSD(p, f.pais, x.alquilerUSD, 'alquileres'), moneda)}/mes{x.porPuesto ? ' por cada mesada ocupada' : ''} · entran {x.maxCientificos} {datosBio.palabras.cientificos}
+                      {x.cientificosIniciales > 0 ? ` (se buscan ${x.cientificosIniciales} para arrancar)` : ''}
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <p className="nota aviso chico" style={{ marginTop: 8 }}>
+                Un {datosBio.palabras.candidato} tarda años y millones en llegar. Con tus ahorros alcanza para empezar; para seguir vas a necesitar inversores, subsidios o un socio grande (desde Financiamiento y desde el Pipeline).
+              </p>
             </div>
           )}
           {rubro === 'ropa' && (

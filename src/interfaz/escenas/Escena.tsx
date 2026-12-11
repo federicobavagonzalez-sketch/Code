@@ -20,6 +20,8 @@ const COLOR_ROL: Record<string, string> = {
   contenido: '#c2577a',
   operario: '#3a6ea5',
   calidad: '#2f9e85',
+  cientifico: '#f4f6f8',
+  clinica: '#5c8fd6',
 };
 
 const TEXTO_ALERTA: Record<string, string> = {
@@ -43,6 +45,8 @@ const TEXTO_ALERTA: Record<string, string> = {
   corte: '⚠ Cortes de luz',
   rotura: '⚠ Máquina rota',
   faltaInsumo: '⚠ Sin insumos: la línea espera',
+  fracaso: '✗ Un resultado salió mal',
+  frenado: '⚠ Un ensayo está frenado',
 };
 
 function Persona({ x, y, color, activa, esc = 1, gorro = false, delay = 0 }: { x: number; y: number; color: string; activa?: boolean; esc?: number; gorro?: boolean; delay?: number }) {
@@ -796,6 +800,137 @@ function Fabrica({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nombre
   );
 }
 
+// ---------------- Biotecnología: laboratorio ----------------
+
+/** Un frasco de laboratorio (medicamentos) o un prototipo con pantalla (dispositivos). */
+function Muestra({ x, y, dispositivo, color }: { x: number; y: number; dispositivo: boolean; color: string }) {
+  if (dispositivo)
+    return (
+      <g transform={`translate(${x},${y})`}>
+        <rect x={-6} y={-9} width={12} height={9} rx={1.5} fill="#cfd8dc" stroke="#78909c" strokeWidth={0.6} />
+        <rect x={-4} y={-7} width={8} height={4} fill={color} opacity={0.85} />
+      </g>
+    );
+  return (
+    <g transform={`translate(${x},${y})`}>
+      <path d="M-2 -10 L2 -10 L2 -6 L5 0 L-5 0 L-2 -6 Z" fill="rgba(255,255,255,0.75)" stroke="#90a4ae" strokeWidth={0.6} />
+      <path d="M-3.4 -3 L3.4 -3 L5 0 L-5 0 Z" fill={color} />
+    </g>
+  );
+}
+
+function Laboratorio({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nombre: string }) {
+  const dispositivo = (d.extras.dispositivo ?? 0) > 0;
+  const propio = (d.extras.laboratorio ?? 0) > 0;
+  const ensayos = d.extras.ensayos ?? 0;
+  const mercado = d.extras.mercado ?? 0;
+  const enObra = (d.extras.obra ?? 0) > 0;
+  const exito = (d.extras.exito ?? 0) > 0;
+  const mueve = d.actividad > 0.05 && d.alerta !== 'frenado';
+  const cient = d.personas.find((x) => x.rol === 'cientifico');
+  const clin = d.personas.find((x) => x.rol === 'clinica');
+  const nCient = Math.min(12, cient?.cantidad ?? 0);
+  const nClin = Math.min(4, clin?.cantidad ?? 0);
+  const x0 = 24;
+  const ancho = propio ? 400 : 330;
+  const techo = 92;
+  const bancos = Math.max(1, Math.min(4, Math.ceil(Math.max(1, nCient) / 3)));
+  const anchoBanco = Math.min(70, (ancho - 150) / bancos - 10);
+  const colores = ['#7e57c2', '#26a69a', '#ef5350', '#42a5f5', '#ffca28'];
+  return (
+    <g>
+      <rect width={ANCHO} height={ALTO} fill={d.luces ? 'var(--cielo-dia)' : 'var(--cielo-noche)'} />
+      <rect y={186} width={ANCHO} height={74} fill="var(--suelo)" />
+      <rect y={226} width={ANCHO} height={34} fill="#5a5a5a" />
+      {Array.from({ length: 10 }).map((_, i) => (
+        <rect key={i} x={i * 70 + 10} y={241} width={34} height={4} fill="#e8e8e8" />
+      ))}
+      {/* El edificio: en la incubadora, un piso de un edificio compartido; después, tu laboratorio. */}
+      {!propio ? (
+        <g>
+          <rect x={x0} y={22} width={ancho} height={techo - 22} fill="#cfd8dc" stroke="#90a4ae" />
+          {Array.from({ length: 2 }).map((_, f) =>
+            Array.from({ length: 7 }).map((_, k) => <rect key={`${f}-${k}`} x={x0 + 14 + k * ((ancho - 28) / 7)} y={30 + f * 30} width={(ancho - 28) / 7 - 10} height={20} rx={2} fill={(f + k) % 3 === 0 ? '#fff6c8' : '#9fb7c9'} />),
+          )}
+          <rect x={x0 + ancho / 2 - 80} y={8} width={160} height={16} rx={3} fill="#37474f" />
+          <text x={x0 + ancho / 2} y={20} textAnchor="middle" fontSize={10} fontWeight={700} fill="#fff" fontFamily="system-ui, sans-serif">INCUBADORA DE BIOTECNOLOGÍA</text>
+        </g>
+      ) : (
+        <g>
+          <path d={`M${x0 - 6} ${techo} L${x0 + ancho / 2} ${techo - 30} L${x0 + ancho + 6} ${techo} Z`} fill="#b0bec5" stroke="#78909c" />
+          <rect x={x0 + ancho - 70} y={techo - 34} width={10} height={20} fill="#90a4ae" />
+        </g>
+      )}
+      {/* La sala, abierta como una maqueta */}
+      <rect x={x0} y={techo} width={ancho} height={190 - techo} fill={d.luces ? '#f3f7f9' : '#e6e2c8'} stroke="#9aa3ad" />
+      <rect x={x0 + 30} y={techo} width={Math.min(220, ancho - 60)} height={14} fill={logo.color} />
+      <text x={x0 + 30 + Math.min(220, ancho - 60) / 2} y={techo + 11} textAnchor="middle" fontSize={10.5} fontWeight={800} fill="#fff" fontFamily="system-ui, sans-serif">{nombre.slice(0, 28)}</text>
+      {/* Equipo clínico y regulatorio: un escritorio con papeles */}
+      <g transform={`translate(${x0 + 12},${150})`}>
+        <rect x={0} y={10} width={58} height={5} rx={1.5} fill="#a47b52" />
+        <rect x={4} y={15} width={3} height={24} fill="#7d5c3c" />
+        <rect x={51} y={15} width={3} height={24} fill="#7d5c3c" />
+        <rect x={8} y={-4} width={16} height={12} rx={1.5} fill="#2b2f36" />
+        <rect x={30} y={4} width={12} height={6} fill="#fafafa" stroke="#bbb" strokeWidth={0.5} />
+        <rect x={32} y={2} width={12} height={6} fill="#fafafa" stroke="#bbb" strokeWidth={0.5} />
+        {Array.from({ length: nClin }).map((_, k) => (
+          <Persona key={k} x={10 + k * 13} y={30} color={COLOR_ROL.clinica} esc={0.75} activa={mueve && (clin?.ocupacion ?? 0) > 0.3} delay={k * 0.3} />
+        ))}
+      </g>
+      {/* Mesadas con frascos o prototipos y la gente que trabaja en ellas */}
+      {Array.from({ length: bancos }).map((_, b) => {
+        const bx = x0 + 90 + b * (anchoBanco + 10);
+        const gente = Math.max(0, Math.min(3, nCient - b * 3));
+        return (
+          <g key={b}>
+            {Array.from({ length: gente }).map((_, k) => (
+              <Persona key={k} x={bx + 12 + k * ((anchoBanco - 20) / 2)} y={150} color={COLOR_ROL.cientifico} esc={0.8} activa={mueve && (cient?.ocupacion ?? 0) > 0.3} delay={(b + k) * 0.25} />
+            ))}
+            <rect x={bx} y={160} width={anchoBanco} height={6} rx={1.5} fill="#eceff1" stroke="#90a4ae" />
+            <rect x={bx + 2} y={166} width={anchoBanco - 4} height={22} fill="#b0bec5" />
+            {Array.from({ length: Math.max(1, Math.floor(anchoBanco / 16)) }).map((_, k) => (
+              <Muestra key={k} x={bx + 8 + k * 16} y={160} dispositivo={dispositivo} color={colores[(b + k) % colores.length]} />
+            ))}
+          </g>
+        );
+      })}
+      {/* Campana de laboratorio (o banco de pruebas) */}
+      <g transform={`translate(${x0 + ancho - 46},${118})`}>
+        <rect x={0} y={0} width={36} height={70} fill="#cfd8dc" stroke="#78909c" />
+        <rect x={4} y={8} width={28} height={30} fill="rgba(178,235,242,0.7)" stroke="#78909c" strokeWidth={0.6} />
+        {mueve && <circle cx={18} cy={30} r={3} fill={dispositivo ? '#42a5f5' : '#66bb6a'} className="parpadea" />}
+        <text x={18} y={56} textAnchor="middle" fontSize={7} fontWeight={700} fill="#455a64" fontFamily="system-ui, sans-serif">{dispositivo ? 'PRUEBAS' : 'CAMPANA'}</text>
+      </g>
+      {/* Hospital donde se hace el ensayo */}
+      {ensayos > 0 && (
+        <g transform={`translate(${x0 + ancho + 30},${112})`}>
+          <rect x={0} y={0} width={120} height={78} fill="#fafafa" stroke="#b0bec5" />
+          <rect x={48} y={-14} width={24} height={16} fill="#fafafa" stroke="#b0bec5" />
+          <rect x={57} y={-11} width={6} height={10} fill="#e53935" />
+          <rect x={55} y={-9} width={10} height={6} fill="#e53935" />
+          {Array.from({ length: 2 }).map((_, f) =>
+            Array.from({ length: 4 }).map((_, k) => <rect key={`${f}-${k}`} x={10 + k * 27} y={10 + f * 22} width={16} height={12} rx={1.5} fill={d.luces ? '#bbdefb' : '#fff6c8'} />),
+          )}
+          <rect x={48} y={56} width={24} height={22} fill="#90a4ae" />
+          <rect x={10} y={-34} width={100} height={16} rx={4} fill="#1f2a37" />
+          <text x={60} y={-23} textAnchor="middle" fontSize={9} fontWeight={700} fill="#e8f1fb" fontFamily="system-ui, sans-serif">{ensayos === 1 ? 'Ensayo en curso' : `${ensayos} ensayos en curso`}</text>
+        </g>
+      )}
+      {/* Lo que ya se vende sale en camioneta */}
+      {mercado > 0 && <Camioneta x={ensayos > 0 ? 470 : x0 + ancho + 40} y={200} color={logo.color} mueve={mueve} />}
+      {enObra && (
+        <g transform={`translate(${x0 + ancho / 2 - 80},${130})`}>
+          <rect width={160} height={22} rx={6} fill="rgba(0,0,0,0.55)" />
+          <text x={80} y={15} textAnchor="middle" fontSize={11} fill="#fff" fontWeight={700} fontFamily="system-ui, sans-serif">Obra: armando el laboratorio…</text>
+        </g>
+      )}
+      <Tablero x={ANCHO - 166} y={8} items={d.tablero} />
+      {d.alerta && TEXTO_ALERTA[d.alerta] && <Cartel x={ANCHO / 2 - 40} y={propio ? 30 : 40} texto={TEXTO_ALERTA[d.alerta]} />}
+      {!d.alerta && exito && <Cartel x={ANCHO / 2 - 40} y={propio ? 30 : 40} texto="✓ ¡Salió bien!" fondo="#0aac23" />}
+    </g>
+  );
+}
+
 export function Escena({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nombre: string }) {
   const total = d.personas.reduce((s, p) => s + p.cantidad, 0);
   const desc = `${d.lugar}. ${total} personas trabajando${d.vehiculos > 0 ? `, ${d.vehiculos} vehículos` : ''}${d.alerta ? `. Alerta: ${TEXTO_ALERTA[d.alerta] ?? d.alerta}` : ''}.`;
@@ -808,6 +943,7 @@ export function Escena({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; 
         {d.familia === 'comercio' && <Comercio d={d} logo={logo} nombre={nombre} />}
         {d.familia === 'online' && <Deposito d={d} logo={logo} nombre={nombre} />}
         {d.familia === 'industria' && <Fabrica d={d} logo={logo} nombre={nombre} />}
+        {d.familia === 'biotec' && <Laboratorio d={d} logo={logo} nombre={nombre} />}
       </svg>
       <div className="pie-escena">{d.lugar} · {total} {total === 1 ? 'persona' : 'personas'}</div>
       {/* En pantallas chicas el tablero del dibujo queda ilegible: se muestra con texto normal. */}

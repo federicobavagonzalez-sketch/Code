@@ -70,7 +70,7 @@ export const RUBRO_DISPOSITIVOS: DatosRubroBiotec = {
       corto: 'Diseño',
       descripcion: 'Tus ingenieros diseñan el equipo y arman prototipos con proveedores.',
       semanas: [26, 52],
-      costoUSD: [100_000, 600_000],
+      costoUSD: [60_000, 400_000],
       exito: 0.62,
       cientificos: 3,
       clinica: 0,
@@ -127,7 +127,7 @@ export const RUBRO_DISPOSITIVOS: DatosRubroBiotec = {
     { id: 'valvula', nombre: 'Válvula cardíaca sin cirugía abierta', descripcion: 'Se coloca por una arteria, sin abrir el pecho. Alto riesgo: hace falta un ensayo de años. Cada paciente lleva una válvula carísima.', grupo: 'alto', mercadoUS: 600, escala: 0.8, exitoMult: 1, techo: 0.3, precioUSD: 0, costo: 0, descartableUSD: 30_000, costoDescartable: 0.25, usosSemana: 2, vendedoresUS: 120 },
   ],
   arranques: [
-    { id: 'incubadora', nombre: 'Taller en una incubadora', descripcion: 'Mesas de trabajo y equipos de medición compartidos en una incubadora de tecnología médica. Arrancás vos con el producto que traés de la universidad; los ingenieros los sumás cuando consigas plata (entran hasta 6). Se paga cada mesa ocupada.', equiposUSD: 4_000, obraUSD: 0, alquilerUSD: 1_200, porPuesto: true, semanasObra: 2, maxCientificos: 6, candidatos: 1, cientificosIniciales: 0 },
+    { id: 'incubadora', nombre: 'Taller en una incubadora', descripcion: 'Mesas de trabajo y equipos de medición compartidos en una incubadora de tecnología médica. Arrancás vos con el producto que traés de la universidad; los ingenieros los sumás cuando consigas plata (entran hasta 6). Se paga cada mesa ocupada.', equiposUSD: 2_500, obraUSD: 0, alquilerUSD: 1_200, porPuesto: true, semanasObra: 2, maxCientificos: 6, candidatos: 1, cientificosIniciales: 0 },
     { id: 'laboratorio', nombre: 'Laboratorio de desarrollo propio', descripcion: 'Laboratorio con sala limpia y equipos de prueba para hasta 20 ingenieros. Arrancás con dos productos.', equiposUSD: 500_000, obraUSD: 250_000, alquilerUSD: 22_000, semanasObra: 8, maxCientificos: 20, candidatos: 2, cientificosIniciales: 5 },
   ],
   disenos: {

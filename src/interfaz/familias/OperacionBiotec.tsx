@@ -255,6 +255,11 @@ function Candidato({ e, c, accion, vel }: { e: Empresa; c: CandidatoBiotec; acci
       <div className="cabecera">
         <div>
           <b>{c.nombre}</b> <span className="secundario chico">· {ind.nombre}</span> <span className="etiqueta">{nombreGrupo(ind.grupo).replace(/^productos de /, '').replace(/^enfermedades /, '')}</span>
+          {ind.huerfana && (
+            <span className="etiqueta">
+              <Termino id="huerfano">huérfano</Termino>
+            </span>
+          )}
           {c.universidad && <span className="etiqueta" title={`Pagás a la universidad ${formatoPorcentaje(D.universidad.regalia, 0)} de las ventas y ${formatoPorcentaje(D.universidad.parteLicencias, 0)} de lo que cobres por licencias.`}>de la universidad</span>}
         </div>
         <span className={`estado ${est.tono}`}>{est.texto}</span>
@@ -497,7 +502,7 @@ function Ofertas({ e, accion }: { e: Empresa; accion: Accion }) {
         <span className="secundario chico">vencen si no contestás</span>
       </div>
       <p className="secundario muychico">
-        Un socio grande te saca el riesgo y la plata de los ensayos que faltan, a cambio de parte del premio. Conviene comparar lo que vale la oferta con lo que vale seguir solo, y mirar si te alcanza la caja para seguir.
+        Un socio grande te saca el riesgo y la plata de los ensayos que faltan, a cambio de parte del premio (<Termino id="licenciaBio">cómo funciona una licencia</Termino>). Conviene comparar lo que vale la oferta con lo que vale seguir solo, y mirar si te alcanza la caja para seguir.
       </p>
       {o.ofertas.map((x: OfertaBiotec) => {
         const c = o.candidatos.find((y) => y.id === x.candidatoId);
@@ -562,7 +567,13 @@ function Laboratorio({ e, accion, vel }: { e: Empresa; accion: Accion; vel: Velo
       </div>
       <p className="chico">
         Hace falta gente para {formatoNumero(nec.lab, 0)} puestos de laboratorio y {formatoNumero(nec.clinica, 0)} del equipo clínico; hay para {formatoNumero(vel.capLab, 1)} y {formatoNumero(vel.capClinica, 1)}. Laboratorio al{' '}
-        <b className={vel.lab < 0.95 ? 'neg' : ''}>{formatoPorcentaje(vel.lab, 0)}</b> · ensayos al <b className={vel.clinica < 0.95 ? 'neg' : ''}>{formatoPorcentaje(vel.clinica, 0)}</b> ·{' '}
+        <b className={vel.lab < 0.95 ? 'neg' : ''}>{formatoPorcentaje(vel.lab, 0)}</b>
+        {vel.necClinica > 0 && (
+          <>
+            {' '}· ensayos al <b className={vel.clinica < 0.95 ? 'neg' : ''}>{formatoPorcentaje(vel.clinica, 0)}</b>
+          </>
+        )}{' '}
+        ·{' '}
         <Valor texto={`calidad del laboratorio ${formatoNumero(calLab.valor * 100, 0)}`} titulo="Calidad del laboratorio" pasos={calLab.pasos} /> · <Valor texto={`del equipo clínico ${formatoNumero(calCli.valor * 100, 0)}`} titulo="Calidad del equipo clínico" pasos={calCli.pasos} />
       </p>
       <p className="secundario muychico">

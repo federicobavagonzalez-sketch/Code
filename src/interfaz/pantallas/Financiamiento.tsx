@@ -222,7 +222,7 @@ function NuevaRonda({ e }: { e: Empresa }) {
 
       <div className="tarjeta pila">
         <h2>Armar la ronda: {ev.nombre}</h2>
-        <p className="secundario chico">{datos.queMiran} Se suele ceder entre {formatoPorcentaje(datos.fraccion[0], 0)} y {formatoPorcentaje(datos.fraccion[1], 0)} de la empresa.</p>
+        <p className="secundario chico">{(e.familia === 'biotec' && datos.biotec?.queMiran) || datos.queMiran} Se suele ceder entre {formatoPorcentaje(datos.fraccion[0], 0)} y {formatoPorcentaje(datos.fraccion[1], 0)} de la empresa.</p>
         {!ev.cumple && <p className="nota aviso">Todavía no cumplís los mínimos de esta etapa ({ev.faltan.join('; ')}). Podés intentarlo igual, pero casi todos te van a decir que no, y una ronda fallida se nota durante meses.</p>}
         <div className="grilla tres">
           <label className="campo">

@@ -1388,6 +1388,13 @@ function ventasMensuales(e: Empresa): Centavos {
   return redondear(estadoResultados(sumarMovimientos(ult)).ventas / ult.length);
 }
 
+/** Semanas como se dicen: "12 sem.", "8 meses", "3,5 años". */
+export function textoSemanas(s: number): string {
+  if (s < 13) return `${Math.max(1, Math.round(s))} sem.`;
+  if (s < 78) return `${Math.round(s / 4.33)} meses`;
+  return `${formatoNumero(s / SEMANAS_POR_ANIO, 1)} años`;
+}
+
 export function mesesDeCaja(e: Empresa): { valor: number; quema: Centavos } {
   const quema = gastoMensual(e) - ventasMensuales(e);
   const caja = e.libro.saldos.caja;
@@ -1462,13 +1469,13 @@ function metricas(p: EstadoPartida, e: Empresa): Metrica[] {
       proximos[0]?.s ?? 0,
       'numero',
       [
-        ...proximos.slice(0, 4).map((x) => `${x.c.nombre}: ${etapaDe(e, x.c)?.nombre.toLowerCase()} en unas ${x.s} semanas (${formatoPorcentaje(probabilidad(p, e, x.c).valor, 0)} de chances)`),
+        ...proximos.slice(0, 4).map((x) => `${x.c.nombre}: ${etapaDe(e, x.c)?.nombre.toLowerCase()} en ${textoSemanas(x.s)} (${formatoPorcentaje(probabilidad(p, e, x.c).valor, 0)} de chances)`),
         `Con menos gente de la que hace falta, todo tarda más: ${pal.cientificos} al ${formatoPorcentaje(vel.lab, 0)} y equipo clínico al ${formatoPorcentaje(vel.clinica, 0)} de velocidad.`,
       ],
       {
         termino: 'diaResultado',
         decimales: 0,
-        ...(proximos.length === 0 ? { textoValor: '—' } : { textoValor: `${proximos[0].s} sem.` }),
+        ...(proximos.length === 0 ? { textoValor: '—' } : { textoValor: textoSemanas(proximos[0].s) }),
       },
     ),
   ];
@@ -1621,7 +1628,7 @@ function escena(p: EstadoPartida, e: Empresa): DescripcionEscena {
       },
       {
         etiqueta: 'Próximo resultado',
-        valor: proximos.length > 0 ? `${Math.min(...proximos)} sem.` : '—',
+        valor: proximos.length > 0 ? textoSemanas(Math.min(...proximos)) : '—',
       },
       {
         etiqueta: enMercado > 0 ? (esDispositivo(e) ? 'Hospitales' : 'Pacientes') : 'En ensayos',

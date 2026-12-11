@@ -72,7 +72,7 @@ export const RUBRO_MEDICAMENTOS: DatosRubroBiotec = {
       corto: 'Descubrimiento',
       descripcion: 'En la mesada: buscar la molécula que actúa sobre la enfermedad y mejorarla. Lo hacen tus científicos; casi no hay gastos afuera.',
       semanas: [52, 104],
-      costoUSD: [150_000, 500_000],
+      costoUSD: [40_000, 150_000],
       exito: 0.6,
       cientificos: 3,
       clinica: 0,
@@ -159,7 +159,7 @@ export const RUBRO_MEDICAMENTOS: DatosRubroBiotec = {
     { id: 'migrana', nombre: 'Migraña crónica', descripcion: 'Millones de pacientes, biología bastante conocida y precios moderados.', grupo: 'masiva', mercadoUS: 3_000_000, escala: 0.8, exitoMult: 1.1, techo: 0.05, precioUSD: 8_000, costo: 0.12, vendedoresUS: 200 },
   ],
   arranques: [
-    { id: 'incubadora', nombre: 'Mesada en una incubadora', descripcion: 'Alquilás mesadas y equipos compartidos en una incubadora de biotecnología. Arrancás vos con el candidato que traés de la universidad; los científicos los sumás cuando consigas plata (entran hasta 6). Se paga cada mesada ocupada.', equiposUSD: 4_000, obraUSD: 0, alquilerUSD: 1_500, porPuesto: true, semanasObra: 2, maxCientificos: 6, candidatos: 1, cientificosIniciales: 0 },
+    { id: 'incubadora', nombre: 'Mesada en una incubadora', descripcion: 'Alquilás mesadas y equipos compartidos en una incubadora de biotecnología. Arrancás vos con el candidato que traés de la universidad; los científicos los sumás cuando consigas plata (entran hasta 6). Se paga cada mesada ocupada.', equiposUSD: 2_500, obraUSD: 0, alquilerUSD: 1_500, porPuesto: true, semanasObra: 2, maxCientificos: 6, candidatos: 1, cientificosIniciales: 0 },
     { id: 'laboratorio', nombre: 'Laboratorio propio', descripcion: 'Un laboratorio con campanas, heladeras y equipos propios para hasta 25 científicos. Arrancás con dos candidatos, pero cuesta mucho más y tarda en armarse.', equiposUSD: 900_000, obraUSD: 350_000, alquilerUSD: 30_000, semanasObra: 10, maxCientificos: 25, candidatos: 2, cientificosIniciales: 6 },
   ],
   disenos: {
