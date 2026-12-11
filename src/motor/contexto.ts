@@ -8,6 +8,8 @@ import { RUBRO_COMIDA_RAPIDA } from '../datos/rubros/comida-rapida';
 import { RUBRO_ELECTRODOMESTICOS } from '../datos/rubros/electrodomesticos';
 import { RUBRO_INDUMENTARIA } from '../datos/rubros/indumentaria';
 import { RUBRO_LICENCIAS } from '../datos/rubros/licencias';
+import { RUBRO_DISPOSITIVOS } from '../datos/rubros/dispositivos';
+import { RUBRO_MEDICAMENTOS } from '../datos/rubros/medicamentos';
 import { RUBRO_MARCA_ONLINE } from '../datos/rubros/marca-online';
 import { RUBRO_RESTAURANTE } from '../datos/rubros/restaurante';
 import { RUBRO_ROPA } from '../datos/rubros/ropa';
@@ -33,6 +35,8 @@ export const RUBROS: Record<RubroId, DatosRubroBase> = {
   marcaOnline: RUBRO_MARCA_ONLINE,
   electrodomesticos: RUBRO_ELECTRODOMESTICOS,
   indumentaria: RUBRO_INDUMENTARIA,
+  medicamentos: RUBRO_MEDICAMENTOS,
+  dispositivos: RUBRO_DISPOSITIVOS,
 };
 
 export function datosPais(id: PaisId): DatosPais {

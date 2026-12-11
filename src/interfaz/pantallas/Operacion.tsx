@@ -34,6 +34,8 @@ export function nombreOperacion(e: Empresa): string {
       return 'Tienda y embudo';
     case 'industria':
       return 'Planta';
+    case 'biotec':
+      return 'Pipeline';
   }
   return 'Operación';
 }
@@ -48,6 +50,8 @@ const BAJADA_RUBRO: Partial<Record<Empresa['rubro'], string>> = {
   marcaOnline: 'De cada 100 que entran a tu tienda, cuántos compran y cuántos vuelven. Los anuncios se pagan por visita y cada visita extra sale más cara.',
   electrodomesticos: 'Tus líneas y turnos, los kits que llegan de afuera, el cobre, el stock para el verano y a quién le vendés. Cada equipo sale más barato cuanto más usás la planta.',
   indumentaria: 'Tus líneas de costura y sus turnos, la tela, los pedidos con fecha de entrega o tu colección, y lo que pasa de moda.',
+  medicamentos: 'Tus candidatos y en qué etapa está cada uno, lo que cuesta, sus chances y el día del resultado. Licenciar o seguir solo.',
+  dispositivos: 'Tus productos en desarrollo, los ensayos y las aprobaciones, y los hospitales que los usan. El negocio está en los descartables.',
 };
 
 const BAJADA: Record<Empresa['familia'], string> = {
@@ -57,6 +61,7 @@ const BAJADA: Record<Empresa['familia'], string> = {
   comercio: 'Tus locales, tu mercadería y tus precios.',
   online: 'Tus productos, tu stock, tus anuncios y cuántos de los que entran terminan comprando.',
   industria: 'Tus líneas, tus turnos, tus insumos y tus clientes. La planta cuesta lo mismo parada que andando.',
+  biotec: 'Tus candidatos, sus etapas, lo que cuestan y sus chances.',
 };
 
 export function Operacion() {

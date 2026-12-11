@@ -73,4 +73,6 @@ export interface ModuloFamilia {
   areaAutomatica?(e: Empresa, area: string): string | null;
   /** Sueldo mínimo de un área (parte del de mercado) y por qué no se puede pagar menos (convenio del gremio…). */
   sueldoMinimoArea?(e: Empresa, area: string): { minimo: number; motivo: string } | null;
+  /** Máximo de gente en un área (los científicos que entran en el laboratorio) y por qué. */
+  maximoArea?(e: Empresa, area: string): { maximo: number; motivo: string } | null;
 }

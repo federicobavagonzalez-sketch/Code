@@ -1,7 +1,7 @@
 // Tipos de los archivos de datos. Solo describen la forma de los datos: no hay lógica acá.
 
 export type PaisId = 'AR' | 'US';
-export type FamiliaId = 'software' | 'hogar' | 'gastronomia' | 'comercio' | 'online' | 'industria';
+export type FamiliaId = 'software' | 'hogar' | 'gastronomia' | 'comercio' | 'online' | 'industria' | 'biotec';
 export type RubroId =
   | 'saas'
   | 'licencias'
@@ -14,7 +14,9 @@ export type RubroId =
   | 'ropa'
   | 'marcaOnline'
   | 'electrodomesticos'
-  | 'indumentaria';
+  | 'indumentaria'
+  | 'medicamentos'
+  | 'dispositivos';
 export type Segmento = 'barato' | 'intermedio' | 'premium';
 export type Habilidad = 'tecnica' | 'ventas' | 'gestion' | 'finanzas' | 'liderazgo';
 export type MonedaId = 'ARS' | 'USD';
@@ -51,7 +53,9 @@ export type PuestoId =
   | 'disenador'
   | 'investigador'
   | 'especialistaRegulatorio'
-  | 'directorCientifico';
+  | 'directorCientifico'
+  | 'visitadorMedico'
+  | 'vendedorClinico';
 
 export interface DatosCiudad {
   id: string;
@@ -921,6 +925,127 @@ export interface DatosRubroIndustria extends DatosRubroBase {
   vendedoresIniciales: number;
 }
 
+// ---------- Biotecnología (medicamentos y dispositivos médicos) ----------
+
+export type DisenoEnsayo = 'chico' | 'normal' | 'grande';
+
+/** Una etapa del camino de un candidato: descubrimiento, preclínico, fases, aprobación. */
+export interface DatosEtapaBiotec {
+  id: string;
+  nombre: string;
+  /** Nombre corto para la columna del tablero. */
+  corto: string;
+  descripcion: string;
+  /** Semanas con el diseño normal: [desarrollo más chico, más grande] (lo elige la escala de la indicación). */
+  semanas: [number, number];
+  /** Costo externo total (laboratorios contratados, centros, empresa que corre el ensayo, tasas), US$ de 2026. */
+  costoUSD: [number, number];
+  /** Probabilidad base de que salga bien (promedios de la industria). */
+  exito: number;
+  /** Gente propia que hace falta mientras dura: científicos (o ingenieros) y equipo clínico y regulatorio. */
+  cientificos: number;
+  clinica: number;
+  /** Ensayo con pacientes: el diseño (chico, normal, grande) cambia costo, tiempo y claridad del resultado. */
+  ensayo?: boolean;
+  /** Solo para productos de alto riesgo (dispositivos que van adentro del cuerpo). */
+  soloAltoRiesgo?: boolean;
+  /** Es el trámite ante la agencia que aprueba (se pide país por país). */
+  aprobacion?: boolean;
+  textoExito: string;
+  textoFracaso: string;
+}
+
+/** Medicamentos: una enfermedad. Dispositivos: un producto. Define el mercado y qué tan difícil es. */
+export interface DatosIndicacion {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  /** Medicamentos: 'rara' o 'masiva'. Dispositivos: 'moderado' (se aprueba por equivalencia) o 'alto' (ensayo clínico). */
+  grupo: 'rara' | 'masiva' | 'moderado' | 'alto';
+  /** Pacientes por año que lo podrían usar (medicamentos) u hospitales y clínicas que lo usarían (dispositivos), en EE. UU. */
+  mercadoUS: number;
+  /** 0 = el desarrollo más chico y barato del rango de cada etapa; 1 = el más grande (más pacientes en los ensayos). */
+  escala: number;
+  /** Multiplica la probabilidad de los ensayos: biología conocida (más) o enfermedad difícil (menos). */
+  exitoMult: number;
+  /** Parte del mercado que se puede llevar un producto que funciona bien (el resto queda para la competencia). */
+  techo: number;
+  /** Precio en EE. UU. (US$ de 2026): por año de tratamiento (medicamentos) o del equipamiento por hospital (dispositivos). */
+  precioUSD: number;
+  /** Costo de fabricarlo (tercerizado), como parte del precio. */
+  costo: number;
+  /** Dispositivos: precio del descartable por uso, su costo (parte del precio) y usos por semana en cada hospital. */
+  descartableUSD?: number;
+  costoDescartable?: number;
+  usosSemana?: number;
+  /** Visitadores médicos o vendedores clínicos que hacen falta para cubrir todo EE. UU. */
+  vendedoresUS: number;
+  /** Medicamento huérfano (enfermedad rara): exclusividad extra después de aprobado. */
+  huerfana?: boolean;
+}
+
+export interface DatosArranqueBiotec {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  equiposUSD: number;
+  obraUSD: number;
+  alquilerUSD: number;
+  /** El alquiler es por puesto ocupado (en las incubadoras se paga cada mesada): alquilerUSD por cada uno. */
+  porPuesto?: boolean;
+  semanasObra: number;
+  /** Científicos o ingenieros que entran. */
+  maxCientificos: number;
+  /** Con cuántos candidatos se arranca y cuántos científicos se buscan al fundar. */
+  candidatos: number;
+  cientificosIniciales: number;
+}
+
+export interface DatosRubroBiotec extends DatosRubroBase {
+  /** Cómo se dice cada cosa: "candidato" o "producto", "científicos" o "ingenieros". */
+  palabras: { candidato: string; candidatos: string; cientificos: string; vendedores: string; paciente: string };
+  etapas: DatosEtapaBiotec[];
+  indicaciones: DatosIndicacion[];
+  arranques: DatosArranqueBiotec[];
+  disenos: Record<DisenoEnsayo, { nombre: string; descripcion: string; costo: number; semanas: number; exito: number; claridad: number }>;
+  /** Candidatos nuevos por año por cada científico libre (que no está en un candidato). */
+  candidatosPorCientificoAnio: number;
+  /** Lo que se ofrece por una licencia según la etapa: regalía y parte del valor bruto del candidato. */
+  licencias: { regalia: Record<string, number>; parte: Record<string, number> };
+  /** Mercado y precios de cada país respecto de EE. UU. */
+  mercadoPais: Record<'AR' | 'US', number>;
+  precioPais: Record<'AR' | 'US', number>;
+  /** Pedir la aprobación en el otro país: agencia, semanas, costo y probabilidad (ya aprobado en uno). */
+  agencias: Record<'AR' | 'US', { nombre: string; semanas: number; costoUSD: number; exito: number }>;
+  patenteAnios: number;
+  exclusividadHuerfana: number;
+  /** Semanas que tarda la adopción en acercarse a su techo (constante de la curva). */
+  rampaSemanas: number;
+  /** Cuando vence la patente: parte de las ventas que queda y en cuántas semanas cae. */
+  genericos: { queda: number; semanas: number };
+  cobroSemanas: number;
+  /** El primer candidato viene de tu universidad: regalía sobre ventas y parte de lo que cobres por licencias. */
+  universidad: { regalia: number; parteLicencias: number };
+  ajusteSegmento: Record<Segmento, { precio: number; techo: number }>;
+  /** Lo que queda de cada peso vendido después de fabricar, vender y administrar (para valuar). */
+  margenOperativo: number;
+  /** Tasa a la que se traen a hoy las ganancias futuras (más alta donde hay más riesgo). */
+  tasaDescuento: Record<'AR' | 'US', number>;
+  /** Reactivos, animales de laboratorio y materiales por científico por mes (US$). */
+  materialesMesUSD: number;
+  /** Asesores que salen a buscar socio para un candidato (US$). */
+  busquedaSocioUSD: number;
+  /** Competidores (otras biotecnológicas) y su calidad. */
+  competidores: number;
+  calidadCompetidores: [number, number];
+  /** Farmacéuticas o empresas grandes que pueden licenciar o comprar (inventadas). */
+  socios: string[];
+  /** Dispositivos en comodato: el descartable sale más caro y los hospitales se animan más rápido. */
+  comodato?: { recargoDescartable: number; rapidez: number };
+  /** Distribuidores: se quedan con parte del precio, pero cubren sin vendedores propios. */
+  distribuidores?: { margen: number; cobertura: number };
+}
+
 export interface DatosPlato {
   id: string;
   nombre: string;
@@ -992,7 +1117,7 @@ export interface DatoMonto {
 }
 
 export type EfectoEvento =
-  | { tipo: 'gasto'; monto: string; cuenta?: 'otrosGastos' | 'gastosGenerales' | 'indemnizaciones' | 'costoVentas' | 'marketing'; plazoSemanas?: number; concepto: string }
+  | { tipo: 'gasto'; monto: string; cuenta?: 'otrosGastos' | 'gastosGenerales' | 'indemnizaciones' | 'costoVentas' | 'marketing' | 'investigacion'; plazoSemanas?: number; concepto: string }
   | { tipo: 'ingreso'; monto: string; concepto: string }
   | { tipo: 'moral'; valor: number; area?: string }
   | { tipo: 'conocimiento'; valor: number }

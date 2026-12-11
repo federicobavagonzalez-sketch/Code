@@ -8,7 +8,7 @@ import type { EtapaRonda, FamiliaId, Habilidad, Instrumento, PaisId, RubroId, Se
 
 export type { EtapaRonda, FamiliaId, Habilidad, Instrumento, PaisId, RubroId, Segmento };
 
-export const VERSION_FORMATO = 5;
+export const VERSION_FORMATO = 6;
 
 // ---------------- Mundo ----------------
 
@@ -1426,6 +1426,117 @@ export interface EstadoIndustria {
   meses: MesIndustria[];
 }
 
+// ---------------- Biotecnología ----------------
+
+export interface ResultadoEtapaBiotec {
+  etapa: string;
+  semana: number;
+  exito: boolean;
+  /** Qué tan claro salió: un resultado fuerte convence más (más chances en la etapa siguiente y más ventas). */
+  fuerza: 'fuerte' | 'justo' | null;
+  /** Probabilidad que tenía. */
+  probabilidad: number;
+}
+
+/** Un acuerdo con una farmacéutica (o una empresa grande de equipos médicos) por un candidato. */
+export interface AcuerdoBiotec {
+  /** licencia: el socio sigue y paga todo (vos cobrás al firmar, hitos y regalías) · sociedad: comparten costos y
+   *  ganancias · venta: se lo queda el socio por un pago único. */
+  tipo: 'licencia' | 'sociedad' | 'venta';
+  socio: string;
+  semana: number;
+  inicial: Centavos;
+  /** Pago por cada etapa que sale bien (id de la etapa → monto). */
+  hitos: Record<string, Centavos>;
+  regalia: number;
+  /** En sociedad: parte de los costos y de las ganancias que pone el socio. */
+  parteSocio: number;
+}
+
+export interface OfertaBiotec extends AcuerdoBiotec {
+  id: string;
+  candidatoId: string;
+  vence: number;
+  /** Lo que vale el acuerdo para vos (esperado, traído a hoy), para comparar con seguir solo. */
+  valorEsperado: Centavos;
+}
+
+export interface CandidatoBiotec {
+  id: string;
+  /** Código del candidato (como en la industria: letras de la empresa y un número). */
+  nombre: string;
+  indicacion: string;
+  /** Índice de la etapa en curso dentro de las etapas que le tocan (las de alto riesgo solo si corresponde). */
+  etapa: number;
+  estado: 'activo' | 'pausado' | 'fracasado' | 'abandonado' | 'mercado' | 'vendido';
+  /** Semanas de trabajo hechas y necesarias en la etapa en curso. */
+  avance: number;
+  semanasEtapa: number;
+  /** Costo externo de la etapa en curso (fijado al empezarla) y lo ya gastado. */
+  costoEtapa: Centavos;
+  gastado: Centavos;
+  diseno: 'chico' | 'normal' | 'grande';
+  /** Cómo salió la etapa anterior: multiplica las chances de la que sigue y, al final, las ventas. */
+  impulso: number;
+  resultados: ResultadoEtapaBiotec[];
+  /** Semana en que se presentó la patente (vence a los 20 años). */
+  patente: number;
+  /** Viene de tu universidad: paga una regalía y parte de las licencias. */
+  universidad: boolean;
+  /** Países donde está aprobado (semana de aprobación). */
+  aprobado: Partial<Record<PaisId, number>>;
+  /** Trámites de aprobación en otro país. */
+  tramites: { pais: PaisId; avance: number; semanas: number; costo: Centavos; gastado: Centavos }[];
+  acuerdo: AcuerdoBiotec | null;
+  /** Adopción en cada país (0..1 del techo) y lo que se lleva vendido (dispositivos: hospitales con el equipo). */
+  adopcion: Partial<Record<PaisId, number>>;
+  instalados: Partial<Record<PaisId, number>>;
+  /** Precio por año de tratamiento (medicamentos) o del equipamiento (dispositivos), y del descartable. */
+  precio: Partial<Record<PaisId, Centavos>>;
+  precioDescartable: Partial<Record<PaisId, Centavos>>;
+  /** Competidores que llegaron antes con algo parecido (1 = nadie; baja el techo). */
+  competencia: number;
+  /** Semanas que sigue frenado (efecto adverso, pocos pacientes, pedido de la agencia) y por qué. */
+  frenado: number;
+  motivoFrenado: string;
+  /** Multiplica la probabilidad de la etapa en curso por algo que pasó en ella (un evento). */
+  ajusteEtapa: number;
+}
+
+export interface MesBiotec {
+  investigacion: Centavos;
+  ventas: Centavos;
+  licencias: Centavos;
+  regalias: Centavos;
+  /** Pacientes en tratamiento (medicamentos) u hospitales con el equipo (dispositivos), al cierre. */
+  unidades: number;
+  descartables: number;
+}
+
+export interface EstadoBiotec {
+  tipo: 'biotec';
+  arranque: string;
+  /** Lugar de trabajo: cuántos científicos entran, alquiler (US$ de 2026) y semanas de obra si se está mudando. */
+  laboratorio: { id: string; maxCientificos: number; alquilerUSD: number; porPuesto: boolean; semanasObra: number };
+  candidatos: CandidatoBiotec[];
+  ofertas: OfertaBiotec[];
+  /** Asesores buscando un socio para un candidato, hasta tal semana. */
+  buscandoSocio: { candidatoId: string; hasta: number } | null;
+  /** Hacia dónde apuntan los científicos libres (grupo de indicaciones). */
+  enfoque: string;
+  /** Lo que lleva acumulado la búsqueda de candidatos nuevos (al llegar a 1 aparece uno). */
+  plataforma: number;
+  siguienteNumero: number;
+  /** El último resultado (para el "día del resultado"). */
+  ultimoResultado: { candidatoId: string; semana: number; exito: boolean; etapa: string } | null;
+  /** Lo que se dice de la empresa entre médicos, fondos y farmacéuticas (0..1). */
+  reputacion: number;
+  /** Lo gastado esta semana en investigación y lo vendido (para la pantalla). */
+  semana: { investigacion: Centavos; ventas: Centavos; regalias: Centavos };
+  mesActual: MesBiotec;
+  meses: MesBiotec[];
+}
+
 export type EstadoOperacion =
   | EstadoSoftware
   | EstadoLicencias
@@ -1437,7 +1548,8 @@ export type EstadoOperacion =
   | EstadoSuper
   | EstadoRopa
   | EstadoOnline
-  | EstadoIndustria;
+  | EstadoIndustria
+  | EstadoBiotec;
 
 // ---------------- Empresa ----------------
 

@@ -42,6 +42,7 @@ export const CUENTAS_GASTO = [
   'cargasSociales',
   'alquileres',
   'marketing',
+  'investigacion',
   'gastosGenerales',
   'capacitacion',
   'indemnizaciones',
@@ -95,6 +96,7 @@ export const NOMBRE_CUENTA: Record<Cuenta, string> = {
   cargasSociales: 'Cargas sociales y beneficios',
   alquileres: 'Alquileres',
   marketing: 'Marketing',
+  investigacion: 'Investigación y desarrollo (laboratorios y ensayos)',
   gastosGenerales: 'Gastos generales',
   capacitacion: 'Capacitación',
   indemnizaciones: 'Indemnizaciones',
@@ -271,7 +273,7 @@ export function estadoResultados(mov: Partial<Record<Cuenta, Centavos>>): Estado
   const costoDirecto = g('costoVentas') + g('servidores') + g('comisiones') + g('impuestosVentas');
   const margenBruto = ventas - costoDirecto;
   const gastosOperativos =
-    g('sueldos') + g('cargasSociales') + g('alquileres') + g('marketing') + g('gastosGenerales') +
+    g('sueldos') + g('cargasSociales') + g('alquileres') + g('marketing') + g('investigacion') + g('gastosGenerales') +
     g('capacitacion') + g('indemnizaciones') + g('otrosGastos');
   const ebitda = margenBruto - gastosOperativos;
   const amortizaciones = g('amortizaciones');

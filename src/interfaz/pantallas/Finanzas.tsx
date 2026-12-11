@@ -68,7 +68,7 @@ export function Finanzas() {
 type Periodo = 'mes' | 'trimestre' | 'anio' | 'ejercicio';
 
 const LINEAS_COSTO: Cuenta[] = ['costoVentas', 'servidores', 'comisiones', 'impuestosVentas'];
-const LINEAS_GASTO: Cuenta[] = ['sueldos', 'cargasSociales', 'alquileres', 'marketing', 'gastosGenerales', 'capacitacion', 'indemnizaciones', 'otrosGastos'];
+const LINEAS_GASTO: Cuenta[] = ['sueldos', 'cargasSociales', 'alquileres', 'marketing', 'investigacion', 'gastosGenerales', 'capacitacion', 'indemnizaciones', 'otrosGastos'];
 
 function Resultados({ e }: { e: Empresa }) {
   const { partida: p } = useJuego();

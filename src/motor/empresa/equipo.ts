@@ -112,6 +112,10 @@ export function areaDelFundador(p: EstadoPartida, e: Empresa): { area: string; r
       // En una fábrica, quien sabe del oficio está en la planta; quien sabe vender sale a buscar clientes.
       if (f.conocimiento.industria >= 40 || f.habilidades.tecnica >= 55) return r('produccion', 0.8 + Math.max(f.conocimiento.industria, f.habilidades.tecnica) / 250);
       return r('ventas', 0.4 + f.habilidades.ventas / 150);
+    case 'biotec':
+      // En una biotecnológica, quien sabe de ciencia está en el laboratorio; si no, arma los expedientes y habla con hospitales.
+      if (f.conocimiento.biotec >= 40 || f.habilidades.tecnica >= 60) return r('investigacion', 0.5 + Math.max(f.conocimiento.biotec, f.habilidades.tecnica) / 200);
+      return r('clinica', 0.3 + f.habilidades.gestion / 300);
   }
 }
 
