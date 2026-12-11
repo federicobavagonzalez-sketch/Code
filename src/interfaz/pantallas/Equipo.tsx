@@ -38,6 +38,8 @@ export function Equipo() {
     if (e.familia === 'industria' && id === 'produccion') return `Se calcula sola con las líneas y los turnos de la "Planta" (hoy ${objetivo}).`;
     if (e.familia === 'industria' && id === 'calidad') return `Se calcula sola con el control de calidad de la "Planta": tantas personas por línea y turno (hoy ${objetivo}).`;
     if (e.familia === 'industria' && id === 'administracion') return `Se busca sola cuando la fábrica pasa de 25 personas (hoy ${objetivo}).`;
+    const auto = familiaDe(e).areaAutomatica?.(e, id);
+    if (auto) return `${auto.replace(/\.$/, '')} (hoy ${objetivo}).`;
     return null;
   };
 
@@ -77,7 +79,7 @@ export function Equipo() {
               </div>
               <div className="fila" style={{ gap: 14 }}>
                 <span><b className="num">{n}</b> {n === 1 ? 'persona' : 'personas'}{buscando > 0 ? ` · buscando ${buscando}` : ''}</span>
-                {oc > 0 && (
+                {oc > 0 && !(n === 0 && oc <= 1 && cap.valor === 0) && (
                   <span className={`estado ${oc > 1.05 ? 'alerta' : oc > 0.9 ? 'aviso' : 'bien'}`}>
                     {n === 0 && oc >= 10 ? 'Sin nadie: hace falta gente' : oc > 1.05 ? `Sobrecargada (${formatoPorcentaje(oc, 0)})` : oc > 0.9 ? `Al límite (${formatoPorcentaje(oc, 0)})` : `Ocupación ${formatoPorcentaje(oc, 0)}`}
                   </span>

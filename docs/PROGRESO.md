@@ -223,7 +223,7 @@ riesgos y su valuación, y bots que la prueben 30 años. Un commit por parte:
 | 3 | Supermercado (C1) y tienda de ropa (C2) | **Terminada** (2026-12-10) |
 | 4 | Marca propia online (E2) | **Terminada** (2026-12-10) |
 | 5 | Industria: electrodomésticos (I1) e indumentaria (I2) | **Terminada** (2026-12-10) |
-| 6 | Biotecnología: medicamentos (B1) y dispositivos médicos (B2) | Pendiente |
+| 6 | Biotecnología: medicamentos (B1) y dispositivos médicos (B2) | **Terminada** (2026-12-11) |
 | 7 | Escenas 2D, bots de 30 años con los 14 rubros, calibración, pulido general de la interfaz (pedido del 2026-12-10), documentos y cierre | Pendiente |
 
 ### Parte 1 — software con licencia y app de consumo (2026-12-10)
@@ -491,6 +491,71 @@ pagaba 70% del sueldo ganaba siempre (ahora hay piso).
 **Para revisar en la parte 7:** el agresivo quiebra casi siempre en aires (crece a 3 turnos y una línea nueva antes
 de tener caja): mirar si es el bot o si hace falta un camino intermedio; un arranque más chico para quien no tiene
 socios.
+
+### Parte 6 — biotecnología: medicamentos y dispositivos médicos (2026-12-11)
+
+- **Familia nueva "biotec"** (pantalla "Pipeline"), con dos rubros: medicamentos y dispositivos médicos. No se
+  vende nada durante años: la empresa es un conjunto de **candidatos** (en dispositivos, "productos") que pasan por
+  etapas. Medicamentos: descubrimiento, preclínico, fase I, fase II, fase III y aprobación. Dispositivos: diseño y
+  prototipo, ensayos de banco, ensayo clínico (solo los de alto riesgo, que van adentro del cuerpo) y aprobación.
+- **Cada etapa cuesta plata y tiempo, y puede salir mal.** El resultado llega un día fijo que la pantalla anuncia;
+  las chances dependen de la enfermedad, del diseño del ensayo (chico, normal o grande), de la gente y de la calidad
+  del laboratorio. Se puede pausar, reanudar, abandonar y buscar candidatos nuevos (hacia enfermedades raras o
+  comunes; en dispositivos, riesgo moderado o alto).
+- **Tres caminos con farmacéuticas y empresas de equipos:** licenciar (pagan al firmar, en cada etapa y un
+  porcentaje de las ventas), una sociedad (ponen la plata de la etapa y se quedan con parte) o vender el candidato.
+  Las ofertas llegan solas cuando algo sale bien, o se busca socio pagando la búsqueda.
+- **Arranque:** mesada en una incubadora (barata, se paga cada puesto ocupado, entran 6) o laboratorio propio
+  (caro, tarda en armarse, entran 20 o 25). El primer candidato viene de la universidad: la primera etapa sale la
+  mitad, pero la universidad se queda con un porcentaje de las ventas y de las licencias.
+- **Aprobación por país** (la agencia de cada uno), exclusividad que vence y después genéricos o copias. Al aprobar
+  se sortea **cómo lo recibe el mercado** (de "muy bien" a "frío"): el mismo producto puede vender mucho o poco, y
+  la pantalla lo dice. **Hay un tope de precio**: pasando 1,25 veces lo habitual, los seguros y las obras sociales
+  dejan de cubrirlo y las ventas caen fuerte.
+- **Dispositivos:** el equipo se vende o se presta al hospital y el negocio está en los descartables; se llega a
+  los hospitales con vendedores propios o con distribuidores (que se quedan con un tercio).
+- **Plata:** rondas medidas por lo avanzado del candidato más maduro y el valor del pipeline (no por ventas);
+  fondos especializados nuevos (Ceibo Bio Ventures y Quebracho Life Sciences en la Argentina; Marrowstone Bio,
+  Bluegill Bio Partners y Halcyon Ridge Life Sciences en EE. UU.); subsidios (federal de investigación biomédica,
+  Fondo Argentino de Biotecnología Aplicada) y aceleradoras (Benchline Bio y una argentina nueva, Cauce Bio).
+- **Valuación por valor esperado (rNPV):** lo que valdría cada candidato si llega, por la chance de llegar, menos lo
+  que falta gastar. Un fondo **no paga entero el valor de algo que recién empieza**: paga entre 30% (todo en el
+  laboratorio) y 100% (algo ya aprobado), según lo avanzado. Cuando ya hay ventas, se valúa por ventas, **sin contar
+  los pagos únicos de licencias** (antes una licencia grande hacía parecer enorme a la empresa un año).
+- Eventos propios: la agencia frena un ensayo, un efecto adverso grave, piden más datos, cuesta conseguir
+  pacientes, datos dudosos en un hospital, datos preliminares alentadores, un experimento que no se repite, un
+  competidor llega primero, desafían la patente, una empresa grande te busca, un congreso, los seguros aprietan el
+  precio, un hospital quiere probar el equipo, falla en un lote, una guía médica te recomienda.
+- **Interfaz:** se recorrieron Fundar, Pipeline, Equipo e Inversores en compu y celular. Se arregló: el equipo
+  clínico y la administración ahora dicen que se arman solos (antes mostraban un control que no hacía nada), las
+  áreas vacías ya no muestran una "ocupación", el laboratorio dice cuánta gente piden los candidatos, la recepción
+  del lanzamiento y el aviso de precio alto, el instrumento único de una ronda se muestra como texto, los montos
+  típicos de cada ronda van abreviados y las etiquetas de los gráficos ya no se pisan.
+
+**Calibración (bots, 20 años, 4 semillas; patrimonio del fundador al final):**
+
+| Rubro y país | Resultado |
+| --- | --- |
+| Medicamentos, EE. UU. | Muy disperso: de casi nada a US$ 178 M. La mayoría de los candidatos falla; uno que llega cambia todo |
+| Medicamentos, Argentina | La mayoría no llega a nada (falta plata para los ensayos); unos pocos llegan a algunos millones |
+| Dispositivos, EE. UU. | El prolijo termina con US$ 25–52 M; el mejor caso, US$ 390 M (el azar, con un lanzamiento muy bien recibido) |
+| Dispositivos, Argentina | La mayoría fracasa; los que aciertan llegan a US$ 170–245 M |
+
+En 30 años (medicamentos y dispositivos, dos países, 6 semillas) ninguna estrategia gana siempre: el azar gana 7 de 24
+y el ahorrador 5; el resto se reparte. Es el rubro más de "todo o nada" del juego, como en la realidad.
+
+**Lo que encontraron los bots y se corrigió:** los bots sin inversores quebraban en 5 meses y el que buscaba
+inversores en la Argentina nunca conseguía (no tenía caja para la due diligence): ahora postulan a subsidios y
+aceleradoras, se agregó Cauce Bio y bajaron el trámite del subsidio argentino y los equipos de la incubadora. Una
+biotecnológica de 12 semanas valía US$ 7,5 M (ahora el fondo paga según lo avanzado, y se sacó un doble ajuste por el
+humor del mercado). En dispositivos de EE. UU. todos se volvían milmillonarios: se sumaron la recepción incierta, el
+tope de precio, etapas de verificación y aprobación más caras y techos de mercado más bajos (las centrales de compra
+de los hospitales reparten). Un heredero mantenía viva 30 años una empresa sin candidatos (ahora cierra al año). La
+prueba "hacer trampa conviene" saltaba por ruido en un rubro de todo o nada: ahora además compara semilla por semilla
+y solo falla si el tramposo le gana al prolijo en más de la mitad.
+
+**Para revisar en la parte 7:** en la Argentina casi nadie llega al mercado con medicamentos (los ensayos se pagan en
+dólares y hay pocos fondos): mirar si es realista o si hace falta un camino más (licenciar antes, un socio local).
 
 ## Plan de la Fase 1 (cada parte termina con un commit)
 

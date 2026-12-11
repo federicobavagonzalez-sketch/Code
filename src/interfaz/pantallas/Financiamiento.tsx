@@ -27,7 +27,7 @@ import {
 } from '../../motor/financiamiento/rondas';
 import { waterfall } from '../../motor/financiamiento/waterfall';
 import { fecha, textoFecha } from '../../motor/nucleo/calendario';
-import { formatoMoneda, formatoNumero, formatoPorcentaje, type Centavos } from '../../motor/nucleo/dinero';
+import { formatoMoneda, formatoMonedaCorto, formatoNumero, formatoPorcentaje, type Centavos } from '../../motor/nucleo/dinero';
 import { valuacion } from '../../motor/simulacion';
 import type { Empresa, EstadoPartida, TermSheet } from '../../motor/tipos';
 import type { AccionFinanciamiento } from '../../motor/financiamiento/acciones';
@@ -210,7 +210,7 @@ function NuevaRonda({ e }: { e: Empresa }) {
           {evals.map((x) => (
             <div key={x.etapa} className={`nota pila ${x.etapa === ev.etapa ? 'exito' : ''}`} style={{ gap: 4 }}>
               <div className="fila entre"><b style={{ color: 'var(--tinta)' }}>{x.nombre}</b>{x.cumple ? <span className="estado bien">Cumplís</span> : <span className="estado alerta">No cumplís</span>}</div>
-              <div className="muychico">Monto típico: {formatoMoneda(x.montoMin, moneda)} a {formatoMoneda(x.montoMax, moneda)}</div>
+              <div className="muychico">Monto típico: {formatoMonedaCorto(x.montoMin, moneda)} a {formatoMonedaCorto(x.montoMax, moneda)}</div>
               {!x.cumple && <div className="muychico">Falta: {x.faltan.join('; ')}</div>}
               <div className="chico">Puntaje: <Valor texto={`${formatoNumero(x.puntaje * 100, 0)}/100`} titulo={`Puntaje para ${x.nombre}`} pasos={x.componentes.map((c) => `${c.nombre}: ${formatoNumero(c.valor * 100, 0)}/100 (pesa ${formatoPorcentaje(c.peso, 0)}). ${c.texto}`)} /></div>
               {x.cumple && <div className="chico">Valuación orientativa: <Valor texto={formatoMoneda(x.preMoney, moneda)} titulo={`Valuación antes de la plata (${x.nombre})`} pasos={x.pasos} termino="preMoney" /></div>}
@@ -227,7 +227,13 @@ function NuevaRonda({ e }: { e: Empresa }) {
         <div className="grilla tres">
           <label className="campo">
             <span>Instrumento: <Termino id={TERMINO_INSTRUMENTO[instrumento]}>¿qué es?</Termino></span>
-            <Segmentado opciones={datos.instrumentos.map((x) => ({ id: x, nombre: INSTRUMENTO[x] }))} valor={instrumento} onCambio={setInstrumento} />
+            {datos.instrumentos.length > 1 ? (
+              <Segmentado opciones={datos.instrumentos.map((x) => ({ id: x, nombre: INSTRUMENTO[x] }))} valor={instrumento} onCambio={setInstrumento} />
+            ) : (
+              <div className="nota" style={{ margin: 0 }}>
+                {INSTRUMENTO[datos.instrumentos[0]]} <span className="secundario chico">(lo único que se usa en esta etapa)</span>
+              </div>
+            )}
           </label>
           <label className="campo"><span>Cuánto buscás</span><CampoMoneda valor={monto} moneda={moneda} onCambio={setMonto} /></label>
           <label className="campo">

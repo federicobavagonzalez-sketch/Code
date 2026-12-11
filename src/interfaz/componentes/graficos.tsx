@@ -31,8 +31,9 @@ const COLORES = ['var(--serie-1)', 'var(--serie-2)', 'var(--serie-3)'];
 function mostrarEtiqueta(i: number, n: number, cada: number): boolean {
   if (i === n - 1) return true;
   if (i % cada !== 0) return false;
-  // Si la última queda a menos de media separación, esta se saca para que no se pisen.
-  return cada === 1 || n - 1 - i >= Math.ceil(cada * 0.6);
+  // Si la última (que va alineada a la derecha, así que ocupa más hacia este lado) queda cerca, esta se saca
+  // para que no se pisen.
+  return cada === 1 || n - 1 - i >= Math.ceil(cada * 0.9);
 }
 
 function escalaLinda(min: number, max: number, marcas = 4, pasoMinimo = 0): number[] {

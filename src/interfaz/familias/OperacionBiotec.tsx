@@ -5,8 +5,34 @@
 import { deUSD, desdeUSD, importadoUSD, monedaDe } from '../../motor/contexto';
 import { familiaDe } from '../../motor/familias';
 import {
-  calidadClinica, calidadLaboratorio, datosIndicacion, datosRubro, enCurso, esDispositivo, etapaDe, etapasDe, finExclusividad, genteNecesaria, gruposDe, MAX_CANDIDATOS, nombreGrupo, planEtapa,
-  precioReferencia, probabilidad, probabilidadLlegar, propio, puestosOcupados, semanasParaResultado, textoOferta, valorCandidato, velocidades, vivo, type Velocidades,
+  ACOGIDA_MEDIA,
+  calidadClinica,
+  calidadLaboratorio,
+  datosIndicacion,
+  datosRubro,
+  enCurso,
+  esDispositivo,
+  etapaDe,
+  etapasDe,
+  finExclusividad,
+  genteNecesaria,
+  gruposDe,
+  MAX_CANDIDATOS,
+  nombreGrupo,
+  planEtapa,
+  precioReferencia,
+  probabilidad,
+  probabilidadLlegar,
+  propio,
+  puestosOcupados,
+  semanasParaResultado,
+  textoAcogida,
+  textoOferta,
+  TOPE_PRECIO,
+  type Velocidades,
+  valorCandidato,
+  velocidades,
+  vivo,
 } from '../../motor/familias/biotec';
 import { SEMANAS_POR_ANIO } from '../../motor/nucleo/calendario';
 import { formatoMoneda, formatoNumero, formatoPorcentaje } from '../../motor/nucleo/dinero';
@@ -156,7 +182,7 @@ export function OperacionBiotec({ e }: { e: Empresa }) {
             />
           ) : (
             <GraficoLineas
-              titulo="Lo que valen tus candidatos"
+              titulo={`Lo que valen tus ${pal.candidatos}`}
               descripcion="Valor esperado de todos juntos (millones de dólares): sube cuando una etapa sale bien y se desploma cuando falla."
               etiquetas={etiquetas}
               series={[{ id: 'p', nombre: 'Valor esperado', valores: pipelineHist }]}
@@ -401,8 +427,20 @@ function EnMercado({ e, c, accion }: { e: Empresa; c: CandidatoBiotec; accion: A
   const moneda = monedaDe(e.pais);
   const dispositivo = esDispositivo(e);
   const paises: PaisId[] = [e.pais, e.pais === 'US' ? 'AR' : 'US'];
+  const acogida = c.acogida ?? ACOGIDA_MEDIA;
+  // Precio relativo al de referencia (en dispositivos, mitad equipo y mitad descartable, como lo mira el hospital).
+  const caro = paises.some((pais) => {
+    if (c.aprobado[pais] == null || c.acuerdo) return false;
+    const ref = precioReferencia(p, e, c, pais);
+    const rel = dispositivo && ref.precio > 0 ? 0.5 * ((c.precio[pais] ?? ref.precio) / ref.precio) + 0.5 * ((c.precioDescartable[pais] ?? ref.descartable) / Math.max(1, ref.descartable)) : dispositivo ? (c.precioDescartable[pais] ?? ref.descartable) / Math.max(1, ref.descartable) : (c.precio[pais] ?? ref.precio) / Math.max(1, ref.precio);
+    return rel > TOPE_PRECIO;
+  });
   return (
     <div className="tabla-cont">
+      <p className="secundario chico" style={{ marginBottom: 6 }}>
+        <Termino id="acogida">Recepción</Termino>: {textoAcogida(acogida)} Su techo es {formatoPorcentaje(acogida / ACOGIDA_MEDIA, 0)} de lo que se esperaba en promedio.
+      </p>
+      {caro && <div className="nota peligro">Está a más de {formatoNumero(TOPE_PRECIO, 2)} veces el precio habitual: {dispositivo ? 'las centrales de compra de los hospitales lo sacan de sus listas' : 'los seguros y el Estado dejan de cubrirlo'} y las ventas se caen.</div>}
       <table className="tabla tabla-fichas">
         <thead>
           <tr>
@@ -484,6 +522,7 @@ function EnMercado({ e, c, accion }: { e: Empresa; c: CandidatoBiotec; accion: A
         {dispositivo
           ? 'Más caro deja más por cada equipo, pero los comités de los hospitales tardan más en aprobar la compra. Los descartables son la plata de todos los meses.'
           : 'Un precio más alto deja más por paciente, pero los seguros y el Estado tardan más en cubrirlo y llega a menos pacientes.'}{' '}
+        Pasando {formatoNumero(TOPE_PRECIO, 2)} veces lo habitual, directamente lo dejan de cubrir.{' '}
         Ventas de los últimos meses en la métrica de arriba.
       </p>
     </div>
@@ -566,7 +605,10 @@ function Laboratorio({ e, accion, vel }: { e: Empresa; accion: Accion; vel: Velo
         </span>
       </div>
       <p className="chico">
-        Hace falta gente para {formatoNumero(nec.lab, 0)} puestos de laboratorio y {formatoNumero(nec.clinica, 0)} del equipo clínico; hay para {formatoNumero(vel.capLab, 1)} y {formatoNumero(vel.capClinica, 1)}. Laboratorio al{' '}
+        {nec.lab === 0 && nec.clinica === 0
+          ? `Ningún ${pal.candidato} necesita gente ahora: ${vel.capLab > 0 ? `los ${pal.cientificos} que hay (rinden como ${formatoNumero(vel.capLab, 1)}) buscan ${pal.candidatos} nuevos.` : `sin ${pal.cientificos}, no aparecen ${pal.candidatos} nuevos.`}`
+          : `Tus ${pal.candidatos} piden ${Math.round(nec.lab) === 1 ? 'una persona' : `${formatoNumero(nec.lab, 0)} personas`} en el laboratorio${nec.clinica > 0 ? ` y ${Math.round(nec.clinica) === 1 ? 'una' : formatoNumero(nec.clinica, 0)} en el equipo clínico` : ''}; los que hay rinden como ${formatoNumero(vel.capLab, 1)}${nec.clinica > 0 ? ` y ${formatoNumero(vel.capClinica, 1)}` : ''}.`}{' '}
+        Laboratorio al{' '}
         <b className={vel.lab < 0.95 ? 'neg' : ''}>{formatoPorcentaje(vel.lab, 0)}</b>
         {vel.necClinica > 0 && (
           <>

@@ -7,7 +7,7 @@ import { AzarBot, fundar, mensual, PERFILES, responderEventos, type Bot } from '
 
 /** Juega un bot durante unas semanas (para tener una empresa con números reales). */
 export function jugada(rubro: RubroId, pais: PaisId, semilla: string, semanas: number, perfil = 'agresivo'): { p: EstadoPartida; e: Empresa; bot: Bot } {
-  const trasfondo = rubro === 'saas' ? 'tecnologica' : rubro === 'climatizacion' ? 'tecnico' : 'gastronomico';
+  const trasfondo = rubro === 'saas' ? 'tecnologica' : rubro === 'climatizacion' ? 'tecnico' : rubro === 'medicamentos' || rubro === 'dispositivos' ? 'investigador' : 'gastronomico';
   const p = nuevaPartida({ semilla, nombre: 'Sam Prueba', pais, trasfondo });
   const bot: Bot = { perfil: PERFILES.find((x) => x.nombre === perfil)!, rubro, az: new AzarBot(semilla), meses: 0, rechazos: [] };
   if (!fundar(p, bot, pais)) throw new Error('No pudo fundar');

@@ -20,6 +20,7 @@ const EJEMPLOS = [
   { archivo: 'marca-online-estados-unidos-1-anio.json', rubro: 'marcaOnline', pais: 'US', semanas: 52 },
   { archivo: 'electrodomesticos-estados-unidos-1-anio.json', rubro: 'electrodomesticos', pais: 'US', semanas: 52 },
   { archivo: 'indumentaria-argentina-9-meses.json', rubro: 'indumentaria', pais: 'AR', semanas: 39 },
+  { archivo: 'dispositivos-argentina-6-meses.json', rubro: 'dispositivos', pais: 'AR', semanas: 26 },
 ] as const;
 
 it.runIf(process.env.GENERAR_PARTIDAS === '1')('genera las partidas de ejemplo', () => {
@@ -32,4 +33,7 @@ it.runIf(process.env.GENERAR_PARTIDAS === '1')('genera las partidas de ejemplo',
   // Una startup de software con inversores: rondas, SAFE, tabla con series y directorio.
   const { p } = jugada('saas', 'US', 'ejemplo-startup', 52 * 3, 'inversores');
   writeFileSync(join(__dirname, 'saas-estados-unidos-con-inversores-3-anios.json'), serializar(p));
+  // Una biotecnológica con inversores: candidatos en ensayos, rondas y subsidios.
+  const bio = jugada('medicamentos', 'US', 'ejemplo-biotec-3', 52 * 3, 'inversores');
+  writeFileSync(join(__dirname, 'medicamentos-estados-unidos-con-inversores-3-anios.json'), serializar(bio.p));
 });
