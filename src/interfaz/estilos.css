@@ -398,7 +398,9 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
 .escena .parpadea { animation: parpadeo 1s steps(2) infinite; }
 @keyframes cinta { from { transform: translateX(0); } to { transform: translateX(30px); } }
 .escena .cinta-mueve { animation: cinta 1.6s linear infinite; }
-@media (prefers-reduced-motion: reduce) { .escena .activa, .escena .parpadea, .escena .cinta-mueve { animation: none; } }
+@keyframes camina { 0% { transform: translateX(-14px); opacity: 0.4; } 60% { opacity: 1; } 100% { transform: translateX(18px); opacity: 0.9; } }
+.escena .camina { animation: camina 3.2s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .escena .activa, .escena .parpadea, .escena .cinta-mueve, .escena .camina { animation: none; } }
 
 /* ---------- Pantallas de inicio ---------- */
 .portada { max-width: 760px; margin: 0 auto; padding: 40px 16px 60px; }

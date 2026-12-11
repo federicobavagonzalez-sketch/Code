@@ -22,6 +22,9 @@ const COLOR_ROL: Record<string, string> = {
   calidad: '#2f9e85',
   cientifico: '#f4f6f8',
   clinica: '#5c8fd6',
+  juniors: '#5fa8d3',
+  seniors: '#3d5a80',
+  gerentes: '#2b2d42',
 };
 
 const TEXTO_ALERTA: Record<string, string> = {
@@ -47,6 +50,7 @@ const TEXTO_ALERTA: Record<string, string> = {
   faltaInsumo: '⚠ Sin insumos: la línea espera',
   fracaso: '✗ Un resultado salió mal',
   frenado: '⚠ Un ensayo está frenado',
+  faltaGente: '⚠ Falta gente de algún nivel',
 };
 
 function Persona({ x, y, color, activa, esc = 1, gorro = false, delay = 0 }: { x: number; y: number; color: string; activa?: boolean; esc?: number; gorro?: boolean; delay?: number }) {
@@ -1203,6 +1207,169 @@ function Laboratorio({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; no
   );
 }
 
+// ---------------- Servicios: consultora, agencia o software a medida ----------------
+
+/** Alguien que sale con un maletín (a trabajar en la oficina del cliente). */
+function ConMaletin({ x, y, color, delay }: { x: number; y: number; color: string; delay: number }) {
+  return (
+    <g transform={`translate(${x},${y})`}>
+      <g className="camina" style={{ animationDelay: `${delay}s` }}>
+        <Persona x={0} y={0} color={color} />
+        <rect x={6} y={5} width={8} height={6} rx={1} fill="#5a3e2b" />
+        <rect x={8.5} y={3.5} width={3} height={2} rx={0.8} fill="none" stroke="#5a3e2b" strokeWidth={0.8} />
+      </g>
+    </g>
+  );
+}
+
+function Servicios({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nombre: string }) {
+  const rubro = d.extras.rubro ?? 0; // 0 consultora, 1 agencia, 2 software a medida
+  const reuniones = d.extras.reuniones ?? 0;
+  const enClientes = d.extras.enClientes ?? 0;
+  const premios = d.extras.premios ?? 0;
+  const gerentes = d.personas.find((p) => p.rol === 'gerentes');
+  const equipo = d.personas.filter((p) => p.rol !== 'gerentes');
+  const totalEquipo = equipo.reduce((s, p) => s + p.cantidad, 0);
+  const tope = [1, 5, 9, 12, 12][d.etapa];
+  const gente = figuras({ ...d, personas: equipo }, Math.min(tope, totalEquipo));
+  const enSala = Math.min(4, Math.max(reuniones > 0 ? 2 : 0, Math.min(gerentes?.cantidad ?? 0, 1 + reuniones)));
+  const total = d.personas.reduce((s, p) => s + p.cantidad, 0);
+  const dibujados = gente.length + enSala;
+  const extra = Math.max(0, total - dibujados - Math.min(3, enClientes));
+  const esc = [1.6, 1.4, 1.15, 1.0, 1.0][d.etapa];
+  const pared = rubro === 1 ? ['#f3e9e2', '#f4ece6', '#f1ebe7', '#ece8e6', '#e9e6e4'][d.etapa] : ['#efe3cf', '#e9e4dc', '#e5e9ee', '#e0e6ec', '#dce3ea'][d.etapa];
+  const porFila = Math.max(1, Math.ceil(gente.length / (gente.length > 6 ? 2 : 1)));
+  const filas = [gente.slice(0, porFila), gente.slice(porFila)].filter((f) => f.length > 0);
+  const conSala = d.etapa >= 2;
+  const xEquipo = conSala ? 400 : ANCHO / 2;
+  const anchoEquipo = conSala ? 300 : 460;
+  const POSTERS = ['#ef476f', '#ffd166', '#06d6a0', '#118ab2', '#f78c6b'];
+  const NOTAS = ['#ffd166', '#a0e7a0', '#9ad0f5', '#f7a8b8'];
+  return (
+    <g>
+      <rect width={ANCHO} height={ALTO} fill={pared} />
+      {/* Ventanal de la ciudad en las oficinas grandes */}
+      {d.etapa >= 3 && (
+        <g>
+          <rect x={220} y={14} width={300} height={70} fill="#a9cdea" />
+          {Array.from({ length: 8 }).map((_, i) => (
+            <rect key={i} x={228 + i * 36} y={84 - (20 + ((i * 29) % 44))} width={26} height={20 + ((i * 29) % 44)} fill="#7f96ad" opacity={0.8} />
+          ))}
+          {Array.from({ length: 4 }).map((_, i) => (
+            <line key={i} x1={220 + i * 100} x2={220 + i * 100} y1={14} y2={84} stroke="#6b7c8c" strokeWidth={3} />
+          ))}
+        </g>
+      )}
+      {/* Lo propio de cada rubro, en la pared */}
+      {rubro === 0 && d.etapa >= 1 && (
+        <g transform={`translate(${conSala ? 236 : 60},${d.etapa >= 3 ? 92 : 34})`}>
+          <rect width={92} height={56} rx={3} fill="#fafafa" stroke="#9aa5b1" />
+          {[18, 30, 24, 40].map((h, i) => <rect key={i} x={12 + i * 18} y={48 - h} width={12} height={h} fill={i === 3 ? logo.color : '#90a4ae'} />)}
+          <text x={46} y={10} textAnchor="middle" fontSize={7} fill="#455a64" fontFamily="system-ui, sans-serif">diagnóstico</text>
+        </g>
+      )}
+      {rubro === 1 && d.etapa >= 1 && (
+        <g transform={`translate(${conSala ? 236 : 40},${d.etapa >= 3 ? 92 : 30})`}>
+          {POSTERS.slice(0, d.etapa >= 2 ? 5 : 3).map((c, i) => (
+            <g key={i} transform={`translate(${i * 30},${(i % 2) * 8}) rotate(${(i % 3) - 1} 12 16)`}>
+              <rect width={24} height={32} fill={c} stroke="#fff" strokeWidth={2} />
+              <circle cx={12} cy={13} r={5} fill="#fff" opacity={0.6} />
+            </g>
+          ))}
+        </g>
+      )}
+      {rubro === 1 && premios > 0 && (
+        <g transform={`translate(${conSala ? 400 : 330},${d.etapa >= 3 ? 104 : 62})`}>
+          <rect x={-6} y={22} width={premios * 18 + 8} height={4} fill="#8d6e63" />
+          {Array.from({ length: Math.min(5, premios) }).map((_, i) => (
+            <g key={i} transform={`translate(${i * 18},0)`}>
+              <path d="M2 4 h10 v4 a5 5 0 0 1 -10 0 z" fill="#f2c14e" stroke="#c99a1e" strokeWidth={0.6} />
+              <rect x={5.5} y={13} width={3} height={5} fill="#c99a1e" />
+              <rect x={3} y={18} width={8} height={4} fill="#5d4037" />
+            </g>
+          ))}
+        </g>
+      )}
+      {rubro === 2 && d.etapa >= 1 && (
+        <g transform={`translate(${conSala ? 236 : 50},${d.etapa >= 3 ? 90 : 28})`}>
+          <rect width={110} height={60} rx={3} fill="#fafafa" stroke="#9aa5b1" />
+          {['Por hacer', 'Haciendo', 'Listo'].map((t, i) => (
+            <g key={t}>
+              <text x={6 + i * 36} y={10} fontSize={6} fill="#546e7a" fontFamily="system-ui, sans-serif">{t}</text>
+              {Array.from({ length: 3 - i + (i === 2 ? 1 : 0) }).map((_, j) => (
+                <rect key={j} x={6 + i * 36} y={15 + j * 11} width={26} height={8} fill={NOTAS[(i + j) % NOTAS.length]} />
+              ))}
+            </g>
+          ))}
+        </g>
+      )}
+      {/* Piso */}
+      <rect y={150} width={ANCHO} height={110} fill={d.etapa >= 2 ? (rubro === 1 ? '#cfc6be' : '#c9ced4') : '#c8a882'} />
+      {/* Sala de reuniones vidriada: los gerentes preparando propuestas */}
+      {conSala && (
+        <g transform="translate(18,40)">
+          <rect width={196} height={180} fill="#d6eaf5" opacity={0.55} stroke="#8fb3c9" strokeWidth={3} />
+          <text x={98} y={16} textAnchor="middle" fontSize={10} fill="#456" fontWeight={700} fontFamily="system-ui, sans-serif">{reuniones > 0 ? `Preparando ${reuniones} ${reuniones === 1 ? 'propuesta' : 'propuestas'}` : 'Sala de reuniones'}</text>
+          <rect x={30} y={30} width={136} height={56} rx={3} fill="#fafafa" stroke="#9aa5b1" />
+          {reuniones > 0 && <path d="M44 74 L70 58 L96 66 L124 44 L150 40" fill="none" stroke={logo.color} strokeWidth={3} />}
+          <ellipse cx={98} cy={140} rx={64} ry={16} fill="#8d6e63" />
+          {Array.from({ length: enSala }).map((_, i) => (
+            <Persona key={i} x={52 + i * 31} y={124} color={COLOR_ROL.gerentes} activa={reuniones > 0} esc={1.4} delay={i * 0.3} />
+          ))}
+        </g>
+      )}
+      {/* El equipo trabajando */}
+      {filas.map((fila, k) => {
+        const y = filas.length === 1 ? 225 : k === 0 ? 196 : 240;
+        const e2 = filas.length === 1 ? esc : esc * (k === 0 ? 0.85 : 1);
+        const ancho = Math.min(anchoEquipo, fila.length * 62 * e2);
+        return fila.map((g, i) => {
+          const x = xEquipo - ancho / 2 + (ancho / fila.length) * (i + 0.5);
+          return <Puesto key={`${k}-${i}`} x={x} y={y - 18 * e2} esc={e2} color={COLOR_ROL[g.rol] ?? '#777'} activa={g.ocupacion > 0.7} caida={false} delay={(i % 5) * 0.2 + k * 0.1} />;
+        });
+      })}
+      {/* Gerente solo (sin sala todavía) */}
+      {!conSala && gerentes && gerentes.cantidad > 0 && d.etapa >= 1 && (
+        <Persona x={70} y={214} color={COLOR_ROL.gerentes} activa esc={esc} />
+      )}
+      {/* Consultores que salen a lo de los clientes */}
+      {enClientes > 0 && (
+        <g>
+          <rect x={ANCHO - 44} y={104} width={34} height={78} fill="#7a5a3a" />
+          <circle cx={ANCHO - 16} cy={146} r={2} fill="#f2c14e" />
+          {Array.from({ length: Math.min(3, enClientes) }).map((_, i) => (
+            <ConMaletin key={i} x={ANCHO - 70 - i * 22} y={204 + (i % 2) * 6} color={COLOR_ROL.seniors} delay={i * 0.4} />
+          ))}
+          <g transform={`translate(${ANCHO - 150},${232})`}>
+            <rect width={136} height={20} rx={6} fill="rgba(0,0,0,0.55)" />
+            <text x={68} y={14} textAnchor="middle" fontSize={11} fill="#fff" fontFamily="system-ui, sans-serif">{enClientes} en lo de clientes</text>
+          </g>
+        </g>
+      )}
+      {extra > 0 && (
+        <g transform={`translate(${enClientes > 0 ? ANCHO - 280 : ANCHO - 120},${ALTO - 28})`}>
+          <rect width={110} height={20} rx={6} fill="rgba(0,0,0,0.6)" />
+          <text x={55} y={14} textAnchor="middle" fontSize={11} fill="#fff" fontWeight={700} fontFamily="system-ui, sans-serif">+{extra} personas más</text>
+        </g>
+      )}
+      <Tablero x={ANCHO - 206} y={10} items={d.tablero} />
+      {d.etapa < 2 && (
+        <g transform={`translate(${d.etapa === 0 ? 240 : 230},${d.etapa === 0 ? 40 : 110})`}>
+          <rect width={130} height={28} rx={6} fill={logo.color} />
+          <text x={65} y={18.5} textAnchor="middle" fontSize={12} fontWeight={800} fill="#fff" fontFamily="system-ui, sans-serif">{nombre.slice(0, 18)}</text>
+        </g>
+      )}
+      {d.etapa === 0 && (
+        <g>
+          <rect x={40} y={30} width={110} height={80} rx={4} fill="#bfe0f7" stroke="#8a7a62" strokeWidth={3} />
+          <line x1={95} x2={95} y1={30} y2={110} stroke="#8a7a62" strokeWidth={3} />
+        </g>
+      )}
+      {d.alerta && TEXTO_ALERTA[d.alerta] && <Cartel x={ANCHO / 2} y={8} texto={TEXTO_ALERTA[d.alerta]} />}
+    </g>
+  );
+}
+
 export function Escena({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nombre: string }) {
   const total = d.personas.reduce((s, p) => s + p.cantidad, 0);
   const desc = `${d.lugar}. ${total} personas trabajando${d.vehiculos > 0 ? `, ${d.vehiculos} vehículos` : ''}${d.alerta ? `. Alerta: ${TEXTO_ALERTA[d.alerta] ?? d.alerta}` : ''}.`;
@@ -1216,6 +1383,7 @@ export function Escena({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; 
         {d.familia === 'online' && <Deposito d={d} logo={logo} nombre={nombre} />}
         {d.familia === 'industria' && <Fabrica d={d} logo={logo} nombre={nombre} />}
         {d.familia === 'biotec' && <Laboratorio d={d} logo={logo} nombre={nombre} />}
+        {d.familia === 'servicios' && <Servicios d={d} logo={logo} nombre={nombre} />}
       </svg>
       <div className="pie-escena">{d.lugar} · {total} {total === 1 ? 'persona' : 'personas'}</div>
       {/* En pantallas chicas el tablero del dibujo queda ilegible: se muestra con texto normal. */}

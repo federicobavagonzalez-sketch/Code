@@ -4,11 +4,11 @@
 import type { EstadoAzar, FlujoAzar } from './nucleo/azar';
 import type { Centavos } from './nucleo/dinero';
 import type { CierreMensual, Libro } from './contabilidad/libro';
-import type { EtapaRonda, FamiliaId, Habilidad, Instrumento, PaisId, RubroId, Segmento } from '../datos/tipos';
+import type { ClienteServicio, CobroServicio, EtapaRonda, FamiliaId, Habilidad, Instrumento, NivelServicio, PaisId, RubroId, Segmento } from '../datos/tipos';
 
-export type { EtapaRonda, FamiliaId, Habilidad, Instrumento, PaisId, RubroId, Segmento };
+export type { ClienteServicio, CobroServicio, EtapaRonda, FamiliaId, Habilidad, Instrumento, NivelServicio, PaisId, RubroId, Segmento };
 
-export const VERSION_FORMATO = 6;
+export const VERSION_FORMATO = 7;
 
 // ---------------- Mundo ----------------
 
@@ -1541,6 +1541,141 @@ export interface EstadoBiotec {
   meses: MesBiotec[];
 }
 
+// ---------------- Consultoras y agencias (servicios profesionales) ----------------
+
+export interface PropuestaServicio {
+  id: string;
+  cliente: string;
+  /** Si es un cliente que vuelve, su id. */
+  clienteId: string | null;
+  tipo: string;
+  origen: ClienteServicio;
+  /** Horas totales del proyecto (por mes, si es una cuenta o un equipo dedicado). */
+  horas: number;
+  /** Semanas que dura (meses de contrato, si es recurrente). */
+  duracion: number;
+  /** Horas de preparación que faltan y las totales (las hacen gerentes y seniors, sin cobrarlas). */
+  prepFaltan: number;
+  prepTotal: number;
+  estado: 'preparando' | 'presentada';
+  /** Semanas desde que se presentó, y las que tarda el cliente en decidir. */
+  semanasEspera: number;
+  semanasDecision: number;
+  /** Semanas que llevás preparándola (si pasan muchas, el cliente elige a otro). */
+  semanasPreparando: number;
+}
+
+export interface ProyectoServicio {
+  id: string;
+  clienteId: string;
+  cliente: string;
+  tipo: string;
+  origen: ClienteServicio;
+  cobro: CobroServicio;
+  /** Cobra en dólares (cliente del exterior): los montos de abajo están en centavos de dólar. */
+  enDolares: boolean;
+  recurrente: boolean;
+  /** Horas presupuestadas (por mes, si es recurrente). */
+  horasPresupuestadas: number;
+  /** Las que de verdad lleva (no se sabe hasta que se pasa). */
+  horasNecesarias: number;
+  /** Horas hechas (en el mes, si es recurrente). */
+  horasHechas: number;
+  horasPasadas: number;
+  mezcla: Record<NivelServicio, number>;
+  /** Semanas que debería durar (o meses de contrato) y semana de inicio. */
+  semanasPlan: number;
+  semanaInicio: number;
+  /** Tarifa por hora acordada por nivel (moneda del proyecto). */
+  tarifas: Record<NivelServicio, Centavos>;
+  /** Precio cerrado (fijo o por resultado) o abono mensual (moneda del proyecto). */
+  monto: Centavos;
+  facturado: Centavos;
+  /** Calidad del trabajo (0–100): sube si cada tarea la hace el nivel que corresponde. */
+  calidad: number;
+  satisfaccion: number;
+  /** Recurrente: cuándo vence el contrato y cuándo se factura el próximo abono. */
+  vence?: number;
+  proximoAbono?: number;
+  /** Agencia: inversión en medios por mes que compra la agencia y le cobra al cliente (moneda local). */
+  medios?: Centavos;
+}
+
+export interface ClienteServicioEstado {
+  id: string;
+  nombre: string;
+  origen: ClienteServicio;
+  satisfaccion: number;
+  proyectos: number;
+  /** Lo facturado en los últimos 12 meses (se recalcula cada mes). */
+  facturado12: Centavos;
+  facturadoMes: Centavos;
+  historia: Centavos[];
+  ultimaSemana: number;
+}
+
+export interface MesServicios {
+  ganadas: number;
+  perdidas: number;
+  vencidas: number;
+  ingresosPropios: Centavos;
+  medios: Centavos;
+  horasFacturables: number;
+  horasDisponibles: number;
+  horasPasadas: number;
+  terminados: number;
+  bajasCuentas: number;
+  gastoAdquisicion: Centavos;
+}
+
+export interface EstadoServicios {
+  tipo: 'servicios';
+  /** Tarifa por hora de cada nivel (moneda local, clientes del país). */
+  tarifas: Record<NivelServicio, Centavos>;
+  /** Tarifa por hora para clientes del exterior, en dólares (software a medida desde la Argentina). */
+  tarifasUSD: Record<NivelServicio, number>;
+  /** Cómo cobrás los proyectos nuevos. */
+  cobro: CobroServicio;
+  /** Descuento que das para ganar propuestas. */
+  descuento: number;
+  especialidad: string | null;
+  /** No te presentás a pedidos de menos horas que esto (0 = a todos). */
+  minimoHoras: number;
+  /** Lo que se dice de vos entre los clientes (0–100). */
+  reputacion: number;
+  /** Cuánto trabajo de juniors ya hace la IA (0–0,4): menos horas por proyecto y precios que bajan. */
+  automatizacion: number;
+  propuestas: PropuestaServicio[];
+  proyectos: ProyectoServicio[];
+  clientes: ClienteServicioEstado[];
+  semana: {
+    pedidos: number;
+    ganadas: number;
+    perdidas: number;
+    ingresos: Centavos;
+    /** Horas por nivel: las que se pueden facturar, las que pidieron los proyectos, las trabajadas y las de preparar propuestas. */
+    horas: Record<NivelServicio, { disponibles: number; pedidas: number; facturables: number; preparacion: number }>;
+    /** Horas que se hicieron con alguien de otro nivel (un junior haciendo trabajo de senior, un gerente haciendo planillas). */
+    sustituidas: number;
+    /** Calidad del trabajo de la semana (la del equipo menos lo que se pierde por sustituir y no dirigir). */
+    calidad: number;
+    /** Horas de los gerentes que no se facturan (vender y preparar propuestas). */
+    libresGerentes: number;
+  };
+  /** Tipos de trabajo que aceptás (los pedidos de otros tipos se rechazan). */
+  tiposActivos: string[];
+  /** Agencia: comprás vos los anuncios de tus clientes (comisión completa y bonificación de los medios, pero ponés la plata antes de cobrar). */
+  compraMedios: boolean;
+  /** Aceleración de la IA por eventos (se suma a la tendencia del mundo). */
+  iaExtra: number;
+  /** Semanas que quedan de recorte de presupuestos de los clientes (llegan menos pedidos). */
+  recorte: number;
+  /** Pedidos extra por un evento (se suman a los de la semana siguiente). */
+  pedidosExtra: number;
+  mesActual: MesServicios;
+  meses: MesServicios[];
+}
+
 export type EstadoOperacion =
   | EstadoSoftware
   | EstadoLicencias
@@ -1553,7 +1688,8 @@ export type EstadoOperacion =
   | EstadoRopa
   | EstadoOnline
   | EstadoIndustria
-  | EstadoBiotec;
+  | EstadoBiotec
+  | EstadoServicios;
 
 // ---------------- Empresa ----------------
 

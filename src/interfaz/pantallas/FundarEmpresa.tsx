@@ -31,6 +31,9 @@ const QUE_TIENE: Partial<Record<RubroId, string>> = {
   indumentaria: 'Un taller de costura: mesas de corte, máquinas de coser y mucha gente. Podés coser pedidos de otras marcas con fecha de entrega o hacer tu colección para mayoristas y casas de ropa. La tela se compra antes y se cobra después. Clave: llenar el taller, entregar a tiempo y, con colección propia, acertar con la temporada.',
   medicamentos: 'Una biotecnológica: traés una molécula de la universidad y la llevás por el laboratorio, los animales y tres fases de ensayos en personas. Cada etapa cuesta más que la anterior y la mayoría falla; el que llega vale cientos de millones. Casi no hay ventas por años: se vive de inversores, subsidios y licencias a farmacéuticas. Clave: elegir qué candidatos seguir, cuándo licenciarlos y no quedarte sin caja antes del resultado.',
   dispositivos: 'Equipos médicos: diseñás, probás en banco y pedís la aprobación; los de alto riesgo necesitan además un ensayo clínico. Llegan al mercado antes que un medicamento y el negocio está en los descartables que los hospitales compran todos los meses. Clave: pocos productos bien elegidos, aprobaciones a tiempo y vendedores que convenzan a los comités de los hospitales.',
+  consultora: 'Vendés horas de gente que sabe: juniors que hacen el análisis, seniors que lo dirigen y gerentes que venden y atienden al cliente. Cada pedido pide una propuesta, que lleva horas y se puede perder. Cobrás por hora, a precio cerrado o atado al resultado. Clave: tener a la gente ocupada facturando (sin quemarla), ganar propuestas sin regalar precio y que los clientes vuelvan.',
+  agencia: 'Una agencia de publicidad: creativos, diseñadores y ejecutivos de cuentas. Cobrás un abono por cuenta y campañas por proyecto, y podés comprar los medios de tus clientes con comisión (mucha plata que pasa por tus manos: si un cliente no paga, los medios te cobran igual). Clave: retener las cuentas, ganar concursos y que una sola marca no sea medio negocio.',
+  aMedida: 'Una empresa que desarrolla software por encargo: sistemas, apps y equipos de programadores que trabajan para otros. Desde Argentina podés venderle al exterior en dólares (sin IVA, pero compitiendo con el mundo). Clave: la pirámide de juniors y seniors, presupuestar bien las horas (un proyecto cerrado que se pasa lo pagás vos) y que los equipos que alquilás se renueven.',
   ropa: 'Un local a la calle con vidriera, vendedores y una colección que hay que encargar meses antes sin saber si va a gustar. Lo que no se vende se rebaja y lo que sobra se liquida. Clave: acertar con la moda, comprar la cantidad justa y rebajar a tiempo.',
 };
 
@@ -393,6 +396,8 @@ export function FundarEmpresa() {
                   ? 'Importan cuántas casas y comercios hay y los sueldos. Después podés abrir en otras ciudades; la central atiende a todas.'
                 : rubro === 'marcaOnline'
                   ? 'Vendés a todo el país por internet: la ciudad solo cambia los sueldos y dónde está la oficina.'
+                : r.familia === 'servicios'
+                  ? 'Tus clientes están en todo el país (y afuera): la ciudad cambia los sueldos y lo que cuesta la oficina.'
                 : fabrica
                   ? 'Le vendés a todo el país: la ciudad cambia los sueldos de la planta y lo que cuesta el galpón.'
                   : 'Para el software la ciudad pesa poco: vendés en todo el país. Cambian los sueldos y los alquileres.'}

@@ -21,6 +21,9 @@ const EJEMPLOS = [
   { archivo: 'electrodomesticos-estados-unidos-1-anio.json', rubro: 'electrodomesticos', pais: 'US', semanas: 52 },
   { archivo: 'indumentaria-argentina-9-meses.json', rubro: 'indumentaria', pais: 'AR', semanas: 39 },
   { archivo: 'dispositivos-argentina-6-meses.json', rubro: 'dispositivos', pais: 'AR', semanas: 26 },
+  { archivo: 'consultora-argentina-1-anio.json', rubro: 'consultora', pais: 'AR', semanas: 52 },
+  { archivo: 'agencia-estados-unidos-9-meses.json', rubro: 'agencia', pais: 'US', semanas: 39 },
+  { archivo: 'software-a-medida-argentina-1-anio.json', rubro: 'aMedida', pais: 'AR', semanas: 52 },
 ] as const;
 
 it.runIf(process.env.GENERAR_PARTIDAS === '1')('genera las partidas de ejemplo', () => {

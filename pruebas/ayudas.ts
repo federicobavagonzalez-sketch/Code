@@ -10,8 +10,8 @@ import type { Empresa, EstadoPartida, PaisId, RubroId } from '../src/motor/tipos
 
 export const LOGO = { forma: 'circulo' as const, color: '#1d4ed8', colorFondo: '#dbeafe', inicial: 'P' };
 
-const MODELO_PRUEBA: Record<RubroId, string> = { saas: 'suscripcion', licencias: 'licencia', app: 'suscripcion', climatizacion: 'contratos', alarmas: 'comodato', restaurante: 'propio', comidaRapida: 'propio', supermercado: 'autoservicio', ropa: 'local', marcaOnline: 'tienda', electrodomesticos: 'otrasMarcas', indumentaria: 'pedido', medicamentos: 'licencia', dispositivos: 'venta' };
-const CLIENTE_PRUEBA: Record<RubroId, string> = { saas: 'pymes', licencias: 'pymes', app: 'consumidores', climatizacion: 'hogares', alarmas: 'hogaresComercios', restaurante: 'consumidores', comidaRapida: 'consumidores', supermercado: 'hogares', ropa: 'consumidores', marcaOnline: 'consumidores', electrodomesticos: 'marcas', indumentaria: 'marcas', medicamentos: 'raras', dispositivos: 'hospitales' };
+const MODELO_PRUEBA: Record<RubroId, string> = { saas: 'suscripcion', licencias: 'licencia', app: 'suscripcion', climatizacion: 'contratos', alarmas: 'comodato', restaurante: 'propio', comidaRapida: 'propio', supermercado: 'autoservicio', ropa: 'local', marcaOnline: 'tienda', electrodomesticos: 'otrasMarcas', indumentaria: 'pedido', medicamentos: 'licencia', dispositivos: 'venta', consultora: 'abonos', agencia: 'campanas', aMedida: 'equipos' };
+const CLIENTE_PRUEBA: Record<RubroId, string> = { saas: 'pymes', licencias: 'pymes', app: 'consumidores', climatizacion: 'hogares', alarmas: 'hogaresComercios', restaurante: 'consumidores', comidaRapida: 'consumidores', supermercado: 'hogares', ropa: 'consumidores', marcaOnline: 'consumidores', electrodomesticos: 'marcas', indumentaria: 'marcas', medicamentos: 'raras', dispositivos: 'hospitales', consultora: 'todos', agencia: 'todos', aMedida: 'todos' };
 
 export function configEmpresa(p: EstadoPartida, rubro: RubroId, aporteFraccion = 0.9, extra: Partial<ConfigEmpresa> = {}): ConfigEmpresa {
   const pais = p.fundador.pais;
@@ -110,6 +110,14 @@ export function decisionesIniciales(p: EstadoPartida): Accion[] {
       ];
     case 'indumentaria':
       return [{ tipo: 'presupuestoMarketing', empresaId: id, canal: 'ferias', monto: sueldo(800) }];
+    case 'consultora':
+    case 'agencia':
+    case 'aMedida':
+      return [
+        // Una firma de servicios arranca con vos y una persona; se contrata a medida que llegan proyectos.
+        { tipo: 'area', empresaId: id, area: 'juniors', objetivo: 1 },
+        { tipo: 'presupuestoMarketing', empresaId: id, canal: e.rubro === 'consultora' ? 'eventos' : e.rubro === 'agencia' ? 'redes' : 'contenido', monto: sueldo(400) },
+      ];
   }
   return [];
 }

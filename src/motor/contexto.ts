@@ -1,7 +1,10 @@
 // Ayudas para leer datos y convertir montos según el país y la inflación.
 
 import { PAISES } from '../datos/paises';
+import { RUBRO_A_MEDIDA } from '../datos/rubros/a-medida';
+import { RUBRO_AGENCIA } from '../datos/rubros/agencia';
 import { RUBRO_ALARMAS } from '../datos/rubros/alarmas';
+import { RUBRO_CONSULTORA } from '../datos/rubros/consultora';
 import { RUBRO_APP } from '../datos/rubros/app';
 import { RUBRO_CLIMATIZACION } from '../datos/rubros/climatizacion';
 import { RUBRO_COMIDA_RAPIDA } from '../datos/rubros/comida-rapida';
@@ -37,6 +40,9 @@ export const RUBROS: Record<RubroId, DatosRubroBase> = {
   indumentaria: RUBRO_INDUMENTARIA,
   medicamentos: RUBRO_MEDICAMENTOS,
   dispositivos: RUBRO_DISPOSITIVOS,
+  consultora: RUBRO_CONSULTORA,
+  agencia: RUBRO_AGENCIA,
+  aMedida: RUBRO_A_MEDIDA,
 };
 
 export function datosPais(id: PaisId): DatosPais {

@@ -18,7 +18,8 @@ Lo central: **cada rubro se siente distinto de verdad** (pantallas, precios, cos
 - **2026-12-10: "seguí sin parar, no me pidas permiso para seguir".** Desde ahora se encadenan las fases sin esperar
   su OK: al cerrar cada una se manda igual el resumen (cómo abrir, qué probar, qué viene, la lista) y se sigue con la
   próxima. Si en algún momento da comentarios, se atienden primero.
-- **Fase 3 — más rubros: tanda A terminada el 2026-12-11** (14 rubros jugables). Sigue la tanda B. Plan y avance en `docs/PROGRESO.md`.
+- **Fase 3 — más rubros: tanda A terminada el 2026-12-11** (14 rubros jugables). **Tanda B en curso**: parte 1
+  (consultora, agencia, software a medida) lista; siguen salud, fintech, marketplaces, hardware, inmobiliaria y el cierre. Plan y avance en `docs/PROGRESO.md`.
 - Países: Argentina y Estados Unidos. Época: solo el presente (2026). Una empresa a la vez que manejás
   (si el directorio te echa, seguís de accionista y podés fundar otra).
 
@@ -100,7 +101,7 @@ Lo central: **cada rubro se siente distinto de verdad** (pantallas, precios, cos
 
 - `npm install` (una vez) · `npm run dev` (juego en http://localhost:5173) · `npm run build` (versión publicable en `dist/`).
 - `npm test`: tests del motor, humo, rendimiento y guardado (segundos).
-- `npm run bots`: bots jugando 30 años en los 14 rubros, 2 países, 9 estrategias (una, "inversores", levanta rondas) (unos 20 minutos). Ajustes: `SEMILLAS=10 ANIOS=40`; `RUBROS=saas,alarmas` para correr solo algunos (o repartirlos en varias terminales).
+- `npm run bots`: bots jugando 30 años en todos los rubros, 2 países, 9 estrategias (una, "inversores", levanta rondas) (unos 20 minutos). Ajustes: `SEMILLAS=10 ANIOS=40`; `RUBROS=saas,alarmas` para correr solo algunos (o repartirlos en varias terminales).
 - Calibración (tabla para mirar a ojo): `CALIBRAR=1 npx vitest run --config vitest.bots.config.ts pruebas/bots/calibracion.test.ts --reporter=verbose`, con filtros `RUBRO`, `PAIS`, `PERFIL` (separados por coma), `ANIOS`, `SEMILLAS`, `TRASFONDO`, `DETALLE=1`.
 - Diagnóstico de resultados por año: `DIAG=1 RUBRO=… PAIS=… PERFIL=… npx vitest run --config vitest.bots.config.ts pruebas/bots/diagnostico.test.ts --reporter=verbose`.
 - Startups con inversores año por año (ARR, rondas, parte del fundador): `DIAG_STARTUP=1 PAIS=US,AR ANIOS=10 SEMILLAS=6 npx vitest run --config vitest.bots.config.ts pruebas/bots/startups.test.ts --reporter=verbose` (`SAAS=1` detalle de clientes y equipo, `DETALLE=1` rechazos).

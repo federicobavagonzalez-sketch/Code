@@ -76,6 +76,16 @@ export const MIGRACIONES: Record<number, (x: Objeto) => Objeto> = {
     }
     return x;
   },
+  // 6 → 7 (Fase 3 tanda B, consultoras y agencias): conocimiento de servicios profesionales.
+  6: (x) => {
+    const f = x.fundador as Objeto | undefined;
+    const con = f?.conocimiento as Objeto | undefined;
+    if (f && con && typeof con.servicios !== 'number') {
+      const t = TRASFONDOS.find((y) => y.id === f.trasfondo);
+      con.servicios = t?.conocimiento.servicios ?? 20;
+    }
+    return x;
+  },
 };
 
 export function migrar(datos: Record<string, unknown>, hasta = VERSION_FORMATO, migraciones = MIGRACIONES): Record<string, unknown> {

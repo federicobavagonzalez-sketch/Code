@@ -1,7 +1,7 @@
 // Tipos de los archivos de datos. Solo describen la forma de los datos: no hay lógica acá.
 
 export type PaisId = 'AR' | 'US';
-export type FamiliaId = 'software' | 'hogar' | 'gastronomia' | 'comercio' | 'online' | 'industria' | 'biotec';
+export type FamiliaId = 'software' | 'hogar' | 'gastronomia' | 'comercio' | 'online' | 'industria' | 'biotec' | 'servicios';
 export type RubroId =
   | 'saas'
   | 'licencias'
@@ -16,7 +16,11 @@ export type RubroId =
   | 'electrodomesticos'
   | 'indumentaria'
   | 'medicamentos'
-  | 'dispositivos';
+  | 'dispositivos'
+  // --- Fase 3 (tanda B) ---
+  | 'consultora'
+  | 'agencia'
+  | 'aMedida';
 export type Segmento = 'barato' | 'intermedio' | 'premium';
 export type Habilidad = 'tecnica' | 'ventas' | 'gestion' | 'finanzas' | 'liderazgo';
 export type MonedaId = 'ARS' | 'USD';
@@ -55,7 +59,16 @@ export type PuestoId =
   | 'especialistaRegulatorio'
   | 'directorCientifico'
   | 'visitadorMedico'
-  | 'vendedorClinico';
+  | 'vendedorClinico'
+  // --- Fase 3 (tanda B) ---
+  | 'analistaConsultoria'
+  | 'consultorSenior'
+  | 'gerenteConsultoria'
+  | 'disenadorJunior'
+  | 'creativoSenior'
+  | 'ejecutivoCuentas'
+  | 'desarrolladorJunior'
+  | 'liderTecnico';
 
 export interface DatosCiudad {
   id: string;
@@ -1048,6 +1061,85 @@ export interface DatosRubroBiotec extends DatosRubroBase {
   comodato?: { recargoDescartable: number; rapidez: number };
   /** Distribuidores: se quedan con parte del precio, pero cubren sin vendedores propios. */
   distribuidores?: { margen: number; cobertura: number };
+}
+
+// ---------- Consultoras y agencias (servicios profesionales) ----------
+
+/** Los tres niveles de la pirámide: quien ejecuta, quien sabe y quien dirige (y vende). */
+export type NivelServicio = 'junior' | 'senior' | 'gerente';
+export type ClienteServicio = 'pyme' | 'grande' | 'gobierno' | 'exterior';
+export type CobroServicio = 'hora' | 'fijo' | 'abono' | 'exito';
+
+export interface DatosTipoProyecto {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  cliente: ClienteServicio;
+  /** Peso entre los pedidos que llegan. */
+  peso: number;
+  /** Horas totales del proyecto (o por mes, si es recurrente). */
+  horas: [number, number];
+  /** Semanas que dura (o meses de contrato, si es recurrente). */
+  semanas: [number, number];
+  /** Parte de las horas que hace cada nivel. */
+  mezcla: Record<NivelServicio, number>;
+  /** Una cuenta o un equipo dedicado: se cobra un abono por mes y se renueva (o no) al terminar el contrato. */
+  recurrente?: boolean;
+  /** Agencia: inversión en medios por mes, como múltiplo del abono (la agencia la compra y se la cobra al cliente). */
+  medios?: number;
+  /** Concurso: preparar la propuesta lleva mucho más trabajo (piezas de muestra) y compiten varias agencias. */
+  concurso?: boolean;
+  /** Especialidad a la que pertenece (si no dice, cualquiera). */
+  especialidad?: string;
+}
+
+export interface DatosRubroServicios extends DatosRubroBase {
+  tiposProyecto: DatosTipoProyecto[];
+  /** Tarifa por hora de referencia (EE. UU., segmento intermedio). */
+  tarifaHoraUSD: Record<NivelServicio, number>;
+  /** Software a medida desde Argentina: lo que se cobra afuera, en dólares, por hora. */
+  tarifaExportacionUSD?: Record<NivelServicio, number>;
+  /** Parte de los pedidos que vienen del exterior cuando la empresa está en la Argentina (cobra en dólares). */
+  fraccionExterior?: number;
+  /** Cuánto se cobra según el posicionamiento (barato, intermedio, premium). */
+  factorSegmento: Record<Segmento, number>;
+  /** Cuánto se cobra en cada país además del nivel de precios de los servicios (en la Argentina la consultoría se paga menos). */
+  nivelPais: Record<PaisId, number>;
+  horasSemana: number;
+  /** Parte de las horas que puede facturar cada nivel (el resto: capacitarse, vender, dirigir, vacaciones). */
+  facturableMax: Record<NivelServicio, number>;
+  /** Una hora de junior rinde esto de una de senior cuando hace trabajo de senior. */
+  rindeJunior: number;
+  cobros: { id: CobroServicio; nombre: string; descripcion: string }[];
+  especialidades: { id: string; nombre: string; descripcion: string }[];
+  /** Parte de los pedidos que son de tu especialidad (si te especializás, solo te llegan esos). */
+  fraccionEspecialidad: number;
+  /** Pedidos por mes que genera un socio que vende (con marca promedio). */
+  pedidosPorSocioMes: number;
+  /** Semanas que tarda el cliente en decidir. */
+  cicloSemanas: [number, number];
+  /** Horas de preparar la propuesta, como parte de las horas del proyecto (mínimo y máximo). */
+  preparacion: { fraccion: number; minimo: number; maximo: number };
+  cierreBase: number;
+  riesgoPasarse: number;
+  excesoPromedio: number;
+  /** Semanas de cobro según quién paga. */
+  semanasCobro: Record<ClienteServicio, number>;
+  /** Pedidos por mes del año. */
+  estacionalidad: number[];
+  calidadCompetidores: [number, number];
+  /** Probabilidad de que un cliente contento vuelva con otro proyecto en el año. */
+  vuelveAnual: number;
+  /** Bajas al renovar una cuenta o un equipo con un cliente promedio. */
+  bajaRenovacion: number;
+  /** Agencia: lo que se cobra sobre la inversión en medios. */
+  comisionMedios?: number;
+  /** Agencia: semanas en que se les paga a los medios. */
+  semanasPagoMedios?: number;
+  /** Bono por resultado (consultora): parte del honorario que se cobra solo si se logra el objetivo. */
+  bonoExito?: number;
+  /** Mercado del país en dólares por año (EE. UU.; en la Argentina se escala), para dar escala a los competidores. */
+  mercadoUSD: number;
 }
 
 export interface DatosPlato {

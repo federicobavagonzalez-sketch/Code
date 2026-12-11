@@ -11,6 +11,7 @@ import { OperacionLicencias } from '../familias/OperacionLicencias';
 import { OperacionOnline } from '../familias/OperacionOnline';
 import { OperacionRapida } from '../familias/OperacionRapida';
 import { OperacionRopa } from '../familias/OperacionRopa';
+import { OperacionServicios } from '../familias/OperacionServicios';
 import { OperacionSoftware } from '../familias/OperacionSoftware';
 import { OperacionSuper } from '../familias/OperacionSuper';
 import { useJuego } from '../juego';
@@ -37,6 +38,8 @@ export function nombreOperacion(e: Empresa): string {
       return 'Planta';
     case 'biotec':
       return 'Pipeline';
+    case 'servicios':
+      return 'Proyectos';
   }
   return 'Operación';
 }
@@ -53,6 +56,9 @@ const BAJADA_RUBRO: Partial<Record<Empresa['rubro'], string>> = {
   indumentaria: 'Tus líneas de costura y sus turnos, la tela, los pedidos con fecha de entrega o tu colección, y lo que pasa de moda.',
   medicamentos: 'Tus candidatos y en qué etapa está cada uno, lo que cuesta, sus chances y el día del resultado. Licenciar o seguir solo.',
   dispositivos: 'Tus productos en desarrollo, los ensayos y las aprobaciones, y los hospitales que los usan. El negocio está en los descartables.',
+  consultora: 'Tu pirámide de analistas, consultores y gerentes, tus tarifas, las propuestas que preparás y los proyectos en curso. Una hora sin facturar se paga igual.',
+  agencia: 'Tus cuentas con abono, las campañas, los concursos y los anuncios que comprás para tus clientes (y que cobrás mucho después).',
+  aMedida: 'Tus programadores, tus tarifas (en dólares si el cliente es de afuera), las propuestas y los proyectos que se pasan de horas.',
 };
 
 const BAJADA: Record<Empresa['familia'], string> = {
@@ -63,6 +69,7 @@ const BAJADA: Record<Empresa['familia'], string> = {
   online: 'Tus productos, tu stock, tus anuncios y cuántos de los que entran terminan comprando.',
   industria: 'Tus líneas, tus turnos, tus insumos y tus clientes. La planta cuesta lo mismo parada que andando.',
   biotec: 'Tus candidatos, sus etapas, lo que cuestan y sus chances.',
+  servicios: 'Tu equipo, tus tarifas, tus propuestas y tus proyectos.',
 };
 
 export function Operacion() {
@@ -88,6 +95,7 @@ export function Operacion() {
       {e.operacion.tipo === 'online' && <OperacionOnline e={e} />}
       {e.operacion.tipo === 'industria' && <OperacionIndustria e={e} />}
       {e.operacion.tipo === 'biotec' && <OperacionBiotec e={e} />}
+      {e.operacion.tipo === 'servicios' && <OperacionServicios e={e} />}
     </div>
   );
 }

@@ -7,7 +7,7 @@
 | 0 | Plan, sin código | **Aprobada** (2026-12-09) |
 | 1 | Primer juego jugable (SaaS, aires, restaurante) | **Terminada** (2026-12-09); OK para seguir ("segui") |
 | 2 | Financiamiento completo | **Terminada** (2026-12-10) |
-| 3 | Más rubros (en 4 tandas: A, B, C, D) | **Tanda A terminada** (2026-12-11: 14 rubros jugables); sigue la tanda B |
+| 3 | Más rubros (en 4 tandas: A, B, C, D) | **Tanda A terminada** (2026-12-11: 14 rubros jugables); **tanda B en curso** (parte 1 lista: 17 rubros jugables) |
 | 4 | Bolsa | Pendiente |
 | 5 | Patrimonio y ranking | Pendiente |
 | 6 | Comprar y vender empresas | Pendiente |
@@ -623,6 +623,57 @@ publicidad), ahorrador 16, precio máximo 8, precio mínimo 3. Ninguna gana siem
   fondos); hoy el camino es licenciar a una farmacéutica antes de la fase III. Un socio local, más adelante.
 - **Ropa en Argentina** con hiperinflación casi nadie sobrevive; marcas chicas online en Argentina, lo mismo.
 - **Trasfondo gastronómico** con poca plata: no alcanza para abrir sin préstamo o socios (como en la realidad).
+
+## Fase 3 — Más rubros, tanda B (en curso desde el 2026-12-11)
+
+Plan (un commit por parte): 1) consultoras y agencias (consultora, agencia de publicidad, software a medida);
+2) salud (centro médico y laboratorio); 3) fintech y bancos (financiera, pagos, banco); 4) marketplaces
+(compraventa y delivery); 5) hardware (computadoras y electrónica); 6) inmobiliaria y construcción
+(desarrolladora y constructora); 7) escenas, bots de 30 años con los 28 rubros, calibración, pulido y cierre.
+
+### Parte 1 — consultoras, agencias y software a medida (2026-12-11)
+
+Familia nueva `servicios` (`src/motor/familias/servicios.ts`), con tres rubros que son solo datos
+(`src/datos/rubros/consultora.ts`, `agencia.ts`, `a-medida.ts`). Se vende tiempo de gente:
+
+- **Pirámide**: juniors, seniors y gerentes (con nombres propios en cada rubro), cada nivel con su tarifa por hora
+  y las horas que puede facturar (el resto es vacaciones, capacitación, vender y dirigir). Si falta gente de un nivel,
+  otro lo reemplaza: un senior haciendo trabajo de junior se cobra como junior; un junior haciendo trabajo de senior
+  tarda más y baja la calidad.
+- **Pedidos y propuestas**: los traen vos, tus gerentes (con sus contactos, que tardan unos 3 años en armarse),
+  tu marca, los canales y los clientes que vuelven. Prepararlas lleva horas que nadie paga; si no te alcanzan, el
+  pedido se pierde. La chance de ganar sale de la calidad del equipo y la reputación contra los competidores, el precio,
+  si el cliente ya te conoce, la especialidad y quién vende. Los trabajos chicos se deciden en semanas; los grandes, en meses.
+- **Cobro**: por hora, precio cerrado (si se pasa de horas las ponés vos), por resultado (consultora: 70% fijo y un bono si sale bien)
+  o abono mensual (cuentas, equipos dedicados, asesoría al directorio) que se renueva o no según lo contento que esté el cliente.
+  El abono paga horas trabajadas: si tu equipo no las hizo, el cliente las descuenta.
+- **Agencia**: compra de medios opcional (comisión entera y bonificación, pero ponés la plata antes de cobrar).
+- **Software a medida desde la Argentina**: clientes del exterior que pagan en dólares, sin IVA ni ingresos brutos
+  (nuevo `exportacion` en `vender`).
+- **Inteligencia artificial**: cada año hace más trabajo de juniors; usarla libera horas, pero las tarifas de juniors del mercado bajan.
+- Especialidad, tipos de trabajo que aceptás, mínimo de horas, descuento.
+- Valuación: 5–8 veces el EBITDA, más con abonos y crecimiento, menos si depende de vos o de un cliente grande.
+- 11 sucesos propios (un gerente se va con clientes, una firma grande se lleva seniors, proyecto que se pasa,
+  el cliente más grande cambia de proveedor, recortes en recesión, IA nueva, premio creativo, caso de éxito,
+  reclamo profesional, cliente en concurso, anunciante que no paga los medios).
+- Pantalla "Proyectos" (`OperacionServicios.tsx`), escena de oficina con sala de reuniones y consultores que salen
+  con maletín, 9 términos nuevos del glosario, trasfondo nuevo "Trabajaste en una consultora grande",
+  conocimiento `servicios` en todos los trasfondos (migración del formato 6 al 7).
+
+**Cambio que afecta a todos los rubros argentinos**: el tipo de cambio real ahora vuelve de a poco a su nivel
+(antes, una devaluación podía quedar para siempre y dar márgenes de 80% a quien cobra en dólares). Motivo: en la
+realidad, después de una devaluación los precios suben y el dólar "se abarata" en unos años.
+
+Calibración (bots, 15 años, 3 semillas, 9 estrategias): hubo que frenar el crecimiento explosivo (había
+firmas de US$ 2.500 millones en 15 años). Las causas que se modelaron: el mercado tiene un tamaño (no todas las
+empresas contratan afuera), los contactos de los gerentes se superponen (cada socio nuevo suma menos), los clientes
+recomiendan de a poco, y la gente recién contratada baja la calidad cuando ya hay un equipo que enseñar.
+Resultado: en EE. UU. las mejores firmas llegan a US$ 50–300 millones de facturación en 15 años y muchas
+quedan chicas o cierran; en la Argentina, una consultora local es difícil (mercado chico) y el software a medida que
+exporta puede llegar a US$ 5–10 millones. Ninguna estrategia gana siempre.
+
+Límites conocidos: la agencia en EE. UU. con trasfondo vendedor es la más fácil del juego (habría que revisarlo en el
+pulido de la tanda); los bots no saben achicar la firma a tiempo (muchas "quiebras" en la Argentina son por eso).
 
 ## Lista "Cómo sé que está bien hecho" — estado al cerrar la Fase 3 (tanda A)
 

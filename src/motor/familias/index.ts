@@ -17,6 +17,7 @@ import { RUBRO_MODULO_LICENCIAS } from './software-licencias';
 import { FAMILIA_ONLINE } from './online';
 import { FAMILIA_INDUSTRIA } from './industria';
 import { FAMILIA_BIOTEC } from './biotec';
+import { FAMILIA_SERVICIOS } from './servicios';
 
 export const FAMILIAS: Record<FamiliaId, ModuloFamilia> = {
   software: FAMILIA_SOFTWARE,
@@ -26,6 +27,7 @@ export const FAMILIAS: Record<FamiliaId, ModuloFamilia> = {
   online: FAMILIA_ONLINE,
   industria: FAMILIA_INDUSTRIA,
   biotec: FAMILIA_BIOTEC,
+  servicios: FAMILIA_SERVICIOS,
 };
 
 /** Rubros con un módulo propio dentro de su familia. */

@@ -79,7 +79,7 @@ describe('guardado', () => {
     }
   });
 
-  it.each([1, 2, 3, 4, 5])('las partidas guardadas con el formato %i (en partidas/vN) se migran y se siguen jugando', (version) => {
+  it.each([1, 2, 3, 4, 5, 6])('las partidas guardadas con el formato %i (en partidas/vN) se migran y se siguen jugando', (version) => {
     const carpeta = join(__dirname, 'partidas', `v${version}`);
     const archivos = readdirSync(carpeta).filter((f) => f.endsWith('.json'));
     expect(archivos.length).toBeGreaterThanOrEqual(3);
@@ -88,6 +88,7 @@ describe('guardado', () => {
       const p = deserializar(readFileSync(join(carpeta, f), 'utf8'));
       expect(p.version, f).toBe(VERSION_FORMATO);
       expect(typeof p.fundador.conocimiento.comercio, f).toBe('number');
+      expect(typeof p.fundador.conocimiento.servicios, f).toBe('number');
       expect(invariantes(p), f).toEqual([]);
       const r = avanzar(p, 8, false).estado;
       expect(invariantes(r), f).toEqual([]);

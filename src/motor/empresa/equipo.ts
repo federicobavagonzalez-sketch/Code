@@ -116,6 +116,9 @@ export function areaDelFundador(p: EstadoPartida, e: Empresa): { area: string; r
       // En una biotecnológica, quien sabe de ciencia está en el laboratorio; si no, arma los expedientes y habla con hospitales.
       if (f.conocimiento.biotec >= 40 || f.habilidades.tecnica >= 60) return r('investigacion', 0.5 + Math.max(f.conocimiento.biotec, f.habilidades.tecnica) / 200);
       return r('clinica', 0.3 + f.habilidades.gestion / 300);
+    case 'servicios':
+      // En una consultora o agencia, el fundador es el primer gerente: dirige los proyectos y vende.
+      return r('gerentes', 0.5 + Math.max(f.conocimiento.servicios, f.habilidades.gestion, f.habilidades.ventas * 0.8) / 200);
   }
 }
 

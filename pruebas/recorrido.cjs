@@ -31,14 +31,14 @@ const movil = process.argv[4] === 'movil';
   await page.getByPlaceholder('Como te van a llamar en el juego').fill('Alex Prueba');
   await page.getByRole('button', { name: pais === 'AR' ? /Argentina/ : /Estados Unidos/ }).click();
   const bio = rubro === 'medicamentos' || rubro === 'dispositivos';
-  const tras = rubro === 'saas' ? /gran tecnológica/ : bio ? /Investigación universitaria/ : /Familia con plata/;
+  const tras = rubro === 'saas' || rubro === 'aMedida' ? /gran tecnológica/ : rubro === 'consultora' ? /consultora grande/ : bio ? /Investigación universitaria/ : /Familia con plata/;
   const b = page.getByRole('button', { name: tras }).first();
   if (await b.count()) await b.click();
   await shot('01-nueva');
   await page.getByRole('button', { name: 'Empezar mi historia' }).click();
   await page.waitForTimeout(300);
   await shot('02-fundar');
-  const nombreRubro = { supermercado: /^Supermercado/, ropa: /Tienda de ropa/, saas: /Software en la nube/, licencias: /Software con licencia/, app: /App de consumo/, climatizacion: /Climatizaci|aire/i, restaurante: /Restaurante/, alarmas: /Alarmas y monitoreo/, comidaRapida: /Comida rápida/, marcaOnline: /Marca propia online/, electrodomesticos: /Fábrica de aires/, indumentaria: /Taller de confección/, medicamentos: /Biotecnológica de medicamentos/, dispositivos: /Dispositivos médicos/ }[rubro];
+  const nombreRubro = { supermercado: /^Supermercado/, ropa: /Tienda de ropa/, saas: /Software en la nube/, licencias: /Software con licencia/, app: /App de consumo/, climatizacion: /Climatizaci|aire/i, restaurante: /Restaurante/, alarmas: /Alarmas y monitoreo/, comidaRapida: /Comida rápida/, marcaOnline: /Marca propia online/, electrodomesticos: /Fábrica de aires/, indumentaria: /Taller de confección/, medicamentos: /Biotecnológica de medicamentos/, dispositivos: /Dispositivos médicos/, consultora: /Consultora de gestión/, agencia: /Agencia de publicidad/, aMedida: /Software a medida/ }[rubro];
   await page.getByRole('button', { name: nombreRubro }).first().click();
   await page.getByRole('button', { name: 'Siguiente' }).click();
   if (rubro === 'restaurante') { await page.getByRole('button', { name: /^Chico/ }).click(); await shot('02b-modelo'); }
@@ -108,7 +108,7 @@ const movil = process.argv[4] === 'movil';
   }
   await nav(movil ? 'Mi' : 'Mi empresa');
   await shot('08-resumen-despues');
-  await nav(movil ? 'Operación' : { saas: 'Producto', licencias: 'Sistema y ventas', app: 'App y tienda', climatizacion: 'Agenda', restaurante: 'Salón', alarmas: 'Abonados', comidaRapida: 'Locales', supermercado: 'Sucursales', ropa: 'Locales y colección', marcaOnline: 'Tienda y embudo', electrodomesticos: 'Planta', indumentaria: 'Planta', medicamentos: 'Pipeline', dispositivos: 'Pipeline' }[rubro]);
+  await nav(movil ? 'Operación' : { saas: 'Producto', licencias: 'Sistema y ventas', app: 'App y tienda', climatizacion: 'Agenda', restaurante: 'Salón', alarmas: 'Abonados', comidaRapida: 'Locales', supermercado: 'Sucursales', ropa: 'Locales y colección', marcaOnline: 'Tienda y embudo', electrodomesticos: 'Planta', indumentaria: 'Planta', medicamentos: 'Pipeline', dispositivos: 'Pipeline', consultora: 'Proyectos', agencia: 'Proyectos', aMedida: 'Proyectos' }[rubro]);
   await shot('09-operacion');
   if (rubro === 'alarmas') { await page.getByRole('radio', { name: '50%' }).click().catch(()=>{}); await shot('09b-operacion'); }
   if (process.env.SOLO_OPERACION) { console.log('ERRORES:', errores.length ? errores.join('\n') : 'ninguno'); await page.locator('.escena, canvas').first().screenshot({ path: `${SAL}/${rubro}-${pais}${movil ? '-movil' : ''}-09c-escena.png` }).catch(() => {}); await browser.close(); return; }

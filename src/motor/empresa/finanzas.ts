@@ -88,12 +88,14 @@ export interface OpcionesVenta {
   diferido?: boolean;
   /** Comisión que se queda un tercero (tarjeta, app) sobre el total cobrado. */
   comision?: number;
+  /** Exportación de servicios: no lleva IVA ni ingresos brutos. */
+  exportacion?: boolean;
 }
 
 export function vender(p: EstadoPartida, e: Empresa, montoNeto: Centavos, concepto: string, op: OpcionesVenta = {}): void {
   montoNeto = redondear(montoNeto);
   if (montoNeto <= 0) return;
-  const iva = redondear(montoNeto * tasaIVA(e));
+  const iva = op.exportacion ? 0 : redondear(montoNeto * tasaIVA(e));
   const total = montoNeto + iva;
   const comision = redondear(total * (op.comision ?? 0));
   const cuentaIngreso: Cuenta = op.diferido ? 'ingresosDiferidos' : 'ventas';
@@ -115,7 +117,7 @@ export function vender(p: EstadoPartida, e: Empresa, montoNeto: Centavos, concep
   }
   if (e.primeraVenta === null) e.primeraVenta = p.semana;
   // Impuestos sobre lo facturado (ingresos brutos y tasas municipales, donde existen).
-  const brutos = redondear(montoNeto * PAISES[e.pais].impuestos.brutos);
+  const brutos = op.exportacion ? 0 : redondear(montoNeto * PAISES[e.pais].impuestos.brutos);
   if (brutos > 0) mover(e.libro, p.semana, 'Ingresos brutos y tasas', 'impuestosVentas', 'impuestosAPagar', brutos);
 }
 

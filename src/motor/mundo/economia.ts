@@ -104,7 +104,7 @@ export function avanzarEconomia(mundo: EstadoMundo, f: Fecha, az: EstadoAzar): S
         sucesos.push({ tipo: 'mundo', titulo: `${d.nombre} esquiva la recesión`, texto: 'El enfriamiento no terminó en crisis: la economía vuelve a crecer.', frena: false });
       }
     }
-    if (f.esFinDeMes) sucesos.push(...cierreMensualPais(p, d, f, az));
+    if (f.esFinDeMes) sucesos.push(...cierreMensualPais(p, d, f, az, mundo.paises.US.indicePrecios));
   }
   // Humor del mercado para software: oscila con más fuerza (euforias y sequías).
   const us = mundo.paises.US;
@@ -113,7 +113,7 @@ export function avanzarEconomia(mundo: EstadoMundo, f: Fecha, az: EstadoAzar): S
   return sucesos;
 }
 
-function cierreMensualPais(p: EstadoPais, d: DatosPais, f: Fecha, az: EstadoAzar): Suceso[] {
+function cierreMensualPais(p: EstadoPais, d: DatosPais, f: Fecha, az: EstadoAzar, indiceUS: number): Suceso[] {
   const sucesos: Suceso[] = [];
   const vol = d.volatilidad;
   // Inflación: vuelve despacio a su nivel de largo plazo, baja en recesión, con ruido.
@@ -142,6 +142,10 @@ function cierreMensualPais(p: EstadoPais, d: DatosPais, f: Fecha, az: EstadoAzar
   if (d.id !== 'US') {
     const inflUS = 0.025;
     p.tipoDeCambio *= Math.pow((1 + p.inflacionAnual) / (1 + inflUS), 1 / 12) * (1 + normal(az) * 0.01 * vol);
+    // Después de una devaluación, los precios de a poco alcanzan al dólar (y si el dólar quedó barato, sube):
+    // el tipo de cambio real vuelve despacio a su nivel histórico (la mitad de la distancia en unos dos años).
+    const real = p.tipoDeCambio / Math.max(1e-12, (d.tipoDeCambio * p.indicePrecios) / Math.max(1e-12, indiceUS));
+    if (Number.isFinite(real) && real > 0) p.tipoDeCambio *= Math.exp(-Math.log(real) * 0.028);
     const probDevaluacion = 0.004 * vol * (p.fase === 'recesion' ? 2.5 : 1);
     if (sucede(az, probDevaluacion)) {
       const salto = entre(az, 0.2, 0.6);

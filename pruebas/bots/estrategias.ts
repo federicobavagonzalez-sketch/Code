@@ -17,6 +17,7 @@ import { alquilerLocal, costoObra, formato as formatoRapido, ubicacionRapida } f
 import { formatoSuper, necesarioAbrir, plazoMaximo, ubicacionSuper } from '../../src/motor/familias/comercio-super';
 import { faseTemporada, inicioTemporada, necesarioAbrirRopa, ubicacionRopa } from '../../src/motor/familias/comercio-ropa';
 import { costoVariable, llegaATiempo, precioPedido } from '../../src/motor/familias/industria';
+import { datosServicios, iaDisponible } from '../../src/motor/familias/servicios';
 import { datosRubro as datosBiotec, etapaDe, gruposDe, MAX_CANDIDATOS, precioReferencia, propio, valorCandidato, velocidades } from '../../src/motor/familias/biotec';
 import { costoDeVidaHoy, costoDeVidaPleno, sueldoBrutoParaVivir } from '../../src/motor/fundador';
 import { aplicarEnEstado, preverFundacion, type Accion, type ConfigEmpresa } from '../../src/motor/simulacion';
@@ -340,6 +341,20 @@ function arrancar(p: EstadoPartida, bot: Bot, e: Empresa): void {
       fam(p, bot, e, { tipo: 'enfoque', enfoque: g[Math.floor(bot.az.sig() * g.length)] });
     }
     postularProgramas(p, bot, e);
+  } else if (o.tipo === 'servicios') {
+    // Tarifas según el perfil; el azaroso prueba otra forma de cobrar y a veces se especializa.
+    const f = pf.azar ? bot.az.entre(0.8, 1.3) : pf.precio;
+    fam(p, bot, e, { tipo: 'precios', junior: o.tarifas.junior * f, senior: o.tarifas.senior * f, gerente: o.tarifas.gerente * f, juniorUSD: o.tarifasUSD.junior * f, seniorUSD: o.tarifasUSD.senior * f, gerenteUSD: o.tarifasUSD.gerente * f });
+    const cobros = datosServicios(e).cobros.map((x) => x.id);
+    if (pf.azar) fam(p, bot, e, { tipo: 'precios', cobro: cobros[Math.floor(bot.az.sig() * cobros.length)] });
+    else if (pf.nombre === 'agresivo' && cobros.includes('fijo')) fam(p, bot, e, { tipo: 'precios', cobro: 'fijo' });
+    if (pf.azar && bot.az.sig() < 0.4) {
+      const esp = datosServicios(e).especialidades;
+      fam(p, bot, e, { tipo: 'especialidad', id: esp[Math.floor(bot.az.sig() * esp.length)].id });
+    }
+    // Un analista que la caja banque ocho meses (el fundador hace de gerente).
+    const costoJ = sueldoArea(p, e, area(e, 'juniors')) * 1.4;
+    if (caja(e.libro) > costoJ * 8 * pf.dotacion) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'juniors', objetivo: 1 });
   } else {
     fam(p, bot, e, { tipo: 'carta', factor: pf.precio });
   }
@@ -382,7 +397,8 @@ function marketing(p: EstadoPartida, bot: Bot, e: Empresa, inicio = false): void
   // Lo que gasta en publicidad un negocio así: un súper deja 2 a 5 de cada 100 vendidos, así que pone ~1%; una tienda de ropa, ~4%.
   // Una fábrica que trabaja para otras marcas casi no hace publicidad (alguna feria); con marca propia, algo más.
   // (una biotecnológica vende sobre todo con su propia fuerza de ventas: la publicidad es la mitad de lo de otros rubros)
-  const pesoRubro = o.tipo === 'super' ? 0.2 : o.tipo === 'ropa' ? 0.4 : o.tipo === 'industria' ? (o.modo === 'stock' ? 0.3 : 0.08) : o.tipo === 'biotec' ? 0.5 : 1;
+  // (una consultora o agencia consigue clientes con sus socios: publicidad, poca)
+  const pesoRubro = o.tipo === 'super' ? 0.2 : o.tipo === 'ropa' ? 0.4 : o.tipo === 'industria' ? (o.modo === 'stock' ? 0.3 : 0.08) : o.tipo === 'biotec' ? 0.5 : o.tipo === 'servicios' ? 0.35 : 1;
   // Piso para que te conozcan al arrancar: unos US$ 800 por mes (AR) o US$ 2.500 (EE.UU.), ajustado por perfil.
   const pisoUSD = (e.pais === 'AR' ? 800 : 2500) * (pf.marketing / 0.06) * pesoRubro;
   const piso = Math.round((pisoUSD / Math.max(1e-9, aUSD(p, e.pais, 100))) * 100);
@@ -616,6 +632,33 @@ export function mensual(p: EstadoPartida, bot: Bot): void {
     industriaMensual(p, bot, e, mesesCaja);
   } else if (o.tipo === 'biotec') {
     biotecMensual(p, bot, e, mesesCaja);
+  } else if (o.tipo === 'servicios') {
+    // Gente de cada nivel según lo que piden los proyectos (con poca caja no se suma a nadie).
+    // (sin despedir por un mes flojo: indemnizar y volver a buscar cuesta más que esperar el próximo proyecto)
+    const cartera = familiaDe(e).indicadores(p, e).cartera ?? 0;
+    for (const id of ['juniors', 'seniors', 'gerentes']) {
+      const a = area(e, id);
+      const actual = Math.max(a.objetivo, personas(a));
+      const c = carga[id] ?? 0;
+      let nuevo = actual;
+      // (contratar solo si la caja banca unos meses más de sueldos: los clientes pagan a dos meses o más)
+      const costo = sueldoArea(p, e, a) * 1.4 * Math.max(1, Math.round(actual * 0.12));
+      if (c > 1.0 * pf.dotacion && mesesCaja > 2.5 && caja(e.libro) > (u.gastos + costo) * 3) nuevo = actual + Math.max(1, Math.round(actual * 0.12));
+      else if (c < 0.3 * pf.dotacion && actual > 0 && (cartera < 200 || mesesCaja < 2)) nuevo = actual - 1;
+      if (nuevo !== a.objetivo) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: id, objetivo: nuevo });
+    }
+    // Un gerente más cuando se pierden pedidos por no llegar a preparar las propuestas (y el negocio gana),
+    // o cuando hay más de cinco juniors y seniors por gerente.
+    const g = area(e, 'gerentes');
+    const pir = (personas(area(e, 'juniors')) + personas(area(e, 'seniors'))) / Math.max(1, personas(g) + (e.politicas.fundadorEnOperacion ? 1 : 0));
+    const ult3 = o.meses.slice(-3);
+    const perdidosPrep = ult3.reduce((s, m) => s + m.vencidas, 0);
+    const ganados = ult3.reduce((s, m) => s + m.ganadas, 0);
+    if (mesesCaja > 3 && u.ebitda > 0 && personas(g) >= g.objetivo && ((perdidosPrep > Math.max(2, ganados) && pf.expandir) || pir > 5 * pf.dotacion)) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'gerentes', objetivo: g.objetivo + 1 });
+    // Con la IA disponible, el agresivo la usa toda; el sensato, la mitad; el ahorrador, nada.
+    const ia = iaDisponible(p, o);
+    const metaIA = pf.nombre === 'ahorrador' ? 0 : pf.nombre === 'agresivo' ? ia : pf.azar ? bot.az.entre(0, ia) : ia * 0.5;
+    if (bot.meses % 12 === 6 && Math.abs(metaIA - o.automatizacion) > 0.04) fam(p, bot, e, { tipo: 'automatizacion', valor: metaIA });
   } else if (o.tipo === 'gastronomia') {
     // Un local gastado pierde clientes: se remodela cuando la ambientación cae y hay caja.
     for (const l of o.locales.filter((x) => x.estado === 'abierto' && x.ambientacion < 55)) {
