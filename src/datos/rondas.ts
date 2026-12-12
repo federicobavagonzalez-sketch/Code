@@ -8,7 +8,7 @@ export const ETAPAS: Record<EtapaRonda, DatosEtapa> = {
   preseed: {
     id: 'preseed',
     nombre: 'Pre-seed',
-    familias: ['software', 'biotec'],
+    familias: ['software', 'biotec', 'plataformas'],
     orden: 1,
     montoUSD: [250_000, 1_500_000],
     fraccion: [0.08, 0.15],
@@ -23,7 +23,7 @@ export const ETAPAS: Record<EtapaRonda, DatosEtapa> = {
   seed: {
     id: 'seed',
     nombre: 'Seed',
-    familias: ['software', 'biotec'],
+    familias: ['software', 'biotec', 'plataformas'],
     orden: 2,
     montoUSD: [1_000_000, 5_000_000],
     fraccion: [0.15, 0.25],
@@ -38,7 +38,7 @@ export const ETAPAS: Record<EtapaRonda, DatosEtapa> = {
   serieA: {
     id: 'serieA',
     nombre: 'Serie A',
-    familias: ['software', 'biotec'],
+    familias: ['software', 'biotec', 'plataformas'],
     orden: 3,
     montoUSD: [5_000_000, 20_000_000],
     fraccion: [0.15, 0.25],
@@ -55,7 +55,7 @@ export const ETAPAS: Record<EtapaRonda, DatosEtapa> = {
   serieB: {
     id: 'serieB',
     nombre: 'Serie B',
-    familias: ['software', 'biotec'],
+    familias: ['software', 'biotec', 'plataformas'],
     orden: 4,
     montoUSD: [15_000_000, 60_000_000],
     fraccion: [0.1, 0.2],
@@ -72,7 +72,7 @@ export const ETAPAS: Record<EtapaRonda, DatosEtapa> = {
   serieC: {
     id: 'serieC',
     nombre: 'Serie C',
-    familias: ['software', 'biotec'],
+    familias: ['software', 'biotec', 'plataformas'],
     orden: 5,
     montoUSD: [40_000_000, 150_000_000],
     fraccion: [0.1, 0.15],
@@ -89,7 +89,7 @@ export const ETAPAS: Record<EtapaRonda, DatosEtapa> = {
   serieD: {
     id: 'serieD',
     nombre: 'Serie D (o más)',
-    familias: ['software', 'biotec'],
+    familias: ['software', 'biotec', 'plataformas'],
     orden: 6,
     montoUSD: [100_000_000, 300_000_000],
     fraccion: [0.05, 0.15],

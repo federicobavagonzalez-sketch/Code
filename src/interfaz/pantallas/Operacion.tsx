@@ -14,6 +14,7 @@ import { OperacionRopa } from '../familias/OperacionRopa';
 import { OperacionServicios } from '../familias/OperacionServicios';
 import { OperacionSalud } from '../familias/OperacionSalud';
 import { OperacionFintech } from '../familias/OperacionFintech';
+import { OperacionPlataformas } from '../familias/OperacionPlataformas';
 import { OperacionSoftware } from '../familias/OperacionSoftware';
 import { OperacionSuper } from '../familias/OperacionSuper';
 import { useJuego } from '../juego';
@@ -46,6 +47,8 @@ export function nombreOperacion(e: Empresa): string {
       return e.rubro === 'laboratorio' ? 'Laboratorio' : 'Centro de salud';
     case 'fintech':
       return e.rubro === 'pagos' ? 'Cobros' : e.rubro === 'banco' ? 'Banco' : 'Cartera y riesgo';
+    case 'plataformas':
+      return e.rubro === 'delivery' ? 'Ciudades y pedidos' : 'Categorías y vendedores';
   }
   return 'Operación';
 }
@@ -69,6 +72,8 @@ const BAJADA_RUBRO: Partial<Record<Empresa['rubro'], string>> = {
   pagos: 'Tus comercios, tu comisión y cuándo les acreditás, el fraude y la licencia. De cada venta te queda poco: el volumen lo es todo.',
   banco: 'Depósitos y su tasa, los préstamos a tus clientes, el capital que exige el regulador, el encaje y las sucursales.',
   laboratorio: 'Tus puntos de extracción, los equipos (propios o prestados), lo que procesás y lo que derivás, y qué seguros te pagan.',
+  compraventa: 'Tus categorías, cuántos vendedores y compradores tiene cada una, tu comisión, los cupones y la protección contra el fraude. Sin vendedores no vienen compradores, y al revés.',
+  delivery: 'Tus ciudades, los restaurantes, los comensales y los repartidores: los tres a la vez. La comisión, el envío, los cupones y cuánto les pagás a los repartidores.',
   aMedida: 'Tus programadores, tus tarifas (en dólares si el cliente es de afuera), las propuestas y los proyectos que se pasan de horas.',
 };
 
@@ -83,6 +88,7 @@ const BAJADA: Record<Empresa['familia'], string> = {
   servicios: 'Tu equipo, tus tarifas, tus propuestas y tus proyectos.',
   salud: 'Tus sedes, tus médicos, tus equipos y quién te paga.',
   fintech: 'A quién le prestás, a qué tasa, cuánto se atrasa y de dónde sale la plata que prestás.',
+  plataformas: 'Los dos lados de tu plataforma: los que venden y los que compran.',
 };
 
 export function Operacion() {
@@ -111,6 +117,7 @@ export function Operacion() {
       {e.operacion.tipo === 'servicios' && <OperacionServicios e={e} />}
       {e.operacion.tipo === 'salud' && <OperacionSalud e={e} />}
       {e.operacion.tipo === 'fintech' && <OperacionFintech e={e} />}
+      {e.operacion.tipo === 'plataforma' && <OperacionPlataformas e={e} />}
     </div>
   );
 }

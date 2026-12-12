@@ -112,6 +112,16 @@ export const MIGRACIONES: Record<number, (x: Objeto) => Objeto> = {
     }
     return x;
   },
+  // 9 → 10 (Fase 3 tanda B, marketplaces y plataformas): conocimiento de plataformas.
+  9: (x) => {
+    const f = x.fundador as Objeto | undefined;
+    const con = f?.conocimiento as Objeto | undefined;
+    if (f && con && typeof con.plataformas !== 'number') {
+      const t = TRASFONDOS.find((y) => y.id === f.trasfondo);
+      con.plataformas = t?.conocimiento.plataformas ?? 20;
+    }
+    return x;
+  },
 };
 
 export function migrar(datos: Record<string, unknown>, hasta = VERSION_FORMATO, migraciones = MIGRACIONES): Record<string, unknown> {

@@ -128,6 +128,11 @@ export function areaDelFundador(p: EstadoPartida, e: Empresa): { area: string; r
       if (f.conocimiento.fintech >= 50 || f.habilidades.finanzas >= 70) return r('riesgo', 0.5 + Math.max(f.conocimiento.fintech, f.habilidades.finanzas) / 200);
       if (e.rubro === 'pagos' && f.habilidades.ventas >= 50) return r('comerciales', 0.5 + f.habilidades.ventas / 200);
       return r('atencion', 0.6 + f.habilidades.gestion / 400);
+    case 'plataformas':
+      // Quien sabe programar arma la app; quien sabe vender sale a buscar vendedores o restaurantes; si no, atiende.
+      if (f.habilidades.tecnica >= 60 || f.conocimiento.software >= 55) return r('tecnologia', 0.5 + Math.max(f.habilidades.tecnica, f.conocimiento.software) / 200);
+      if (f.habilidades.ventas >= 45 || f.conocimiento.plataformas >= 40) return r('comerciales', 0.5 + Math.max(f.habilidades.ventas, f.conocimiento.plataformas) / 200);
+      return r('atencion', 0.6 + f.habilidades.gestion / 400);
   }
 }
 

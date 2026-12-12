@@ -34,6 +34,9 @@ const COLOR_ROL: Record<string, string> = {
 };
 
 const TEXTO_ALERTA: Record<string, string> = {
+  pocaOferta: '⚠ Pocos vendedores: el que busca no encuentra',
+  pocosRestaurantes: '⚠ Pocos restaurantes: no hay qué pedir',
+  faltanRepartidores: '⚠ Faltan repartidores: pedidos perdidos',
   caida: '⚠ Servidores caídos',
   sinStock: '⚠ Sin equipos en stock',
   agendaColapsada: '⚠ Agenda desbordada',
@@ -1577,6 +1580,104 @@ function Fintech({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nombre
   );
 }
 
+/** Una moto de reparto con la caja de la app atrás. */
+function Moto({ x, y, color, mueve, delay = 0 }: { x: number; y: number; color: string; mueve?: boolean; delay?: number }) {
+  return (
+    <g transform={`translate(${x},${y})`}>
+      <g style={mueve ? { animation: `andar 1.8s ease-in-out ${delay}s infinite alternate` } : undefined}>
+        <circle cx={6} cy={16} r={5} fill="#333" />
+        <circle cx={30} cy={16} r={5} fill="#333" />
+        <path d="M6 16 L14 8 H26 L30 16" fill="none" stroke="#555" strokeWidth={2.4} />
+        <rect x={0} y={0} width={13} height={11} rx={2} fill={color} />
+        <circle cx={22} cy={3} r={3.2} fill="#f2c9a0" />
+        <rect x={18} y={-4} width={8} height={4} rx={2} fill={color} />
+      </g>
+    </g>
+  );
+}
+
+function Plataforma({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nombre: string }) {
+  const delivery = (d.extras.tipo ?? 0) === 1;
+  const nodos = Math.max(1, Math.min(8, d.extras.nodos ?? 1));
+  const gente = figuras(d, 12);
+  const total = d.personas.reduce((s, p) => s + p.cantidad, 0);
+  const caida = d.alerta === 'sistemaCaido';
+  // Puntos del mapa: cada categoría o ciudad se enciende según su liquidez (gris cerrada, amarilla abriendo).
+  const posiciones = [[40, 30], [96, 18], [150, 40], [70, 62], [124, 70], [178, 20], [190, 64], [30, 72]];
+  return (
+    <g>
+      <rect width={ANCHO} height={ALTO} fill="#eef0f5" />
+      <g transform="translate(24,14)">
+        <rect width={180} height={30} rx={6} fill={logo.color} />
+        <text x={14} y={21} fontSize={15} fontWeight={800} fill="#fff" fontFamily="system-ui, sans-serif">{delivery ? '🛵' : '🛒'}</text>
+        <text x={104} y={20} textAnchor="middle" fontSize={12} fontWeight={800} fill="#fff" fontFamily="system-ui, sans-serif">{nombre.slice(0, 20)}</text>
+      </g>
+      {/* El mapa de la pared */}
+      <g transform="translate(24,52)">
+        <rect width={230} height={92} rx={6} fill="#1d2633" stroke="#0e141c" />
+        <path d="M14 70 Q40 20 90 34 T170 26 T220 60" fill="none" stroke="#2f3d50" strokeWidth={10} strokeLinecap="round" />
+        {Array.from({ length: nodos }).map((_, i) => {
+          const v = d.extras[`nodo${i}`] ?? 0;
+          const [x, y] = posiciones[i % posiciones.length];
+          const color = v === 0 ? '#4a5566' : v < 1 ? '#ffd54f' : v > 1.5 ? '#46d39a' : '#4fc3f7';
+          return (
+            <g key={i}>
+              {v >= 1 && <circle cx={x} cy={y} r={6 + (v - 1) * 10} fill={color} opacity={0.25} className={caida ? undefined : 'parpadea'} />}
+              <circle cx={x} cy={y} r={4.5} fill={caida ? '#ff6b6b' : color} />
+            </g>
+          );
+        })}
+        <text x={115} y={86} textAnchor="middle" fontSize={8.5} fill="#9fb0c4" fontFamily="system-ui, sans-serif">{delivery ? 'Ciudades (verde: llena de restaurantes)' : 'Categorías (verde: llena de vendedores)'}</text>
+      </g>
+      <rect y={150} width={ANCHO} height={110} fill="#d8dde5" />
+      {gente.slice(0, 8).map((g, i) => (
+        <Puesto key={i} x={50 + (i % 4) * 62} y={168 + Math.floor(i / 4) * 52} esc={0.85} color={COLOR_ROL[g.rol] ?? '#777'} activa={g.ocupacion > 0.5} caida={caida} delay={i * 0.2} />
+      ))}
+      {gente.length > 8 && (
+        <g transform="translate(24,236)">
+          <rect width={110} height={18} rx={6} fill="rgba(0,0,0,0.55)" />
+          <text x={55} y={13} textAnchor="middle" fontSize={10.5} fill="#fff" fontWeight={700} fontFamily="system-ui, sans-serif">+{Math.max(0, total - 8)} personas más</text>
+        </g>
+      )}
+      {delivery ? (
+        <g>
+          {/* La calle con las motos que reparten */}
+          <rect x={300} y={196} width={ANCHO - 300} height={40} fill="#9aa3ad" />
+          {Array.from({ length: 6 }).map((_, i) => <rect key={i} x={312 + i * 54} y={214} width={26} height={3} fill="#f5f5f5" />)}
+          {Array.from({ length: Math.max(0, Math.min(6, d.vehiculos)) }).map((_, i) => (
+            <Moto key={i} x={312 + (i % 3) * 96} y={i < 3 ? 198 : 222} color={logo.color} mueve={i < d.vehiculosAfuera + 1} delay={i * 0.35} />
+          ))}
+          {/* Restaurantes de la cuadra */}
+          {Array.from({ length: 3 }).map((_, i) => (
+            <g key={i} transform={`translate(${320 + i * 96},130)`}>
+              <rect width={80} height={56} fill="#fff" stroke="#b0bec5" />
+              <rect width={80} height={10} fill={['#ef8a62', '#67a9cf', '#91cf60'][i]} />
+              <rect x={10} y={22} width={24} height={34} fill="#8d6e63" />
+              <rect x={44} y={22} width={28} height={18} fill="#bbdefb" />
+            </g>
+          ))}
+        </g>
+      ) : (
+        <g>
+          {/* Paquetes que salen hacia los compradores */}
+          <rect x={320} y={176} width={250} height={14} rx={3} fill="#78909c" />
+          {Array.from({ length: Math.max(1, d.extras.cajas ?? 1) }).map((_, i) => (
+            <g key={i} style={{ animation: `andar 2.6s ease-in-out ${i * 0.3}s infinite alternate` }}>
+              <Caja x={330 + i * 28} y={164} w={18} h={13} />
+            </g>
+          ))}
+          <Celular x={470} y={96} logo={logo} />
+          {Array.from({ length: Math.max(0, Math.min(3, d.vehiculosAfuera)) }).map((_, i) => (
+            <Camioneta key={i} x={330 + i * 78} y={212} color={logo.color} mueve delay={i * 0.4} />
+          ))}
+        </g>
+      )}
+      <Tablero x={ANCHO - 206} y={6} items={d.tablero} />
+      {d.alerta && TEXTO_ALERTA[d.alerta] && <Cartel x={450} y={84} texto={TEXTO_ALERTA[d.alerta]} />}
+    </g>
+  );
+}
+
 export function Escena({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nombre: string }) {
   const total = d.personas.reduce((s, p) => s + p.cantidad, 0);
   const desc = `${d.lugar}. ${total} personas trabajando${d.vehiculos > 0 ? `, ${d.vehiculos} vehículos` : ''}${d.alerta ? `. Alerta: ${TEXTO_ALERTA[d.alerta] ?? d.alerta}` : ''}.`;
@@ -1593,6 +1694,7 @@ export function Escena({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; 
         {d.familia === 'servicios' && <Servicios d={d} logo={logo} nombre={nombre} />}
         {d.familia === 'salud' && <Salud d={d} logo={logo} nombre={nombre} />}
         {d.familia === 'fintech' && <Fintech d={d} logo={logo} nombre={nombre} />}
+        {d.familia === 'plataformas' && <Plataforma d={d} logo={logo} nombre={nombre} />}
       </svg>
       <div className="pie-escena">{d.lugar} · {total} {total === 1 ? 'persona' : 'personas'}</div>
       {/* En pantallas chicas el tablero del dibujo queda ilegible: se muestra con texto normal. */}

@@ -18,6 +18,8 @@ const COLORES = ['#e4572e', '#f2a541', '#2a9d8f', '#3a86ff', '#8338ec', '#ef476f
 const FONDOS = ['#1d3557', '#2b2d42', '#264653', '#3d405b', '#432818', '#14213d'];
 
 const QUE_TIENE: Partial<Record<RubroId, string>> = {
+  compraventa: 'Un sitio donde otros venden y otros compran: vos cobrás una comisión por cada venta. Sin vendedores no vienen compradores y sin compradores se van los vendedores, así que al principio se subsidia. Cada categoría es un mercado aparte. Clave: la liquidez (que el que busca encuentre), la confianza y el fraude.',
+  delivery: 'Una app de pedidos de comida: restaurantes, comensales y repartidores, los tres a la vez y ciudad por ciudad. Cobrás comisión al restaurante y envío al comensal, y pagás a cada repartidor. Cada pedido deja muy poco (o pierde). Clave: tener repartidores en la hora pico y que los cupones no te coman la caja.',
   licencias: 'Ventas de meses a concesionarias, proyectos de instalación con horas que se pueden pasar del presupuesto y mantenimiento que se cobra todos los años. Cobrás a 60–90 días. Clave: no quedarte sin caja antes de la primera venta y que los clientes renueven.',
   app: 'Una app para el celular: cada instalación cuesta plata en anuncios y la tienda se queda con una parte de cada pago. La mayoría deja de pagar en pocos meses. Clave: las reseñas, la prueba gratis y que conseguir un suscriptor cueste menos de lo que deja.',
   saas: 'Sin local ni stock: tu costo son los ingenieros. La plata entra de a poco cada mes y se acumula. Clave: que los clientes no se vayan (churn) y que conseguirlos no cueste más de lo que dejan.',
@@ -403,6 +405,8 @@ export function FundarEmpresa() {
                   ? 'Vendés a todo el país por internet: la ciudad solo cambia los sueldos y dónde está la oficina.'
                 : r.familia === 'salud'
                   ? 'Importa cuánta gente vive cerca y los alquileres. Después podés abrir otras sedes en otras ciudades.'
+                : r.familia === 'plataformas'
+                  ? rubro === 'delivery' ? 'Arrancás en esta ciudad: importan cuánta gente vive y cuánto gasta. Después podés abrir en las demás, una por una.' : 'Vendés a todo el país por internet: la ciudad solo cambia los sueldos y dónde está la oficina.'
                 : r.familia === 'fintech'
                   ? rubro === 'banco' ? 'Tus clientes están en todo el país; la ciudad cambia los sueldos y dónde abrís la primera sucursal (si elegís tenerlas).' : 'Operás en todo el país por internet: la ciudad solo cambia los sueldos y dónde está la oficina.'
                 : r.familia === 'servicios'

@@ -757,6 +757,48 @@ puede ser enorme. Ninguna estrategia gana siempre y todo pasó las invariantes.
 Límites conocidos: el banco y pagos en la Argentina dan fortunas grandes a 30 años (debajo del tope, pero revisar en
 la parte 7); el "ahorrador" no llega a fundar pagos; los bots no ponen capital cuando el regulador avisa.
 
+### Parte 4 — marketplaces: compraventa y delivery (2026-12-12)
+
+Familia nueva `plataformas` (`src/motor/familias/plataformas.ts`), con dos rubros que son solo datos
+(`src/datos/rubros/compraventa.ts` y `delivery.ts`). Lo propio: **el huevo y la gallina**. Sin vendedores (o
+restaurantes) no vienen compradores, y sin compradores los vendedores se van.
+
+- **Mercados por separado**: cada categoría (compraventa) o ciudad (delivery) tiene su oferta, sus compradores, su
+  rival y su **liquidez**: la chance de que el que busca encuentre. La oferta que hace falta crece con la raíz del
+  tamaño del mercado (si creciera en línea recta, llenar Nueva York sería imposible). Abrir una cuesta y lleva semanas.
+- **Herramientas**: comisión a vendedores, cupones para compradores (traen gente rápido; muchos se van al terminar),
+  premio por vendedor nuevo, exclusivas con un vendedor o cadena grande, protección al comprador (baja el fraude;
+  el costo crece con lo que se vende).
+- **Delivery**: envío y cargo de servicio, repartidores por su cuenta (pagás por pedido, faltan en la hora pico si
+  pagás poco) o empleados (fijos, más caros, más parejos); tiempo de entrega y pedidos perdidos.
+- **Servicios para armar**: suscripción de envíos gratis, publicidad para vendedores, pagos propios y envíos con
+  tu marca. Cada uno lleva meses y un costo mensual.
+- **El rival reacciona**: cuando le sacás parte de su mercado, pone cupones y sube su fuerza. Además hay un techo de
+  lo que podés captar (la gente usa más de una app). El boca a boca se frena a medida que se llena el mercado.
+- 10 sucesos propios (guerra de cupones, entra un gigante, recargo laboral a repartidores, huelga, ola de fraude,
+  se va un vendedor grande, nota de prensa, caída del sistema…), 8 términos nuevos del glosario, pantallas
+  "Categorías y vendedores" / "Ciudades y pedidos" y escena propia (mapa en la pared que se enciende por mercado,
+  motos y locales o cajas y camionetas).
+- Para los inversores un marketplace cuenta como negocio recurrente (miran sus ingresos netos anuales), y las
+  etapas de capital de riesgo están abiertas para la familia.
+
+Calibración (bots, 20 y 30 años, varias semillas). Lo que encontraron y se corrigió:
+- La liquidez era imposible en EE. UU. (la oferta necesaria crecía en línea recta con el mercado): ahora con la raíz.
+- Los compradores no crecían, o crecían sin techo (fortunas de 5 a 9 mil millones): se sumó la reacción del rival,
+  el techo de captación y el boca a boca que se satura.
+- Cada pedido de delivery perdía plata: envío más realista (US$ 5) y pago al repartidor de US$ 6,50.
+- La protección al comprador tenía un fijo que mataba a las chicas: ahora es casi todo proporcional a lo vendido.
+- Cuando el directorio echaba al fundador, la empresa "sin vos" se simulaba como un software (25% de crecimiento
+  para siempre y 6 veces los ingresos): un bot llegó a 5.800 millones. Ahora un marketplace sin vos crece menos y
+  vale hasta 4 veces sus ingresos netos (igual que cuando lo manejás).
+
+Resultado: los marketplaces piden capital. Los fundadores prudentes casi siempre fracasan (se quedan sin plata antes
+de llenar el primer mercado); los que levantan inversión, o los agresivos con plata, llegan a cientos de millones o
+a un par de miles de millones en EE. UU. Ninguna estrategia gana siempre y todo pasó las invariantes.
+
+Límites conocidos: en la Argentina, con el capital de un fundador normal (unos US$ 40.000), compraventa casi nunca
+llega; el "ahorrador" no sobrevive al primer año. Es realista, pero revisarlo en la parte 7.
+
 ## Lista "Cómo sé que está bien hecho" — estado al cerrar la Fase 3 (tanda A)
 
 | Punto | Estado | Cómo se verifica |

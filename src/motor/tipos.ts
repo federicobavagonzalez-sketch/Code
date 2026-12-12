@@ -8,7 +8,7 @@ import type { ClienteServicio, CobroServicio, EtapaRonda, FamiliaId, Habilidad, 
 
 export type { ClienteServicio, CobroServicio, EtapaRonda, FamiliaId, Habilidad, Instrumento, NivelServicio, PaisId, RubroId, Segmento };
 
-export const VERSION_FORMATO = 9;
+export const VERSION_FORMATO = 10;
 
 // ---------------- Mundo ----------------
 
@@ -1919,6 +1919,88 @@ export interface EstadoFintech {
   meses: MesFintech[];
 }
 
+
+// ---------------- Familia 9 · Marketplaces y plataformas ----------------
+
+/** Una categoría (compraventa) o una ciudad (delivery) donde la plataforma junta compradores y vendedores. */
+export interface NodoPlataforma {
+  id: string;
+  nombre: string;
+  /** Delivery: la ciudad. */
+  ciudadId: string | null;
+  estado: 'cerrado' | 'abriendo' | 'abierto';
+  semanasRestantes: number;
+  /** Compradores activos, vendedores (o restaurantes) activos y repartidores disponibles. */
+  compradores: number;
+  oferta: number;
+  repartidores: number;
+  /** Comisión al vendedor o al restaurante; cupón para el comprador (parte del ticket que pagás vos); premio por vendedor nuevo (US$). */
+  comision: number;
+  cupon: number;
+  premioVendedor: number;
+  /** Vendedores grandes o cadenas firmados en exclusiva. */
+  exclusivas: number;
+  /** El rival más fuerte acá (1 = como vos al empezar): cupones, oferta propia. */
+  rival: number;
+  /** Lo que pasó esta semana. */
+  liquidez: number;
+  tiempoEntrega: number;
+  pedidos: number;
+  perdidos: number;
+  gmv: Centavos;
+}
+
+export interface MesPlataforma {
+  gmv: Centavos;
+  pedidos: number;
+  perdidos: number;
+  comisiones: Centavos;
+  envios: Centavos;
+  publicidad: Centavos;
+  suscripciones: Centavos;
+  cupones: Centavos;
+  premios: Centavos;
+  repartidores: Centavos;
+  cobros: Centavos;
+  fraude: Centavos;
+  compradoresNuevos: number;
+  compradoresBajas: number;
+  ofertaNueva: number;
+  ofertaBajas: number;
+}
+
+export interface EstadoPlataforma {
+  tipo: 'plataforma';
+  nodos: NodoPlataforma[];
+  /** Delivery: lo que paga el comprador por el envío y lo que se le paga al repartidor por pedido (moneda local). */
+  tarifaEnvio: Centavos;
+  pagoRepartidor: Centavos;
+  repartidoresEmpleados: boolean;
+  /** Recargo por pedido que impone una regulación laboral a los repartidores independientes (parte del pago). */
+  recargoLaboral: number;
+  /** Protección al comprador (0–3): verificación, reseñas, devolución garantizada. */
+  proteccion: number;
+  servicios: Record<string, { estado: 'no' | 'armando' | 'si'; semanasRestantes: number }>;
+  /** Suscripción: cuota mensual (moneda local) y suscriptores. */
+  cuotaSuscripcion: Centavos;
+  suscriptores: number;
+  /** Lo que se les debe a vendedores y restaurantes (semana en que vence). */
+  porPagar: { semana: number; monto: Centavos }[];
+  reputacion: number;
+  /** Cómo están compradores y vendedores (0–100) y el sistema. */
+  satisfaccion: number;
+  satisfaccionOferta: number;
+  confiabilidad: number;
+  /** Golpes que duran unas semanas. */
+  semanasHuelga: number;
+  shockFraude: number;
+  semanasShockFraude: number;
+  competencia: number;
+  semana: { pedidos: number; perdidos: number; gmv: Centavos; usoSistema: number };
+  mesActual: MesPlataforma;
+  meses: MesPlataforma[];
+}
+
 export type EstadoOperacion =
   | EstadoSoftware
   | EstadoLicencias
@@ -1934,7 +2016,8 @@ export type EstadoOperacion =
   | EstadoBiotec
   | EstadoServicios
   | EstadoSalud
-  | EstadoFintech;
+  | EstadoFintech
+  | EstadoPlataforma;
 
 // ---------------- Empresa ----------------
 

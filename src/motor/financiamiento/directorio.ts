@@ -397,7 +397,10 @@ function valorExterna(p: EstadoPartida, e: Empresa, x: EmpresaExterna): Centavos
   if (x.recurrente) {
     const arrUSD = aUSD(p, e.pais, x.ventasAnuales);
     const tam = arrUSD < 1_000_000 ? 0.55 : arrUSD < 5_000_000 ? 0.75 : arrUSD < 20_000_000 ? 0.9 : 1;
-    const mult = limitar((6 + (x.crecimiento - 0.3) * 6) * humor * pais * tam, 1, 25);
+    // Un marketplace vale menos por peso de ingresos netos que un software: repartidores, fraude, cupones.
+    const tope = e.familia === 'plataformas' ? 4 : 25;
+    const base = e.familia === 'plataformas' ? 3 + (x.crecimiento - 0.15) * 5 : 6 + (x.crecimiento - 0.3) * 6;
+    const mult = limitar(base * humor * pais * tam, e.familia === 'plataformas' ? 0.8 : 1, tope);
     return Math.max(0, redondear(x.ventasAnuales * mult + x.caja));
   }
   const ebitda = x.ventasAnuales * x.margen;
@@ -421,7 +424,8 @@ export function mesExterna(p: EstadoPartida, e: Empresa): Suceso[] {
   const az = p.azar.inversion;
   const moneda = monedaDe(e.pais);
   const infl = Math.pow(1 + p.mundo.paises[e.pais].inflacionAnual, 1 / 12);
-  const objetivo = x.recurrente ? 0.25 : 0.06;
+  // Un marketplace grande ya cubrió sus ciudades: crece menos que un software.
+  const objetivo = x.recurrente ? (e.familia === 'plataformas' ? 0.12 : 0.25) : 0.06;
   x.crecimiento = limitar(x.crecimiento + (objetivo - x.crecimiento) * 0.04 + normal(az) * 0.02 + (humorPara(p, e) - 1) * 0.005, -0.5, 2);
   x.ventasAnuales = redondear(x.ventasAnuales * Math.pow(1 + x.crecimiento, 1 / 12) * infl);
   const margenObjetivo = (x.recurrente ? 0.2 : 0.1) - Math.max(0, x.crecimiento - 0.5) * 0.3;

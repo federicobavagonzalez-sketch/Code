@@ -1,7 +1,7 @@
 // Tipos de los archivos de datos. Solo describen la forma de los datos: no hay lógica acá.
 
 export type PaisId = 'AR' | 'US';
-export type FamiliaId = 'software' | 'hogar' | 'gastronomia' | 'comercio' | 'online' | 'industria' | 'biotec' | 'servicios' | 'salud' | 'fintech';
+export type FamiliaId = 'software' | 'hogar' | 'gastronomia' | 'comercio' | 'online' | 'industria' | 'biotec' | 'servicios' | 'salud' | 'fintech' | 'plataformas';
 export type RubroId =
   | 'saas'
   | 'licencias'
@@ -25,7 +25,9 @@ export type RubroId =
   | 'laboratorio'
   | 'financiera'
   | 'pagos'
-  | 'banco';
+  | 'banco'
+  | 'compraventa'
+  | 'delivery';
 export type Segmento = 'barato' | 'intermedio' | 'premium';
 export type Habilidad = 'tecnica' | 'ventas' | 'gestion' | 'finanzas' | 'liderazgo';
 export type MonedaId = 'ARS' | 'USD';
@@ -85,7 +87,10 @@ export type PuestoId =
   | 'gestorCobranzas'
   | 'oficialCumplimiento'
   | 'oficialCuentas'
-  | 'directorRiesgo';
+  | 'directorRiesgo'
+  | 'repartidor'
+  | 'moderador'
+  | 'gerenteCiudad';
 
 export interface DatosCiudad {
   id: string;
@@ -1688,4 +1693,83 @@ export interface DatosPrograma {
   convocatoriaCadaSemanas: number;
   /** Horas de trámites e informes: costo administrativo en dólares. */
   costoTramiteUSD: number;
+}
+
+// ---------- Familia 9 · Marketplaces y plataformas ----------
+
+/** Un lugar donde la plataforma junta oferta y demanda: una categoría (compraventa) o una ciudad (delivery). */
+export interface DatosNodoPlataforma {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  /** Compra promedio (US$). */
+  ticketUSD: number;
+  /** Comisión que cobran los demás en esta categoría (al vendedor o al restaurante). */
+  comisionMercado: number;
+  /** Compradores posibles por cada mil adultos, y vendedores posibles por cada mil adultos. */
+  compradoresPorMil: number;
+  vendedoresPorMil: number;
+  /** Compras por mes de un comprador activo. */
+  frecuenciaMes: number;
+  /** Fraude como parte de lo vendido, sin protección. */
+  fraude: number;
+  /** Vendedores que hacen falta (como parte de los posibles) para que casi todo lo que se busca aparezca. */
+  ofertaNecesaria: number;
+  /** Se abre al fundar. */
+  inicial?: boolean;
+}
+
+export interface DatosServicioPlataforma {
+  id: 'publicidad' | 'pagos' | 'suscripcion' | 'envios';
+  nombre: string;
+  descripcion: string;
+  /** Lo que cuesta armarlo (US$) y cuánto tarda (semanas), y lo que cuesta por mes después. */
+  costoUSD: number;
+  semanas: number;
+  mensualUSD: number;
+  /** Vendedores mínimos para que tenga sentido (publicidad). */
+  ofertaMinima?: number;
+}
+
+export interface DatosRubroPlataforma extends DatosRubroBase {
+  tipo: 'compraventa' | 'delivery';
+  /** Compraventa: categorías. Delivery: un modelo de ciudad (se copia para cada ciudad del país). */
+  nodos: DatosNodoPlataforma[];
+  /** Ajuste de compradores y vendedores posibles por país (la Argentina compra menos online). */
+  penetracion: Record<PaisId, number>;
+  /** Lo que cobra el que procesa los pagos, como parte de lo vendido. */
+  costoCobro: Record<PaisId, number>;
+  /** Semanas hasta que se le paga al vendedor o al restaurante. */
+  plazoPago: number;
+  /** Delivery: lo que cobran los demás por el envío, lo que se paga por pedido a un repartidor y cuántos pedidos hace uno por semana. */
+  envioMercadoUSD?: number;
+  pagoRepartidorUSD?: number;
+  pedidosPorRepartidor?: number;
+  /** Repartidores dispuestos a trabajar por cada mil adultos de la ciudad. */
+  repartidoresPorMil?: number;
+  /** Elasticidad de los compradores al precio (envío y cupones) y de los vendedores a la comisión. */
+  elasticidadComprador: number;
+  elasticidadVendedor: number;
+  servicios: DatosServicioPlataforma[];
+  /** Abrir una categoría o una ciudad: equipo local, lanzamiento y semanas. */
+  aperturaUSD: number;
+  semanasApertura: number;
+  /** Firmar a un vendedor o una cadena grande en exclusiva (US$) y cuánta oferta suma (como parte de la necesaria). */
+  exclusivaUSD: number;
+  exclusivaOferta: number;
+  /** Protección al comprador: costo mensual por nivel (US$) y cuánto baja el fraude cada nivel. */
+  proteccionMesUSD: number;
+  /** Sistema: plataforma en la nube por mes y por cada mil pedidos (US$). */
+  plataformaMesUSD: number;
+  servidoresPorMilPedidosUSD: number;
+  /** Pedidos por semana que sostiene cada desarrollador sin caídas. */
+  pedidosPorDesarrollador: number;
+  /** Usuarios activos que atiende una persona de atención; publicaciones que revisa un moderador por semana. */
+  usuariosPorAtencion: number;
+  vendedoresPorModerador: number;
+  /** Vendedores o restaurantes que firma un comercial por semana. */
+  ofertaPorComercial: number;
+  inversionInicialUSD: number;
+  mercadoUSD: number;
+  calidadCompetidores: [number, number];
 }
