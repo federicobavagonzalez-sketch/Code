@@ -119,6 +119,10 @@ export function areaDelFundador(p: EstadoPartida, e: Empresa): { area: string; r
     case 'servicios':
       // En una consultora o agencia, el fundador es el primer gerente: dirige los proyectos y vende.
       return r('gerentes', 0.5 + Math.max(f.conocimiento.servicios, f.habilidades.gestion, f.habilidades.ventas * 0.8) / 200);
+    case 'salud':
+      // Quien es médico (o bioquímico) atiende; si no, se ocupa de la facturación a los seguros.
+      if (f.conocimiento.salud >= 60) return r(e.rubro === 'laboratorio' ? 'bioquimicos' : 'medicos', Math.min(1, f.conocimiento.salud / 85));
+      return r('administracion', 0.5 + f.habilidades.gestion / 200);
   }
 }
 

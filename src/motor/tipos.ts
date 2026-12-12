@@ -4,11 +4,11 @@
 import type { EstadoAzar, FlujoAzar } from './nucleo/azar';
 import type { Centavos } from './nucleo/dinero';
 import type { CierreMensual, Libro } from './contabilidad/libro';
-import type { ClienteServicio, CobroServicio, EtapaRonda, FamiliaId, Habilidad, Instrumento, NivelServicio, PaisId, RubroId, Segmento } from '../datos/tipos';
+import type { ClienteServicio, CobroServicio, EtapaRonda, FamiliaId, Habilidad, HorarioSalud, Instrumento, NivelServicio, PagadorId, PaisId, RubroId, Segmento } from '../datos/tipos';
 
 export type { ClienteServicio, CobroServicio, EtapaRonda, FamiliaId, Habilidad, Instrumento, NivelServicio, PaisId, RubroId, Segmento };
 
-export const VERSION_FORMATO = 7;
+export const VERSION_FORMATO = 8;
 
 // ---------------- Mundo ----------------
 
@@ -1676,6 +1676,109 @@ export interface EstadoServicios {
   meses: MesServicios[];
 }
 
+// ---------------- Salud (centro médico y laboratorio) ----------------
+
+export interface SedeSalud {
+  id: string;
+  nombre: string;
+  ciudadId: string;
+  /** Centro (con consultorios, o el laboratorio central) o punto de extracción (solo toma muestras). */
+  tipo: 'centro' | 'punto';
+  consultorios: number;
+  estado: 'enObra' | 'habilitando' | 'abierta';
+  semanasRestantes: number;
+  /** Consultorios que se están sumando (obra de ampliación) y semanas que faltan. */
+  ampliando: number;
+  semanasAmpliacion: number;
+  semanaApertura: number | null;
+}
+
+export interface EquipoSaludEstado {
+  id: string;
+  tipo: string;
+  /** Prestado por el proveedor a cambio de comprarle los reactivos con recargo. */
+  comodato: boolean;
+  /** Semanas hasta que queda instalado. */
+  semanasRestantes: number;
+  /** Semanas que sigue roto. */
+  roto: number;
+  bienId: string | null;
+  semanaCompra: number;
+}
+
+export interface ConvenioSalud {
+  estado: 'no' | 'tramite' | 'si';
+  semanasRestantes: number;
+  /** Arancel que paga hoy respecto del de referencia (se atrasa con la inflación y se renegocia una vez por año). */
+  ajuste: number;
+}
+
+/** Médicos que atienden por prestación (no son empleados): vienen unas horas por semana y se llevan parte de lo que facturan. */
+export interface PrestadoresSalud {
+  cantidad: number;
+  /** Cuántos más querés (se buscan de a uno). */
+  objetivo: number;
+  semanasBusqueda: number;
+  /** Lo que ganó cada uno el último mes (para ver si les conviene quedarse). */
+  ingresoMes: Centavos;
+}
+
+export interface MesSalud {
+  ingresos: Centavos;
+  porPagador: Record<PagadorId, Centavos>;
+  rechazado: Centavos;
+  atendidas: number;
+  demanda: number;
+  /** Pacientes que se fueron a otro lado por la espera o porque no atendés eso. */
+  perdidas: number;
+  insumos: Centavos;
+  honorarios: Centavos;
+  derivado: Centavos;
+  horasMedico: number;
+  horasUsadas: number;
+  satisfaccion: number;
+}
+
+export interface EstadoSalud {
+  tipo: 'salud';
+  sedes: SedeSalud[];
+  equipos: EquipoSaludEstado[];
+  /** Médicos de planta por especialidad (empleados con sueldo; el área "médicos" se arma con la suma). */
+  planta: Record<string, number>;
+  prestadores: Record<string, PrestadoresSalud>;
+  /** Parte de lo que factura cada médico por prestación que se lleva él. */
+  honorarios: number;
+  convenios: Record<PagadorId, ConvenioSalud>;
+  /** Precio para quien paga de su bolsillo, respecto del de referencia. */
+  precio: number;
+  horario: HorarioSalud;
+  acreditacion: { estado: 'no' | 'enCurso' | 'vigente'; semanasRestantes: number };
+  /** Lo que se dice del lugar (0–100) y satisfacción de los pacientes (0–100). */
+  reputacion: number;
+  satisfaccion: number;
+  /** Pacientes esperando turno por prestación. */
+  pendientes: Record<string, number>;
+  /** Semanas que quedan de epidemia. */
+  epidemia: number;
+  /** Por cápita: afiliados de un seguro que se atienden con vos y lo que te paga por cada uno por mes. */
+  capita: { afiliados: number; porAfiliado: Centavos } | null;
+  semana: {
+    porPrestacion: Record<string, { demanda: number; atendidas: number; capacidad: number; mezcla: Record<PagadorId, number>; enCasa: number }>;
+    ingresos: Centavos;
+    calidad: number;
+    /** Semanas de espera promedio para un turno (centro) o días hasta entregar resultados (laboratorio). */
+    espera: number;
+    entrega: number;
+    usoMedicos: number;
+    usoConsultorios: number;
+    usoEquipos: number;
+    rechazo: number;
+    pacientes: number;
+  };
+  mesActual: MesSalud;
+  meses: MesSalud[];
+}
+
 export type EstadoOperacion =
   | EstadoSoftware
   | EstadoLicencias
@@ -1689,7 +1792,8 @@ export type EstadoOperacion =
   | EstadoOnline
   | EstadoIndustria
   | EstadoBiotec
-  | EstadoServicios;
+  | EstadoServicios
+  | EstadoSalud;
 
 // ---------------- Empresa ----------------
 

@@ -18,6 +18,7 @@ import { formatoSuper, necesarioAbrir, plazoMaximo, ubicacionSuper } from '../..
 import { faseTemporada, inicioTemporada, necesarioAbrirRopa, ubicacionRopa } from '../../src/motor/familias/comercio-ropa';
 import { costoVariable, llegaATiempo, precioPedido } from '../../src/motor/familias/industria';
 import { datosServicios, iaDisponible } from '../../src/motor/familias/servicios';
+import { costoAmpliar, costoEquipo, costoSede, datosSalud, esLaboratorio, obraEquipo } from '../../src/motor/familias/salud';
 import { datosRubro as datosBiotec, etapaDe, gruposDe, MAX_CANDIDATOS, precioReferencia, propio, valorCandidato, velocidades } from '../../src/motor/familias/biotec';
 import { costoDeVidaHoy, costoDeVidaPleno, sueldoBrutoParaVivir } from '../../src/motor/fundador';
 import { aplicarEnEstado, preverFundacion, type Accion, type ConfigEmpresa } from '../../src/motor/simulacion';
@@ -180,7 +181,9 @@ export function fundar(p: EstadoPartida, bot: Bot, pais: PaisId): boolean {
     if (buscaInversores(bot)) cfg.sociedad = pais === 'AR' ? 'sa' : 'ccorp';
     if (pf.amigos && p.fundador.amigosFamiliaDisponible > 0) {
       const disp = Math.floor(p.fundador.amigosFamiliaDisponible * p.mundo.paises[pais].indicePrecios * 0.6);
-      if (disp > 0) cfg.amigos = { monto: disp, fraccion: 0.2 };
+      // (un centro de salud o un laboratorio se arma con socios: amigos, familia, otros médicos)
+      const salud = bot.rubro === 'centroMedico' || bot.rubro === 'laboratorio';
+      if (disp > 0) cfg.amigos = { monto: salud ? Math.floor(disp * 1.55) : disp, fraccion: salud ? 0.4 : 0.2 };
     }
     // (las ayudas de prueba suman amigos y familia a toda fábrica: acá solo si el perfil acepta socios)
     if (!pf.amigos) delete cfg.amigos;
@@ -341,6 +344,11 @@ function arrancar(p: EstadoPartida, bot: Bot, e: Empresa): void {
       fam(p, bot, e, { tipo: 'enfoque', enfoque: g[Math.floor(bot.az.sig() * g.length)] });
     }
     postularProgramas(p, bot, e);
+  } else if (o.tipo === 'salud') {
+    // Precio para los particulares según el perfil; el agresivo abre más horas y les deja más a los médicos.
+    fam(p, bot, e, { tipo: 'precio', valor: pf.azar ? bot.az.entre(0.7, 1.5) : pf.precio });
+    if (pf.nombre === 'agresivo') fam(p, bot, e, { tipo: 'honorarios', valor: 0.65 });
+    if (pf.azar && bot.az.sig() < 0.3) fam(p, bot, e, { tipo: 'horario', valor: 'extendido' });
   } else if (o.tipo === 'servicios') {
     // Tarifas según el perfil; el azaroso prueba otra forma de cobrar y a veces se especializa.
     const f = pf.azar ? bot.az.entre(0.8, 1.3) : pf.precio;
@@ -398,7 +406,7 @@ function marketing(p: EstadoPartida, bot: Bot, e: Empresa, inicio = false): void
   // Una fábrica que trabaja para otras marcas casi no hace publicidad (alguna feria); con marca propia, algo más.
   // (una biotecnológica vende sobre todo con su propia fuerza de ventas: la publicidad es la mitad de lo de otros rubros)
   // (una consultora o agencia consigue clientes con sus socios: publicidad, poca)
-  const pesoRubro = o.tipo === 'super' ? 0.2 : o.tipo === 'ropa' ? 0.4 : o.tipo === 'industria' ? (o.modo === 'stock' ? 0.3 : 0.08) : o.tipo === 'biotec' ? 0.5 : o.tipo === 'servicios' ? 0.35 : 1;
+  const pesoRubro = o.tipo === 'super' ? 0.2 : o.tipo === 'ropa' ? 0.4 : o.tipo === 'industria' ? (o.modo === 'stock' ? 0.3 : 0.08) : o.tipo === 'biotec' ? 0.5 : o.tipo === 'servicios' || o.tipo === 'salud' ? 0.35 : 1;
   // Piso para que te conozcan al arrancar: unos US$ 800 por mes (AR) o US$ 2.500 (EE.UU.), ajustado por perfil.
   const pisoUSD = (e.pais === 'AR' ? 800 : 2500) * (pf.marketing / 0.06) * pesoRubro;
   const piso = Math.round((pisoUSD / Math.max(1e-9, aUSD(p, e.pais, 100))) * 100);
@@ -632,6 +640,8 @@ export function mensual(p: EstadoPartida, bot: Bot): void {
     industriaMensual(p, bot, e, mesesCaja);
   } else if (o.tipo === 'biotec') {
     biotecMensual(p, bot, e, mesesCaja);
+  } else if (o.tipo === 'salud') {
+    saludMensual(p, bot, e, mesesCaja, carga);
   } else if (o.tipo === 'servicios') {
     // Gente de cada nivel según lo que piden los proyectos (con poca caja no se suma a nadie).
     // (sin despedir por un mes flojo: indemnizar y volver a buscar cuesta más que esperar el próximo proyecto)
@@ -756,6 +766,83 @@ export function mensual(p: EstadoPartida, bot: Bot): void {
   if (pf.nombre !== 'agresivo' && !(pf.inversores && conInversores(e)) && bot.meses > 30 && anio.ebitda < 0 && mesesCaja < mesesAlerta && !creciendo && !esperaSocio && e.mora.vencido === 0) {
     hacer(p, bot, { tipo: 'cerrarEmpresa', empresaId: e.id });
   }
+}
+
+/**
+ * Salud: recepción o extracción según los pacientes, médicos por prestación donde la gente espera, un consultorio
+ * más cuando no hay dónde atender, equipos (los del laboratorio en comodato; los de imágenes en cuotas) y, cuando
+ * el negocio da plata, la acreditación y otra sede (un punto de extracción, en el laboratorio).
+ */
+function saludMensual(p: EstadoPartida, bot: Bot, e: Empresa, mesesCaja: number, carga: Record<string, number>): void {
+  const pf = bot.perfil;
+  const o = e.operacion;
+  if (o.tipo !== 'salud') return;
+  const D = datosSalud(e);
+  const lab = esLaboratorio(e);
+  const u = ultimos(e, 3);
+  const anio = ultimos(e, 12);
+  const abierta = o.sedes.some((s) => s.estado === 'abierta');
+  if (!abierta) return;
+  const c = caja(e.libro);
+  // Gente: la de recepción o extracción, la que valida y la que maneja los equipos (sin sumar con poca caja).
+  const maxi = (id: string) => (mesesCaja > 2 ? 400 : Math.max(1, personas(area(e, id))));
+  ajustarArea(p, bot, e, lab ? 'extraccionistas' : 'enfermeria', carga[lab ? 'extraccionistas' : 'enfermeria'] ?? 0, 1, maxi(lab ? 'extraccionistas' : 'enfermeria'));
+  ajustarArea(p, bot, e, 'tecnicos', carga.tecnicos ?? 0, lab || o.equipos.length > 0 ? 1 : 0, maxi('tecnicos'));
+  if (lab) ajustarArea(p, bot, e, 'bioquimicos', carga.bioquimicos ?? 0, 0, maxi('bioquimicos'));
+  if (!lab) {
+    // Un médico por prestación más en la especialidad donde más pacientes se quedan sin turno (no cuesta sueldo).
+    const usoCons = o.semana.usoConsultorios;
+    let peor = '';
+    let falta = 0;
+    for (const pr of D.prestaciones.filter((x) => x.tipo === 'consulta' && !x.guardia && x.especialidad)) {
+      const s = o.semana.porPrestacion[pr.id];
+      if (!s) continue;
+      const f = s.demanda - s.atendidas;
+      if (f > falta && f > 15) {
+        falta = f;
+        peor = pr.especialidad!;
+      }
+    }
+    const prestTotal = Object.values(o.prestadores).reduce((s, x) => s + x.objetivo, 0);
+    if (peor && usoCons < 0.9 && prestTotal < 3 + bot.meses / 6) {
+      const pd = o.prestadores[peor];
+      if (!pd || pd.cantidad >= pd.objetivo) fam(p, bot, e, { tipo: 'medicos', especialidad: peor, prestadores: (pd?.objetivo ?? 0) + 1 });
+    }
+    // Sin consultorios libres y con gente esperando: uno o dos más.
+    const sede = o.sedes.find((s) => s.tipo === 'centro' && s.estado === 'abierta' && s.ampliando === 0);
+    if (sede && usoCons > 0.85 && falta > 30 && mesesCaja > 3 && u.ebitda > 0 && pf.expandir && c > costoAmpliar(p, e, 2) * 3) fam(p, bot, e, { tipo: 'ampliar', sedeId: sede.id, cantidad: 2 });
+    // Equipos de imágenes cuando el centro gana plata: primero el ecógrafo, después rayos (en cuotas).
+    const tiene = (id: string) => o.equipos.some((x) => x.tipo === id);
+    const sig = ['ecografo', 'rayos', 'mamografo', 'tomografo'].find((id) => !tiene(id));
+    const d = sig ? D.equipos.find((x) => x.id === sig) : undefined;
+    if (d && anio.meses >= 6 && anio.ebitda > 0 && mesesCaja > 4 && pf.nombre !== 'ahorrador' && bot.meses % 6 === 3) {
+      const necesario = costoEquipo(p, e, d) * 0.2 + obraEquipo(p, e, d) + u.gastos * 3;
+      if (c > necesario && (sig === 'ecografo' || sig === 'rayos' || pf.nombre === 'agresivo' || anio.ventas > costoEquipo(p, e, d) * 2)) fam(p, bot, e, { tipo: 'equipo', equipo: sig, modo: 'cuotas' });
+    }
+  } else {
+    // Laboratorio: inmunoensayo en comodato enseguida (las hormonas se dejan de derivar); el resto cuando hay plata.
+    const tiene = (id: string) => o.equipos.some((x) => x.tipo === id);
+    if (!tiene('inmunoensayo') && bot.meses >= 2 && pf.nombre !== 'ahorrador') fam(p, bot, e, { tipo: 'equipo', equipo: 'inmunoensayo', modo: 'comodato' });
+    for (const id of ['microbiologia', 'molecular']) {
+      const d = D.equipos.find((x) => x.id === id);
+      if (!d || tiene(id) || anio.meses < 9 || anio.ebitda <= 0 || mesesCaja < 5) continue;
+      if (d.comodato != null) fam(p, bot, e, { tipo: 'equipo', equipo: id, modo: 'comodato' });
+      else if (c > costoEquipo(p, e, d) * 0.2 + obraEquipo(p, e, d) + u.gastos * 4) fam(p, bot, e, { tipo: 'equipo', equipo: id, modo: 'cuotas' });
+      break;
+    }
+  }
+  // Más tarde: acreditación de calidad (los seguros pagan algo más) y otra sede.
+  if (o.acreditacion.estado === 'no' && anio.meses >= 12 && anio.ebitda > 0 && mesesCaja > 6 && pf.nombre !== 'ahorrador') fam(p, bot, e, { tipo: 'acreditar' });
+  if (pf.expandir && anio.meses >= 12 && anio.ebitda > anio.ventas * 0.08 && mesesCaja > 6 && bot.meses % 12 === 0 && o.sedes.every((s) => s.estado === 'abierta')) {
+    const n = o.sedes.length;
+    const ciudades = [...PAISES[e.pais].ciudades].sort((a, b) => b.poblacion - a.poblacion);
+    const ciudadId = n < 3 ? e.ciudad : ciudades[(n - 3) % ciudades.length].id;
+    const tipo = lab ? 'punto' : 'centro';
+    if (c > costoSede(p, e, tipo, D.sede.consultorios) * 0.5 + u.gastos * 4) fam(p, bot, e, { tipo: 'abrirSede', ciudadId, punto: lab });
+  }
+  // Un convenio que faltaba (el Estado paga poco y tarde: el ahorrador no entra).
+  if (anio.meses >= 6 && o.convenios.seguros.estado === 'no' && e.cliente !== 'particulares') fam(p, bot, e, { tipo: 'convenio', pagador: 'seguros', activo: true });
+  if (lab && anio.meses >= 6 && o.convenios.terceros.estado === 'no' && pf.expandir) fam(p, bot, e, { tipo: 'convenio', pagador: 'terceros', activo: true });
 }
 
 /**

@@ -237,7 +237,7 @@ export function preverFundacion(p0: EstadoPartida, c: ConfigEmpresa): PrevisionF
         for (const c of Object.keys(e.marketing.presupuestos)) e.marketing.presupuestos[c] = pub.presupuestos[c] ?? 0;
       }
       semanaEnEstado(p);
-      if (semanaVenta < 0 && e.primeraVenta != null) semanaVenta = i;
+      if (semanaVenta < 0 && e.primeraVenta != null && !fam.previsionHastaCobrar) semanaVenta = i;
       // Casi sin caja también cuenta: las fábricas viven adelantando cobros y quedan con lo justo.
       if (semanaSinCaja < 0 && e.libro.saldos.caja <= caja * 0.01) semanaSinCaja = i;
       if (semanaVenta < 0) cajaMinima = Math.min(cajaMinima, e.libro.saldos.caja);
@@ -278,7 +278,7 @@ export function preverFundacion(p0: EstadoPartida, c: ConfigEmpresa): PrevisionF
         if (caida != null) faltan = caida - caja;
       }
       ok = false;
-      motivo = `Con esa plata la empresa se queda sin caja en la semana ${semanaSinCaja + 1}, antes de ${semanaVenta < 0 ? 'empezar a vender' : 'abrir'}: las cuotas y los gastos de arranque vencen antes de que entre plata. Te faltan unos ${formatoMoneda(Math.max(faltan, 0), moneda)} más un colchón para los primeros meses. Poné más plata, conseguí socios o un préstamo, o elegí algo más chico.`;
+      motivo = `Con esa plata la empresa se queda sin caja en la semana ${semanaSinCaja + 1}, antes de ${fam.previsionHastaCobrar ? 'empezar a cobrar (los seguros pagan semanas después de atender)' : semanaVenta < 0 ? 'empezar a vender' : 'abrir'}: las cuotas y los gastos de arranque vencen antes de que entre plata. Te faltan unos ${formatoMoneda(Math.max(faltan, 0), moneda)} más un colchón para los primeros meses. Poné más plata, conseguí socios o un préstamo, o elegí algo más chico.`;
     } else if (semanaSinCaja >= 0) {
       aviso = `Ojo: con lo mínimo, la empresa se queda sin caja en la semana ${semanaSinCaja + 1}: ya vende, pero al principio poco (o cobra mucho después de pagar). Conviene tener al menos ${SEMANAS_COLCHON} semanas (3 meses) de colchón. Podés poner más plata, sumar amigos y familia, pedir un préstamo o elegir algo más chico.`;
     } else if (semanasDeCaja < SEMANAS_COLCHON) {
@@ -319,7 +319,7 @@ function caidaDeCaja(p0: EstadoPartida, c: ConfigEmpresa, horizonte: number): Ce
   for (let i = 0; i < hasta && e.estado === 'operando'; i++) {
     semanaEnEstado(p);
     minima = Math.min(minima, e.libro.saldos.caja);
-    if (e.primeraVenta != null && hasta === horizonte) hasta = Math.min(horizonte, i + 9);
+    if (e.primeraVenta != null && hasta === horizonte && !familiaDe(e).previsionHastaCobrar) hasta = Math.min(horizonte, i + 9);
   }
   if (e.primeraVenta == null) return null;
   return inicio - minima;

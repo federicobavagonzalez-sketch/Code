@@ -1,0 +1,145 @@
+// Rubro Q1 — Centro médico. Nicho: centro ambulatorio con especialidades y diagnóstico por imágenes.
+// Valores de referencia: EE. UU., 2026, en dólares. El motor los adapta al país.
+// Lo propio: los médicos son escasos, casi todo lo pagan seguros con aranceles fijos y a meses, y los equipos son caros.
+
+import type { DatosPagador, DatosRubroSalud } from '../tipos';
+
+export const PAGADORES_SALUD: DatosPagador[] = [
+  {
+    id: 'particular',
+    nombre: { AR: 'Particulares', US: 'Pago directo (sin seguro)' },
+    descripcion: {
+      AR: 'Pagan de su bolsillo en el momento. Son pocos y comparan precios, pero pagan lo que pedís.',
+      US: 'Pacientes sin seguro o que prefieren pagar en efectivo. Pocos, comparan precios y pagan en el momento.',
+    },
+    cobertura: { AR: 0.12, US: 0.08 },
+    arancel: { AR: 1, US: 1 },
+    semanasCobro: { AR: 0, US: 0 },
+    rechazo: 0,
+    semanasAlta: { AR: 0, US: 0 },
+    actualizacion: { AR: 1, US: 1 },
+  },
+  {
+    id: 'seguros',
+    nombre: { AR: 'Prepagas y obras sociales', US: 'Seguros privados' },
+    descripcion: {
+      AR: 'La mayoría de los pacientes. Estar en su cartilla te da volumen, pero pagan un arancel fijo, a dos meses, rechazan parte de lo facturado y actualizan por debajo de la inflación.',
+      US: 'La mayoría de los pacientes. Pagan bien y rápido, pero entrar en su red lleva meses y rechazan lo que no está bien documentado.',
+    },
+    cobertura: { AR: 0.6, US: 0.55 },
+    arancel: { AR: 0.7, US: 1.05 },
+    semanasCobro: { AR: 8, US: 5 },
+    rechazo: 0.07,
+    semanasAlta: { AR: 10, US: 16 },
+    actualizacion: { AR: 0.85, US: 1 },
+  },
+  {
+    id: 'estado',
+    nombre: { AR: 'PAMI (jubilados)', US: 'Medicare y Medicaid' },
+    descripcion: {
+      AR: 'Mucho volumen de gente mayor que se atiende seguido. El arancel es bajo, paga a tres meses y se atrasa con la inflación.',
+      US: 'Jubilados y personas de bajos ingresos: mucho volumen con un arancel más bajo que el de los seguros, pero pagan a término.',
+    },
+    cobertura: { AR: 0.14, US: 0.37 },
+    arancel: { AR: 0.4, US: 0.65 },
+    semanasCobro: { AR: 13, US: 4 },
+    rechazo: 0.1,
+    semanasAlta: { AR: 16, US: 10 },
+    actualizacion: { AR: 0.75, US: 0.98 },
+  },
+];
+
+export const RUBRO_CENTRO_MEDICO: DatosRubroSalud = {
+  id: 'centroMedico',
+  familia: 'salud',
+  nombre: 'Centro médico',
+  nicho: 'Centro ambulatorio con especialidades e imágenes',
+  descripcion:
+    'Consultorios con médicos de varias especialidades y, si podés pagarlos, equipos de diagnóstico. Los pacientes llegan por la cartilla de los seguros, que pagan un arancel fijo y a meses. Los médicos buenos escasean.',
+  modelos: [
+    { id: 'prestacion', nombre: 'Por prestación', descripcion: 'Cobrás cada consulta y cada estudio al que paga: el paciente, el seguro o el Estado.' },
+    { id: 'capita', nombre: 'Por cápita con un seguro', descripcion: 'Un seguro te paga un monto fijo por mes por cada afiliado de la zona que se atiende con vos. Ingreso seguro, pero si se enferman más de lo previsto, perdés.' },
+  ],
+  clientes: [
+    { id: 'particulares', nombre: 'Solo particulares', descripcion: 'Sin seguros: cobrás lo que pedís en el momento, pero vienen pocos.' },
+    { id: 'seguros', nombre: 'Particulares y seguros', descripcion: 'Entrás en las cartillas de los seguros privados: volumen con arancel fijo.' },
+    { id: 'todos', nombre: 'Particulares, seguros y Estado', descripcion: 'También jubilados y programas públicos: el mayor volumen, con el arancel más bajo.' },
+  ],
+  elasticidad: { barato: -1.5, intermedio: -1.2, premium: -0.8 },
+  pesoSegmento: { barato: 0.35, intermedio: 0.45, premium: 0.2 },
+  sensibilidad: { economia: 0.25, tasas: 0.2, tipoDeCambio: 0.3, modas: 0 },
+  canales: [
+    { id: 'medicos', nombre: 'Médicos que derivan', descripcion: 'Visitar a los médicos de la zona y de los hospitales para que te manden pacientes y estudios. Lento, pero lo que más trae.', costoPorContactoUSD: 220, techo: 0.12, demora: 8, construyeMarca: 1.2, nivelPrecio: 'servicios' },
+    { id: 'buscadores', nombre: 'Buscadores y turnos online', descripcion: 'Aparecer cuando alguien busca "dermatólogo cerca" y sacar turno desde el teléfono.', costoPorContactoUSD: 45, techo: 0.15, demora: 2, construyeMarca: 0.5, nivelPrecio: 'software' },
+    { id: 'barrio', nombre: 'Carteles y redes del barrio', descripcion: 'Que los vecinos sepan que estás a la vuelta. Barato, llega a mucha gente que hoy no está enferma.', costoPorContactoUSD: 12, techo: 0.2, demora: 3, construyeMarca: 0.8, nivelPrecio: 'servicios' },
+  ],
+  cargos: [
+    { id: 'directorMedico', nombre: 'Director médico', puesto: 'directorMedico', habilidad: 'tecnica', descripcion: 'Un médico con prestigio que arma los equipos, controla la calidad y atrae colegas.', efecto: 'Mejor calidad, menos errores y médicos que llegan más rápido.' },
+    { id: 'operaciones', nombre: 'Gerente de operaciones', puesto: 'gerenteOperaciones', habilidad: 'gestion', descripcion: 'Agenda, turnos, recepción y compras.', efecto: 'Los consultorios y equipos se usan más horas y la enfermería rinde más.' },
+    { id: 'comercial', nombre: 'Gerente de convenios', puesto: 'directorComercial', habilidad: 'ventas', descripcion: 'Negocia con los seguros y el Estado.', efecto: 'Entrás antes en las cartillas y los aranceles se actualizan mejor.' },
+    { id: 'finanzas', nombre: 'Director de finanzas (CFO)', puesto: 'directorFinanzas', habilidad: 'finanzas', descripcion: 'Facturación a los seguros, cobranzas y bancos.', efecto: 'Menos facturación rechazada y mejor tasa en los préstamos.' },
+  ],
+  areas: [
+    { id: 'medicos', nombre: 'Médicos de planta', puesto: 'medico', descripcion: 'Médicos empleados, con sueldo fijo. Se reparten entre las especialidades desde la pantalla del centro.', rotacionAnual: 0.1, semanasContratar: 12, semanasAprendizaje: 8, productividadInicial: 0.75, escasez: 1.5 },
+    { id: 'tecnicos', nombre: 'Técnicos de imágenes', puesto: 'tecnicoImagenes', descripcion: 'Manejan los equipos de rayos, ecografía, tomografía y resonancia. Sin ellos, un equipo no se usa.', rotacionAnual: 0.15, semanasContratar: 6, semanasAprendizaje: 10, productividadInicial: 0.6, escasez: 1.0 },
+    { id: 'enfermeria', nombre: 'Enfermería y recepción', puesto: 'enfermero', descripcion: 'Reciben a los pacientes, dan los turnos, preparan y asisten. Si faltan, se forman colas y baja la calidad.', rotacionAnual: 0.22, semanasContratar: 4, semanasAprendizaje: 6, productividadInicial: 0.65, escasez: 1.1 },
+    { id: 'administracion', nombre: 'Facturación y administración', puesto: 'administrativo', descripcion: 'Arman lo que se le factura a cada seguro con sus autorizaciones. Si no dan abasto, te rechazan más.', rotacionAnual: 0.15, semanasContratar: 3, semanasAprendizaje: 8, productividadInicial: 0.6, escasez: 0.5 },
+  ],
+  valuacion: {
+    metodo: 'Múltiplo de EBITDA',
+    descripcion: 'Entre 8 y 12 veces la ganancia operativa (EBITDA). Vale más con acreditación, con los convenios firmados y con equipos propios; menos si casi todo lo paga un solo pagador.',
+  },
+  escala: [
+    'Un consultorio con pocos médicos',
+    'Un centro con especialidades y ecografía',
+    'Imágenes: rayos, tomografía y resonancia',
+    'Varios centros en la ciudad',
+    'Clínica con internación (más adelante)',
+    'Tu propio seguro de salud (más adelante)',
+  ],
+  nombresCompetidores: ['Centro Médico Aurora', 'Clínica del Parque', 'Diagnóstico Sur', 'Instituto Mitre', 'Policlínico Belgrano', 'Consultorios del Sol', 'Sanatorio Las Lomas', 'Centro Integral Norte'],
+  prestaciones: [
+    { id: 'clinica', nombre: 'Clínica médica', descripcion: 'La consulta general: controles, gripes, presión. La puerta de entrada.', tipo: 'consulta', especialidad: 'clinica', minutos: 20, arancelUSD: 140, costoUSD: 2, demanda: 900, invierno: 0.35, epidemia: 1.5 },
+    { id: 'pediatria', nombre: 'Pediatría', descripcion: 'Chicos sanos y enfermos. En invierno no da abasto.', tipo: 'consulta', especialidad: 'pediatria', minutos: 20, arancelUSD: 140, costoUSD: 2, demanda: 350, invierno: 0.55, epidemia: 1.6 },
+    { id: 'ginecologia', nombre: 'Ginecología', descripcion: 'Controles anuales y embarazos. Pide muchas ecografías y mamografías.', tipo: 'consulta', especialidad: 'ginecologia', minutos: 25, arancelUSD: 170, costoUSD: 4, demanda: 280, invierno: 0 },
+    { id: 'cardiologia', nombre: 'Cardiología', descripcion: 'Consulta con electrocardiograma. Mucha gente mayor.', tipo: 'consulta', especialidad: 'cardiologia', minutos: 30, arancelUSD: 220, costoUSD: 5, demanda: 200, invierno: 0.1 },
+    { id: 'traumatologia', nombre: 'Traumatología', descripcion: 'Golpes, esguinces y dolores. Casi todo termina en una radiografía.', tipo: 'consulta', especialidad: 'traumatologia', minutos: 20, arancelUSD: 190, costoUSD: 2, demanda: 230, invierno: 0 },
+    { id: 'dermatologia', nombre: 'Dermatología', descripcion: 'Lunares, acné, alergias. Más en verano.', tipo: 'consulta', especialidad: 'dermatologia', minutos: 15, arancelUSD: 160, costoUSD: 2, demanda: 200, invierno: -0.2 },
+    { id: 'urgencias', nombre: 'Guardia', descripcion: 'Urgencias a toda hora. Necesita clínicos las 24 horas, aunque no venga nadie.', tipo: 'consulta', especialidad: 'clinica', minutos: 30, arancelUSD: 320, costoUSD: 20, demanda: 320, invierno: 0.4, epidemia: 2, guardia: true },
+    { id: 'ecografia', nombre: 'Ecografía', descripcion: 'Barata de equipar y muy pedida por ginecología.', tipo: 'estudio', equipo: 'ecografo', minutos: 20, arancelUSD: 280, costoUSD: 25, demanda: 140, invierno: 0, derivacion: { ginecologia: 0.35, clinica: 0.06, pediatria: 0.03, traumatologia: 0.05, urgencias: 0.05 } },
+    { id: 'radiografia', nombre: 'Radiografía', descripcion: 'Rápida y de bajo precio. La pide casi todo traumatólogo.', tipo: 'estudio', equipo: 'rayos', minutos: 10, arancelUSD: 130, costoUSD: 20, demanda: 220, invierno: 0.2, derivacion: { traumatologia: 0.45, clinica: 0.05, pediatria: 0.04, urgencias: 0.3 } },
+    { id: 'mamografia', nombre: 'Mamografía', descripcion: 'Control anual de las mujeres de más de cuarenta.', tipo: 'estudio', equipo: 'mamografo', minutos: 20, arancelUSD: 220, costoUSD: 35, demanda: 55, invierno: 0, derivacion: { ginecologia: 0.3 } },
+    { id: 'tomografia', nombre: 'Tomografía', descripcion: 'Cara de equipar, se cobra bien. Mucha viene de la guardia.', tipo: 'estudio', equipo: 'tomografo', minutos: 15, arancelUSD: 650, costoUSD: 110, demanda: 75, invierno: 0.1, derivacion: { clinica: 0.02, traumatologia: 0.05, cardiologia: 0.03, urgencias: 0.12 } },
+    { id: 'resonancia', nombre: 'Resonancia', descripcion: 'El equipo más caro del centro y el estudio mejor pagado.', tipo: 'estudio', equipo: 'resonador', minutos: 40, arancelUSD: 1100, costoUSD: 170, demanda: 45, invierno: 0, derivacion: { traumatologia: 0.08, clinica: 0.01, cardiologia: 0.02 } },
+  ],
+  especialidades: [
+    { id: 'clinica', nombre: 'Clínica médica', descripcion: 'Los más fáciles de conseguir. Cubren la guardia.', escasez: 0.9 },
+    { id: 'pediatria', nombre: 'Pediatría', descripcion: 'Escasos: cada vez menos médicos eligen la especialidad.', escasez: 1.4 },
+    { id: 'ginecologia', nombre: 'Ginecología', descripcion: 'Traen muchos estudios.', escasez: 1.0 },
+    { id: 'cardiologia', nombre: 'Cardiología', descripcion: 'Consulta cara; pacientes que vuelven.', escasez: 1.3 },
+    { id: 'traumatologia', nombre: 'Traumatología', descripcion: 'Llenan la sala de rayos.', escasez: 1.1 },
+    { id: 'dermatologia', nombre: 'Dermatología', descripcion: 'Consultas cortas y muchos particulares.', escasez: 1.2 },
+  ],
+  equipos: [
+    { id: 'ecografo', nombre: 'Ecógrafo', descripcion: 'Entra en un consultorio. Lo maneja un técnico o un médico ecografista.', costoUSD: 55_000, obraUSD: 0, semanasInstalar: 2, mantenimientoMesUSD: 500, vidaMeses: 84 },
+    { id: 'rayos', nombre: 'Rayos X digital', descripcion: 'Necesita una sala con paredes plomadas.', costoUSD: 140_000, obraUSD: 45_000, semanasInstalar: 8, mantenimientoMesUSD: 1_500, vidaMeses: 120 },
+    { id: 'mamografo', nombre: 'Mamógrafo', descripcion: 'Una sala propia y controles de calidad estrictos.', costoUSD: 220_000, obraUSD: 20_000, semanasInstalar: 6, mantenimientoMesUSD: 2_500, vidaMeses: 120 },
+    { id: 'tomografo', nombre: 'Tomógrafo', descripcion: 'Sala blindada y aire acondicionado propio. Mucho uso desde la guardia.', costoUSD: 750_000, obraUSD: 120_000, semanasInstalar: 12, mantenimientoMesUSD: 9_000, vidaMeses: 120 },
+    { id: 'resonador', nombre: 'Resonador', descripcion: 'Un imán enorme: sala aislada, refuerzos y helio. Cuesta mucho y factura mucho.', costoUSD: 1_600_000, obraUSD: 350_000, semanasInstalar: 16, mantenimientoMesUSD: 16_000, vidaMeses: 120 },
+  ],
+  pagadores: PAGADORES_SALUD,
+  equiposIniciales: [],
+  medicosIniciales: { clinica: 2, ginecologia: 1, pediatria: 1 },
+  sede: { nombre: 'Centro', consultorios: 2, obraUSD: 9_000, obraPorConsultorioUSD: 7_000, alquilerMesUSD: 2_000, alquilerPorConsultorioUSD: 1_000, poblacion: 90_000, semanasObra: 6 },
+  habilitacionSemanas: { AR: 4, US: 3 },
+  competidoresZona: 4,
+  calidadCompetidores: [45, 78],
+  acreditacion: { costoUSD: 45_000, semanas: 30, mantenimientoMesUSD: 2_000 },
+  pacientesHoraEnfermeria: 3,
+  estudiosPorPaciente: 1,
+  facturasAdministrativo: 250,
+  malaPraxisMesUSD: 900,
+  gastosConsultorioMesUSD: 1_200,
+  derivarTerceros: 0.6,
+  mercadoUSD: 1_000_000_000_000,
+};

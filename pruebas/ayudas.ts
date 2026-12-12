@@ -10,8 +10,8 @@ import type { Empresa, EstadoPartida, PaisId, RubroId } from '../src/motor/tipos
 
 export const LOGO = { forma: 'circulo' as const, color: '#1d4ed8', colorFondo: '#dbeafe', inicial: 'P' };
 
-const MODELO_PRUEBA: Record<RubroId, string> = { saas: 'suscripcion', licencias: 'licencia', app: 'suscripcion', climatizacion: 'contratos', alarmas: 'comodato', restaurante: 'propio', comidaRapida: 'propio', supermercado: 'autoservicio', ropa: 'local', marcaOnline: 'tienda', electrodomesticos: 'otrasMarcas', indumentaria: 'pedido', medicamentos: 'licencia', dispositivos: 'venta', consultora: 'abonos', agencia: 'campanas', aMedida: 'equipos' };
-const CLIENTE_PRUEBA: Record<RubroId, string> = { saas: 'pymes', licencias: 'pymes', app: 'consumidores', climatizacion: 'hogares', alarmas: 'hogaresComercios', restaurante: 'consumidores', comidaRapida: 'consumidores', supermercado: 'hogares', ropa: 'consumidores', marcaOnline: 'consumidores', electrodomesticos: 'marcas', indumentaria: 'marcas', medicamentos: 'raras', dispositivos: 'hospitales', consultora: 'todos', agencia: 'todos', aMedida: 'todos' };
+const MODELO_PRUEBA: Record<RubroId, string> = { saas: 'suscripcion', licencias: 'licencia', app: 'suscripcion', climatizacion: 'contratos', alarmas: 'comodato', restaurante: 'propio', comidaRapida: 'propio', supermercado: 'autoservicio', ropa: 'local', marcaOnline: 'tienda', electrodomesticos: 'otrasMarcas', indumentaria: 'pedido', medicamentos: 'licencia', dispositivos: 'venta', consultora: 'abonos', agencia: 'campanas', aMedida: 'equipos', centroMedico: 'prestacion', laboratorio: 'convenios' };
+const CLIENTE_PRUEBA: Record<RubroId, string> = { saas: 'pymes', licencias: 'pymes', app: 'consumidores', climatizacion: 'hogares', alarmas: 'hogaresComercios', restaurante: 'consumidores', comidaRapida: 'consumidores', supermercado: 'hogares', ropa: 'consumidores', marcaOnline: 'consumidores', electrodomesticos: 'marcas', indumentaria: 'marcas', medicamentos: 'raras', dispositivos: 'hospitales', consultora: 'todos', agencia: 'todos', aMedida: 'todos', centroMedico: 'todos', laboratorio: 'todos' };
 
 export function configEmpresa(p: EstadoPartida, rubro: RubroId, aporteFraccion = 0.9, extra: Partial<ConfigEmpresa> = {}): ConfigEmpresa {
   const pais = p.fundador.pais;
@@ -29,7 +29,7 @@ export function configEmpresa(p: EstadoPartida, rubro: RubroId, aporteFraccion =
     sociedad: pais === 'AR' ? 'sas' : 'llc',
     aporte: Math.floor(p.fundador.caja * aporteFraccion),
     // Una fábrica no se arma con los ahorros solos: se suman amigos y familia.
-    ...(rubro === 'electrodomesticos' || rubro === 'indumentaria' ? { amigos: { monto: Math.floor(p.fundador.amigosFamiliaDisponible * p.mundo.paises[pais].indicePrecios * 0.6), fraccion: 0.4 } } : {}),
+    ...(rubro === 'electrodomesticos' || rubro === 'indumentaria' || rubro === 'centroMedico' || rubro === 'laboratorio' ? { amigos: { monto: Math.floor(p.fundador.amigosFamiliaDisponible * p.mundo.paises[pais].indicePrecios * (rubro === 'laboratorio' || rubro === 'centroMedico' ? 0.95 : 0.6)), fraccion: 0.4 } } : {}),
   };
   return { ...base, ...extra };
 }
@@ -117,6 +117,13 @@ export function decisionesIniciales(p: EstadoPartida): Accion[] {
         // Una firma de servicios arranca con vos y una persona; se contrata a medida que llegan proyectos.
         { tipo: 'area', empresaId: id, area: 'juniors', objetivo: 1 },
         { tipo: 'presupuestoMarketing', empresaId: id, canal: e.rubro === 'consultora' ? 'eventos' : e.rubro === 'agencia' ? 'redes' : 'contenido', monto: sueldo(400) },
+      ];
+    case 'centroMedico':
+    case 'laboratorio':
+      return [
+        // Visitar a los médicos de la zona y que los vecinos sepan que existís (la gente se contrata sola antes de abrir).
+        { tipo: 'presupuestoMarketing', empresaId: id, canal: 'medicos', monto: sueldo(500) },
+        { tipo: 'presupuestoMarketing', empresaId: id, canal: 'barrio', monto: sueldo(200) },
       ];
   }
   return [];

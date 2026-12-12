@@ -90,12 +90,14 @@ export interface OpcionesVenta {
   comision?: number;
   /** Exportación de servicios: no lleva IVA ni ingresos brutos. */
   exportacion?: boolean;
+  /** Exento de IVA (prestaciones de salud). Sí paga ingresos brutos. */
+  exento?: boolean;
 }
 
 export function vender(p: EstadoPartida, e: Empresa, montoNeto: Centavos, concepto: string, op: OpcionesVenta = {}): void {
   montoNeto = redondear(montoNeto);
   if (montoNeto <= 0) return;
-  const iva = op.exportacion ? 0 : redondear(montoNeto * tasaIVA(e));
+  const iva = op.exportacion || op.exento ? 0 : redondear(montoNeto * tasaIVA(e));
   const total = montoNeto + iva;
   const comision = redondear(total * (op.comision ?? 0));
   const cuentaIngreso: Cuenta = op.diferido ? 'ingresosDiferidos' : 'ventas';

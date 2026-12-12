@@ -1,7 +1,7 @@
 // Tipos de los archivos de datos. Solo describen la forma de los datos: no hay lógica acá.
 
 export type PaisId = 'AR' | 'US';
-export type FamiliaId = 'software' | 'hogar' | 'gastronomia' | 'comercio' | 'online' | 'industria' | 'biotec' | 'servicios';
+export type FamiliaId = 'software' | 'hogar' | 'gastronomia' | 'comercio' | 'online' | 'industria' | 'biotec' | 'servicios' | 'salud';
 export type RubroId =
   | 'saas'
   | 'licencias'
@@ -20,7 +20,9 @@ export type RubroId =
   // --- Fase 3 (tanda B) ---
   | 'consultora'
   | 'agencia'
-  | 'aMedida';
+  | 'aMedida'
+  | 'centroMedico'
+  | 'laboratorio';
 export type Segmento = 'barato' | 'intermedio' | 'premium';
 export type Habilidad = 'tecnica' | 'ventas' | 'gestion' | 'finanzas' | 'liderazgo';
 export type MonedaId = 'ARS' | 'USD';
@@ -68,7 +70,14 @@ export type PuestoId =
   | 'creativoSenior'
   | 'ejecutivoCuentas'
   | 'desarrolladorJunior'
-  | 'liderTecnico';
+  | 'liderTecnico'
+  | 'medico'
+  | 'bioquimico'
+  | 'tecnicoImagenes'
+  | 'tecnicoLaboratorio'
+  | 'enfermero'
+  | 'extraccionista'
+  | 'directorMedico';
 
 export interface DatosCiudad {
   id: string;
@@ -109,7 +118,7 @@ export interface DatosPais {
   /** Volatilidad de la economía (1 = normal; más alto = crisis más frecuentes y fuertes). */
   volatilidad: number;
   /** Precios locales relativos a EE. UU., en dólares (servicios, comida, software, alquileres, obras y ropa). */
-  nivelPrecios: { servicios: number; gastronomia: number; software: number; alquileres: number; obras: number; indumentaria: number; consumo: number };
+  nivelPrecios: { servicios: number; gastronomia: number; software: number; alquileres: number; obras: number; indumentaria: number; consumo: number; salud: number };
   /** Cuánto más caro (en dólares) sale un bien importado por impuestos y fletes. */
   recargoImportados: number;
   impuestos: {
@@ -1142,6 +1151,116 @@ export interface DatosRubroServicios extends DatosRubroBase {
   mercadoUSD: number;
 }
 
+// ---------- Salud (centro médico y laboratorio) ----------
+
+export type PagadorId = 'particular' | 'seguros' | 'estado' | 'terceros';
+export type HorarioSalud = 'comercial' | 'extendido' | 'guardia';
+
+/** Una consulta o un estudio: lo que se atiende, quién o qué lo hace y lo que se cobra. */
+export interface DatosPrestacion {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  /** Consulta (la hace un médico de una especialidad) o estudio (lo hace un equipo). */
+  tipo: 'consulta' | 'estudio';
+  especialidad?: string;
+  equipo?: string;
+  /** Minutos de médico o de equipo por prestación. */
+  minutos: number;
+  /** Precio de referencia para quien paga de su bolsillo (EE. UU., US$). */
+  arancelUSD: number;
+  /** Insumos o reactivos por prestación (US$). */
+  costoUSD: number;
+  /** Prestaciones por cada mil habitantes por año. */
+  demanda: number;
+  /** Cuánto sube en invierno (0,3 = 30% más en pleno invierno; la mitad menos en verano). */
+  invierno: number;
+  /** Estudios que piden tus propios médicos: por cada consulta de estas especialidades. */
+  derivacion?: Record<string, number>;
+  /** Cuánto se multiplica en una epidemia. */
+  epidemia?: number;
+  /** Solo con guardia abierta (urgencias). */
+  guardia?: boolean;
+}
+
+export interface DatosEspecialidad {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  /** Qué tan difícil es conseguir quien la haga (1 = promedio). */
+  escasez: number;
+}
+
+export interface DatosEquipoSalud {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  costoUSD: number;
+  /** Obra para instalarlo (blindaje, refuerzos, aire). */
+  obraUSD: number;
+  semanasInstalar: number;
+  /** Service, controles y calibración por mes (US$): fijos, se use mucho o poco. */
+  mantenimientoMesUSD: number;
+  vidaMeses: number;
+  /** Horas por semana que puede trabajar como mucho (los analizadores corren casi todo el día). */
+  horasMax?: number;
+  /** El proveedor lo presta si le comprás los reactivos con este recargo. */
+  comodato?: number;
+}
+
+export interface DatosPagador {
+  id: PagadorId;
+  nombre: Record<PaisId, string>;
+  descripcion: Record<PaisId, string>;
+  /** Parte de la población que se atiende con este pagador. */
+  cobertura: Record<PaisId, number>;
+  /** Arancel que paga, respecto del precio de referencia para particulares. */
+  arancel: Record<PaisId, number>;
+  semanasCobro: Record<PaisId, number>;
+  /** Parte de lo facturado que te rechazan (débitos) con una administración promedio. */
+  rechazo: number;
+  /** Semanas para entrar en su cartilla. */
+  semanasAlta: Record<PaisId, number>;
+  /** Cuánto de la inflación pasa a los aranceles cada mes. */
+  actualizacion: Record<PaisId, number>;
+}
+
+export interface DatosRubroSalud extends DatosRubroBase {
+  prestaciones: DatosPrestacion[];
+  especialidades: DatosEspecialidad[];
+  equipos: DatosEquipoSalud[];
+  pagadores: DatosPagador[];
+  /** Equipos con los que se arranca (en comodato si se puede). */
+  equiposIniciales: string[];
+  /** Especialidades con las que se arranca y cuántos médicos en cada una. */
+  medicosIniciales: Record<string, number>;
+  /** Sede: consultorios (o boxes de extracción), obra, alquiler y habitantes que llegan. */
+  sede: { nombre: string; consultorios: number; obraUSD: number; obraPorConsultorioUSD: number; alquilerMesUSD: number; alquilerPorConsultorioUSD: number; poblacion: number; semanasObra: number };
+  /** Punto de extracción (laboratorio): un local chico que solo toma muestras. */
+  punto?: { nombre: string; consultorios: number; obraUSD: number; alquilerMesUSD: number; poblacion: number; semanasObra: number };
+  habilitacionSemanas: Record<PaisId, number>;
+  /** Competidores que atienden en la zona de cada sede. */
+  competidoresZona: number;
+  calidadCompetidores: [number, number];
+  /** Acreditación de calidad: lo que cuesta, cuánto tarda y lo que cuesta mantenerla. */
+  acreditacion: { costoUSD: number; semanas: number; mantenimientoMesUSD: number };
+  /** Pacientes que atiende por hora un enfermero o extraccionista. */
+  pacientesHoraEnfermeria: number;
+  /** Estudios que valida un bioquímico por semana (laboratorio). */
+  validacionesBioquimico?: number;
+  /** Estudios por paciente (laboratorio: un pedido trae varios). */
+  estudiosPorPaciente: number;
+  /** Prestaciones que factura un administrativo por semana sin errores. */
+  facturasAdministrativo: number;
+  /** Seguro de mala praxis por médico por mes (US$). */
+  malaPraxisMesUSD: number;
+  /** Insumos generales, limpieza, residuos patológicos y sistemas por consultorio por mes (US$). */
+  gastosConsultorioMesUSD: number;
+  /** Lo que cobra un laboratorio de afuera por hacerte un estudio que no podés hacer (parte del arancel particular). */
+  derivarTerceros: number;
+  mercadoUSD: number;
+}
+
 export interface DatosPlato {
   id: string;
   nombre: string;
@@ -1198,7 +1317,7 @@ export interface DatosRubroGastronomia extends DatosRubroBase {
 
 // ---------- Eventos ----------
 
-export type TipoPrecioDato = 'servicios' | 'gastronomia' | 'software' | 'alquileres' | 'obras';
+export type TipoPrecioDato = 'servicios' | 'gastronomia' | 'software' | 'alquileres' | 'obras' | 'salud';
 
 /** Un monto del evento: dólares de referencia convertidos al país, o una parte de las ventas del mes. */
 export interface DatoMonto {

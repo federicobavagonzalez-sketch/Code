@@ -12,6 +12,7 @@ import { OperacionOnline } from '../familias/OperacionOnline';
 import { OperacionRapida } from '../familias/OperacionRapida';
 import { OperacionRopa } from '../familias/OperacionRopa';
 import { OperacionServicios } from '../familias/OperacionServicios';
+import { OperacionSalud } from '../familias/OperacionSalud';
 import { OperacionSoftware } from '../familias/OperacionSoftware';
 import { OperacionSuper } from '../familias/OperacionSuper';
 import { useJuego } from '../juego';
@@ -40,6 +41,8 @@ export function nombreOperacion(e: Empresa): string {
       return 'Pipeline';
     case 'servicios':
       return 'Proyectos';
+    case 'salud':
+      return e.rubro === 'laboratorio' ? 'Laboratorio' : 'Centro de salud';
   }
   return 'Operación';
 }
@@ -58,6 +61,8 @@ const BAJADA_RUBRO: Partial<Record<Empresa['rubro'], string>> = {
   dispositivos: 'Tus productos en desarrollo, los ensayos y las aprobaciones, y los hospitales que los usan. El negocio está en los descartables.',
   consultora: 'Tu pirámide de analistas, consultores y gerentes, tus tarifas, las propuestas que preparás y los proyectos en curso. Una hora sin facturar se paga igual.',
   agencia: 'Tus cuentas con abono, las campañas, los concursos y los anuncios que comprás para tus clientes (y que cobrás mucho después).',
+  centroMedico: 'Tus médicos por especialidad (de planta o por prestación), los consultorios, los equipos y qué seguros te pagan, cuánto y cuándo.',
+  laboratorio: 'Tus puntos de extracción, los equipos (propios o prestados), lo que procesás y lo que derivás, y qué seguros te pagan.',
   aMedida: 'Tus programadores, tus tarifas (en dólares si el cliente es de afuera), las propuestas y los proyectos que se pasan de horas.',
 };
 
@@ -70,6 +75,7 @@ const BAJADA: Record<Empresa['familia'], string> = {
   industria: 'Tus líneas, tus turnos, tus insumos y tus clientes. La planta cuesta lo mismo parada que andando.',
   biotec: 'Tus candidatos, sus etapas, lo que cuestan y sus chances.',
   servicios: 'Tu equipo, tus tarifas, tus propuestas y tus proyectos.',
+  salud: 'Tus sedes, tus médicos, tus equipos y quién te paga.',
 };
 
 export function Operacion() {
@@ -96,6 +102,7 @@ export function Operacion() {
       {e.operacion.tipo === 'industria' && <OperacionIndustria e={e} />}
       {e.operacion.tipo === 'biotec' && <OperacionBiotec e={e} />}
       {e.operacion.tipo === 'servicios' && <OperacionServicios e={e} />}
+      {e.operacion.tipo === 'salud' && <OperacionSalud e={e} />}
     </div>
   );
 }

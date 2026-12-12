@@ -30,6 +30,7 @@ it.runIf(process.env.DIAG === '1')('diagnóstico', () => {
         .filter(([, v]) => Math.abs(v ?? 0) > 0)
         .map(([k, v]) => `${k}: ${Math.round(aUSD(p, e.pais, -(v ?? 0))).toLocaleString('es-AR')}`);
       console.log(`AÑO ${(s + 1) / 52} · ${JSON.stringify(familiaDe(e).indicadores(p, e))}\n  ${filas.join('\n  ')}`);
+      if (process.env.DETALLE) console.log('  operación:', JSON.stringify(e.operacion).slice(0, 1500), '\n  equipo:', e.equipo.areas.map((x) => `${x.id} ${x.personas.length}/${x.objetivo}`).join(' '), '\n  rechazos:', bot.rechazos.slice(-10).join(' | '));
     }
   }
 });
