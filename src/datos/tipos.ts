@@ -1,7 +1,7 @@
 // Tipos de los archivos de datos. Solo describen la forma de los datos: no hay lógica acá.
 
 export type PaisId = 'AR' | 'US';
-export type FamiliaId = 'software' | 'hogar' | 'gastronomia' | 'comercio' | 'online' | 'industria' | 'biotec' | 'servicios' | 'salud' | 'fintech' | 'plataformas';
+export type FamiliaId = 'software' | 'hogar' | 'gastronomia' | 'comercio' | 'online' | 'industria' | 'biotec' | 'servicios' | 'salud' | 'fintech' | 'plataformas' | 'hardware';
 export type RubroId =
   | 'saas'
   | 'licencias'
@@ -27,7 +27,9 @@ export type RubroId =
   | 'pagos'
   | 'banco'
   | 'compraventa'
-  | 'delivery';
+  | 'delivery'
+  | 'computadoras'
+  | 'electronica';
 export type Segmento = 'barato' | 'intermedio' | 'premium';
 export type Habilidad = 'tecnica' | 'ventas' | 'gestion' | 'finanzas' | 'liderazgo';
 export type MonedaId = 'ARS' | 'USD';
@@ -90,7 +92,10 @@ export type PuestoId =
   | 'directorRiesgo'
   | 'repartidor'
   | 'moderador'
-  | 'gerenteCiudad';
+  | 'gerenteCiudad'
+  | 'ingenieroHardware'
+  | 'tecnicoArmado'
+  | 'compradorComponentes';
 
 export interface DatosCiudad {
   id: string;
@@ -1769,6 +1774,96 @@ export interface DatosRubroPlataforma extends DatosRubroBase {
   vendedoresPorModerador: number;
   /** Vendedores o restaurantes que firma un comercial por semana. */
   ofertaPorComercial: number;
+  inversionInicialUSD: number;
+  mercadoUSD: number;
+  calidadCompetidores: [number, number];
+}
+
+// ---------- Familia 8 · Hardware y electrónica ----------
+
+/** Una línea de productos (notebooks, auriculares…): cada modelo que diseñás es de una línea. */
+export interface DatosLineaHardware {
+  id: string;
+  nombre: string;
+  /** En plural y en minúscula, para los textos ("notebooks"). */
+  corto: string;
+  descripcion: string;
+  /** Precio al público de un modelo de prestaciones medias (US$, hoy). */
+  precioUSD: number;
+  /** Lo que cuestan sus componentes y el armado en Asia (US$ por unidad, hoy). */
+  componentesUSD: number;
+  /** Unidades que se venden por año en EE. UU., de todas las marcas. */
+  mercadoAnualUS: number;
+  /** Semanas-ingeniero para diseñar un modelo de prestaciones medias. */
+  esfuerzoDiseno: number;
+  /** Prototipos, moldes y herramientas de un modelo (US$). */
+  desarrolloUSD: number;
+  /** Semanas de ensayos y trámites de certificación (seguridad eléctrica, radio). */
+  semanasCertificacion: number;
+  certificacionUSD: number;
+  /** Semanas hasta que un modelo vale la mitad que uno recién salido (la competencia lanza cosas nuevas). */
+  vidaSemanas: number;
+  /** Parte de las unidades que falla durante la garantía, y lo que cuesta arreglar o cambiar una (US$). */
+  falla: number;
+  reparacionUSD: number;
+  /** Cuándo se vende más: vuelta a clases o fiestas de fin de año. */
+  temporada: 'clases' | 'fiestas';
+  /** Se puede armar en un taller propio con piezas compradas (una notebook, no). */
+  armable?: boolean;
+}
+
+export interface DatosFabricaHardware {
+  id: 'asia' | 'local' | 'propia';
+  nombre: string;
+  descripcion: string;
+  /** Costo por unidad respecto de armarlo en Asia. */
+  costo: number;
+  /** Mínimo de unidades por orden. */
+  minimo: number;
+  /** Semanas desde la orden hasta tenerlo en el depósito (fabricación y flete). */
+  semanas: number;
+  /** Parte que se paga al encargar; el resto, al recibir (a plazo). */
+  adelanto: number;
+  plazoSemanas: number;
+  /** Multiplica las fallas. */
+  falla: number;
+  /** Paga aranceles de importación sobre todo el aparato (si no, solo sobre parte de los componentes). */
+  importado: boolean;
+}
+
+export interface DatosRubroHardware extends DatosRubroBase {
+  tipo: 'computadoras' | 'electronica';
+  lineas: DatosLineaHardware[];
+  fabricas: DatosFabricaHardware[];
+  /** Cuánto baja por mes el costo de los componentes (y con él, los precios del mercado). */
+  caidaComponentesMes: number;
+  /** Tamaño del mercado de cada país respecto de EE. UU. */
+  escalaPais: Record<PaisId, number>;
+  /**
+   * Las marcas grandes que no se modelan una por una (en "marcas conocidas que compiten de igual a igual"):
+   * cuanto más alto, más cuesta que te elijan.
+   */
+  pesoGigantes: number;
+  /** Cadenas de electrónica: lo que se quedan, a cuántas semanas pagan, cuánto devuelven y qué piden para aceptarte. */
+  cadenas: { margen: number; plazoSemanas: number; devoluciones: number; semanasAcuerdo: number; acuerdoUSD: number; conocimientoMinimo: number; calidadMinima: number; alcance: number };
+  /** Computadoras: ventas a empresas, escuelas y gobierno (unidades por semana que consigue un comercial). */
+  empresas?: { unidadesPorComercial: number; descuento: number; plazoSemanas: number; plazoGobiernoAR: number };
+  /** Electrónica: funciones pagas en la app. */
+  suscripcion?: { costoUSD: number; semanas: number; cuotaUSD: number; adopcion: number; bajaMensual: number; mensualUSD: number };
+  /** Computadoras: garantía extendida (precio como parte del aparato, cuántos la toman, cuánto cuesta cumplirla). */
+  garantiaExtendida?: { precio: number; toman: number; costo: number };
+  /** Preventa (de lo que todavía no llegó): descuento y cuánta gente se anima a esperar. */
+  preventa: { descuento: number; interes: number };
+  /** Envío y empaque de una venta online (US$ por unidad) y lo que cobra la tarjeta. */
+  envioUSD: number;
+  comisionCobro: number;
+  /** Armado propio: computadoras que arma un técnico por semana. */
+  unidadesPorTecnico: number;
+  /** Unidades por semana que controla un ingeniero de calidad; reclamos por semana que atiende una persona de soporte. */
+  unidadesPorCalidad: number;
+  reclamosPorSoporte: number;
+  /** Oficina, depósito y herramientas por mes (US$), según el tamaño. */
+  fijoMesUSD: number;
   inversionInicialUSD: number;
   mercadoUSD: number;
   calidadCompetidores: [number, number];

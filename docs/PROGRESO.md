@@ -799,6 +799,46 @@ a un par de miles de millones en EE. UU. Ninguna estrategia gana siempre y todo 
 Límites conocidos: en la Argentina, con el capital de un fundador normal (unos US$ 40.000), compraventa casi nunca
 llega; el "ahorrador" no sobrevive al primer año. Es realista, pero revisarlo en la parte 7.
 
+### Parte 5 — hardware: computadoras y electrónica de consumo (2026-12-12)
+
+Familia nueva `hardware` (`src/motor/familias/hardware.ts`), con dos rubros que son solo datos
+(`src/datos/rubros/computadoras.ts` y `electronica.ts`). Lo propio: **diseñar, certificar, fabricar por lotes y
+vender antes de que el modelo envejezca**. Formato de guardado 11 (con su migración y partidas en `pruebas/partidas/v10`).
+
+- **Modelos por línea y nivel** (PC de escritorio, gamer, notebook; auriculares, parlante, reloj): primero se
+  diseñan (semanas-ingeniero y prototipos), después moldes y **certificación** (semanas y plata; puede demorarse),
+  y recién ahí se fabrica.
+- **Quién fabrica**: taller propio (piezas a un mayorista y tus técnicos arman; mínimos chicos, caro), ensamblador
+  local o fábrica en Asia (mínimos de miles de unidades, adelanto, barco, aranceles). El encargado de compras
+  repone solo si querés, dejando siempre un mes de gastos en caja.
+- **Los componentes bajan de precio todos los meses**: el mismo equipo sale más barato un año después y el stock viejo
+  **se desvaloriza** (pérdida al cierre de mes aunque no se venda). Con la edad el modelo vende menos; el nuevo de la
+  misma línea **le come las ventas** al anterior (liquidar o discontinuar).
+- **Preventa** (electrónica): cobrás antes con descuento; es una deuda con los clientes hasta entregar. Cuanto más
+  lejos la entrega, menos gente compra.
+- **Canales**: online, cadenas de electrónica (te ven muchos más, se quedan con un margen, pagan a semanas y
+  devuelven), empresas y gobierno (con comerciales), garantía extendida y una app con suscripción.
+- 11 sucesos propios (escasez de chips, caen los componentes, aranceles, certificación demorada, lote fallado, video
+  viral, un gigante lanza, estándar nuevo, pedido grande, reseña elogiosa), 8 términos nuevos en el glosario,
+  pantalla "Productos y fábricas" y escena propia (mesa de diseño con prototipos, depósito que se llena, contenedores).
+
+Calibración (bots de 30 años, 6 semillas, 2 países, 9 estrategias). Lo que se encontró y se corrigió:
+- Fortunas absurdas (1 a 3 mil millones) en electrónica: los gigantes ahora reaccionan cuando les sacás mercado, la
+  marca se conoce más despacio y se olvida.
+- Después, todos quebraban: el diseño se come la plata y la preventa dejaba sin caja. El diseño ahora espera a que
+  haya plata para moldes y certificación (con aviso), y la preventa vende menos cuanto más lejos está la entrega.
+- Al fundar, la previsión decía "te faltan $ 0" y no dejaba fundar: el encargado de compras gastaba toda la caja en
+  el primer lote. Ahora deja un mes de gastos, y la cuenta "gastaría por semana sin vender nada" ya no suma el costo
+  de la mercadería vendida (vale para todos los rubros).
+
+Resultado: computadoras en la Argentina da negocios chicos y sanos (US$ 4 a 10 millones para los prudentes);
+electrónica es de alta varianza (muchos quiebran al año y medio, algunos llegan a decenas o cientos de millones).
+Ninguna estrategia gana siempre y todo pasó las invariantes.
+
+Límites conocidos: computadoras en EE. UU. es muy difícil con el capital de un fundador normal (márgenes finos y
+poca caja: la mayoría quiebra en uno o dos años; a los de precio alto les va mejor). El hardware no tiene etapas de
+capital de riesgo propias. Revisarlo en la parte 7.
+
 ## Lista "Cómo sé que está bien hecho" — estado al cerrar la Fase 3 (tanda A)
 
 | Punto | Estado | Cómo se verifica |

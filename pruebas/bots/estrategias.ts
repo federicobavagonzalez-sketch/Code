@@ -20,6 +20,9 @@ import { costoVariable, llegaATiempo, precioPedido } from '../../src/motor/famil
 import { datosServicios, iaDisponible } from '../../src/motor/familias/servicios';
 import { costoAmpliar, costoEquipo, costoSede, datosSalud, esLaboratorio, obraEquipo } from '../../src/motor/familias/salud';
 import { comisionReferencia, datosFintech, esBanco, esPagos, licenciaActual, liquidezInmovilizada, mora90, patrimonio as patrimonioFintech, requisitosFondeo, tasaDepositosMercado, tasaMercado } from '../../src/motor/familias/fintech';
+import {
+  canibalizado as hwCanibalizado, costoDesarrollo as hwCostoDesarrollo, costoUnidad as hwCostoUnidad, datosHardware, disponibleParaStock as hwDisponible, enCamino as hwEnCamino, enDesarrollo as hwEnDesarrollo, enVenta as hwEnVenta, esElectronica, fabricasPara, factorEdad as hwFactorEdad,
+} from '../../src/motor/familias/hardware';
 import { costoApertura, costoExclusiva, datosPlataforma, envioMercado, esDelivery, nodosAbiertos, pagoRepartidorMercado, servicioActivo, sumaMeses } from '../../src/motor/familias/plataformas';
 import { datosRubro as datosBiotec, etapaDe, gruposDe, MAX_CANDIDATOS, precioReferencia, propio, valorCandidato, velocidades } from '../../src/motor/familias/biotec';
 import { costoDeVidaHoy, costoDeVidaPleno, sueldoBrutoParaVivir } from '../../src/motor/fundador';
@@ -384,6 +387,16 @@ function arrancar(p: EstadoPartida, bot: Bot, e: Empresa): void {
     }
     // Uno que salga a buscar vendedores o restaurantes.
     hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'comerciales', objetivo: Math.max(1, Math.round((esDelivery(e) ? 2 : 1) * pf.dotacion)) });
+  } else if (o.tipo === 'hardware') {
+    // Precio según el perfil y cuánto stock quiere tener; un ingeniero si el fundador no diseña; en computadoras,
+    // un técnico para armar las primeras en el taller.
+    const f = pf.azar ? bot.az.entre(0.8, 1.3) : pf.precio;
+    for (const m of o.modelos) fam(p, bot, e, { tipo: 'precio', modeloId: m.id, valor: f });
+    fam(p, bot, e, { tipo: 'cobertura', valor: pf.azar ? Math.round(bot.az.entre(3, 16)) : pf.nombre === 'ahorrador' ? 4 : pf.nombre === 'agresivo' ? 12 : 8 });
+    const fundadorDisena = p.fundador.habilidades.tecnica >= 55 || p.fundador.conocimiento.hardware >= 45;
+    if (!fundadorDisena || pf.nombre === 'agresivo' || pf.inversores) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'ingenieria', objetivo: 1 });
+    if (e.equipo.areas.some((a) => a.id === 'armado')) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'armado', objetivo: 1 });
+    if (pf.nombre === 'ahorrador') fam(p, bot, e, { tipo: 'garantiaExtendida', valor: false });
   } else if (o.tipo === 'servicios') {
     // Tarifas según el perfil; el azaroso prueba otra forma de cobrar y a veces se especializa.
     const f = pf.azar ? bot.az.entre(0.8, 1.3) : pf.precio;
@@ -441,7 +454,7 @@ function marketing(p: EstadoPartida, bot: Bot, e: Empresa, inicio = false): void
   // Una fábrica que trabaja para otras marcas casi no hace publicidad (alguna feria); con marca propia, algo más.
   // (una biotecnológica vende sobre todo con su propia fuerza de ventas: la publicidad es la mitad de lo de otros rubros)
   // (una consultora o agencia consigue clientes con sus socios: publicidad, poca)
-  const pesoRubro = o.tipo === 'super' ? 0.2 : o.tipo === 'ropa' ? 0.4 : o.tipo === 'industria' ? (o.modo === 'stock' ? 0.3 : 0.08) : o.tipo === 'biotec' ? 0.5 : o.tipo === 'servicios' || o.tipo === 'salud' ? 0.35 : 1;
+  const pesoRubro = o.tipo === 'super' ? 0.2 : o.tipo === 'ropa' ? 0.4 : o.tipo === 'industria' ? (o.modo === 'stock' ? 0.3 : 0.08) : o.tipo === 'biotec' ? 0.5 : o.tipo === 'servicios' || o.tipo === 'salud' ? 0.35 : o.tipo === 'hardware' ? (esElectronica(e) ? 1.2 : 0.8) : 1;
   // Piso para que te conozcan al arrancar: unos US$ 800 por mes (AR) o US$ 2.500 (EE.UU.), ajustado por perfil.
   const pisoUSD = (e.pais === 'AR' ? 800 : 2500) * (pf.marketing / 0.06) * pesoRubro;
   const piso = Math.round((pisoUSD / Math.max(1e-9, aUSD(p, e.pais, 100))) * 100);
@@ -683,6 +696,8 @@ export function mensual(p: EstadoPartida, bot: Bot): void {
     fintechMensual(p, bot, e, mesesCaja, carga);
   } else if (o.tipo === 'plataforma') {
     plataformasMensual(p, bot, e, mesesCaja, carga);
+  } else if (o.tipo === 'hardware') {
+    hardwareMensual(p, bot, e, mesesCaja, carga);
   } else if (o.tipo === 'servicios') {
     // Gente de cada nivel según lo que piden los proyectos (con poca caja no se suma a nadie).
     // (sin despedir por un mes flojo: indemnizar y volver a buscar cuesta más que esperar el próximo proyecto)
@@ -863,6 +878,94 @@ function fintechMensual(p: EstadoPartida, bot: Bot, e: Empresa, mesesCaja: numbe
   if (pf.expandir && prop && !o.licencia.tramite && licenciaActual(e, o).id === 'socio' && patrimonioFintech(e) > deUSD(p, e.pais, prop.capitalMinimoUSD) * 1.2 && caja(e.libro) > desdeUSD(p, e.pais, prop.costoUSD[e.pais], 'servicios') * 4) fam(p, bot, e, { tipo: 'licencia', id: prop.id });
   // Un banco que gana abre sucursales.
   if (esBanco(e) && pf.expandir && anio.ebitda > 0 && mesesCaja > 12 && o.sucursales.length < 6 && bot.meses % 12 === 0) fam(p, bot, e, { tipo: 'sucursal', ciudadId: e.ciudad });
+}
+
+function hardwareMensual(p: EstadoPartida, bot: Bot, e: Empresa, mesesCaja: number, carga: Record<string, number>): void {
+  const pf = bot.perfil;
+  const o = e.operacion;
+  if (o.tipo !== 'hardware') return;
+  const D = datosHardware(e);
+  const u = ultimos(e, 3);
+  const anio = ultimos(e, 12);
+  const c = caja(e.libro);
+  const ven = hwEnVenta(o);
+  const vende = ven.length > 0;
+  const maxi = (id: string) => (mesesCaja > 3 || u.ebitda > 0 ? 400 : Math.max(0, personas(area(e, id))));
+  // Gente según la carga: soporte y calidad con lo que se vende; compras en cuanto hay algo para encargar.
+  if (vende) {
+    ajustarArea(p, bot, e, 'soporte', carga.soporte ?? 0, 0, maxi('soporte'));
+    ajustarArea(p, bot, e, 'calidad', carga.calidad ?? 0, 0, maxi('calidad'));
+    ajustarArea(p, bot, e, 'compras', carga.compras ?? 0, anio.ventas > 0 && mesesCaja > 3 ? 1 : 0, maxi('compras'));
+  }
+  if (e.equipo.areas.some((a) => a.id === 'armado')) {
+    // Técnicos para lo que se vende de lo que arma el taller (más uno por los reclamos), si la caja lo banca.
+    const delTaller = o.modelos.filter((m) => m.fabrica === 'propia' && (m.estado === 'venta' || m.estado === 'listo')).reduce((s2, m) => s2 + m.ritmo, 0);
+    const taller = o.modelos.some((m) => m.fabrica === 'propia' && m.estado !== 'discontinuado');
+    const arm = area(e, 'armado');
+    const meta = taller ? Math.max(1, Math.ceil((delTaller * pf.dotacion) / (D.unidadesPorTecnico * 0.85))) : 0;
+    if (meta > arm.objetivo && mesesCaja > 1) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'armado', objetivo: Math.min(meta, arm.objetivo + 2) });
+    else if (meta < arm.objetivo - 1 || (!taller && arm.objetivo > 0)) ajustarArea(p, bot, e, 'armado', carga.armado ?? 0, meta, maxi('armado'));
+  }
+  if (o.cadenas === 'si' || o.empresas) ajustarArea(p, bot, e, 'comerciales', carga.comerciales ?? 0, 1, Math.min(maxi('comerciales'), o.empresas ? 6 + Math.round(anio.ventas / Math.max(1, desdeUSD(p, e.pais, 2_000_000, 'consumo'))) : 3));
+  // Ingeniería: uno (o más con caja) mientras haya diseños; nadie si no hay nada que diseñar y la caja aprieta.
+  const disenando = hwEnDesarrollo(o).some((m) => m.estado === 'diseno');
+  const ing = area(e, 'ingenieria');
+  const fundadorDisena = p.fundador.habilidades.tecnica >= 55 || p.fundador.conocimiento.hardware >= 45;
+  // (un diseño corto lo hace uno solo: contratar más llega tarde y después hay que indemnizar)
+  const falta = hwEnDesarrollo(o).filter((m) => m.estado === 'diseno').reduce((s2, m) => s2 + m.esfuerzo - m.progreso, 0);
+  const metaIng = disenando ? Math.max(fundadorDisena ? 0 : 1, falta > 20 ? Math.min(4, Math.round((mesesCaja > 10 ? 2 : 1) * pf.dotacion)) : 1) : mesesCaja > 8 ? 1 : 0;
+  if (metaIng !== ing.objetivo && (metaIng < ing.objetivo || mesesCaja > 2)) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'ingenieria', objetivo: metaIng });
+  // Fábrica según cuánto se vende: el taller para pocas, la fábrica local para cientos, Asia para miles.
+  for (const m of o.modelos.filter((x) => x.estado === 'listo' || x.estado === 'venta')) {
+    const fabs = fabricasPara(e, m.lineaId);
+    const anual = Math.max(m.ritmo, m.preventa / 4) * 52;
+    // (la más barata cuyo mínimo se pueda pagar; el taller propio crece con técnicos)
+    const puede = hwDisponible(e);
+    const conviene = [...fabs].sort((a, b) => a.costo - b.costo).find((f) => (f.id === 'propia' || anual >= f.minimo * 3) && f.minimo * hwCostoUnidad(p, e, m, f.id) * f.adelanto <= puede) ?? [...fabs].sort((a, b) => a.minimo - b.minimo)[0];
+    if (pf.azar && bot.meses % 12 === 0) {
+      const x = fabs[Math.floor(bot.az.sig() * fabs.length)];
+      if (x.id !== m.fabrica) fam(p, bot, e, { tipo: 'fabrica', modeloId: m.id, valor: x.id });
+    } else if (conviene && conviene.id !== m.fabrica && (m.stock.unidades === 0 || bot.meses % 6 === 0)) fam(p, bot, e, { tipo: 'fabrica', modeloId: m.id, valor: conviene.id });
+    // Precio de los modelos nuevos según el perfil.
+    if (m.estado === 'listo' || (m.semanasEnVenta < 5 && Math.abs(m.precioRelativo - pf.precio) > 0.02 && !pf.azar)) fam(p, bot, e, { tipo: 'precio', modeloId: m.id, valor: pf.azar ? bot.az.entre(0.8, 1.3) : pf.precio });
+    // Stock viejo de un modelo que ya tiene reemplazo: se liquida; sin stock, se discontinúa.
+    if (m.estado === 'venta' && hwCanibalizado(o, m)) {
+      if (m.stock.unidades > 0 && (m.edadStock > 30 || m.ritmo < m.stock.unidades / 40)) fam(p, bot, e, { tipo: 'liquidar', modeloId: m.id });
+      else if (m.stock.unidades === 0 && hwEnCamino(o, m.id) === 0) fam(p, bot, e, { tipo: 'discontinuar', modeloId: m.id });
+      if (m.reponer) fam(p, bot, e, { tipo: 'reponer', modeloId: m.id, valor: false });
+    }
+  }
+  // Generación nueva cuando el modelo de una línea envejece y no hay reemplazo en camino.
+  for (const l of D.lineas) {
+    const actual = ven.filter((m) => m.lineaId === l.id).sort((a, b) => b.generacion - a.generacion)[0];
+    if (!actual) continue;
+    const reemplazo = o.modelos.some((m) => m.lineaId === l.id && m.generacion > actual.generacion);
+    const nivel = pf.azar ? Math.floor(bot.az.sig() * 3) : actual.nivel;
+    if (!reemplazo && hwFactorEdad(o, actual) < (pf.nombre === 'ahorrador' ? 0.55 : 0.72) && c > hwCostoDesarrollo(p, e, l.id, nivel) * 2.5 && mesesCaja > 3) fam(p, bot, e, { tipo: 'disenar', lineaId: l.id, nivel });
+  }
+  // Otra línea cuando el negocio gana y la caja banca el diseño y las primeras órdenes.
+  if (pf.expandir && anio.meses >= 12 && anio.ebitda > 0 && mesesCaja > 8 && bot.meses % 6 === 0 && hwEnDesarrollo(o).length === 0) {
+    const nueva = D.lineas.find((l) => !o.modelos.some((m) => m.lineaId === l.id && m.estado !== 'discontinuado'));
+    if (nueva && c > hwCostoDesarrollo(p, e, nueva.id, 1) * 5) fam(p, bot, e, { tipo: 'disenar', lineaId: nueva.id, nivel: 1 });
+  }
+  // Preventa de los modelos nuevos (el ahorrador no se arriesga a hacer esperar a la gente).
+  for (const m of hwEnDesarrollo(o)) {
+    const quiere = pf.nombre !== 'ahorrador' && esElectronica(e);
+    if (m.preventaAbierta !== quiere && m.preventa === 0) fam(p, bot, e, { tipo: 'preventa', modeloId: m.id, valor: quiere });
+  }
+  // Canales: cadenas cuando ya se vende y la caja aguanta cobrar tarde; empresas en computadoras.
+  if (o.cadenas === 'no' && vende && pf.nombre !== 'precioMaximo' && bot.meses >= 9 && mesesCaja > 6 && (pf.expandir || pf.nombre === 'agresivo')) fam(p, bot, e, { tipo: 'cadenas', valor: true });
+  if (o.cadenas === 'si' && mesesCaja < 1.5 && u.ebitda < 0) fam(p, bot, e, { tipo: 'cadenas', valor: false });
+  if (D.empresas && !o.empresas && vende && pf.expandir && bot.meses >= 6 && mesesCaja > 4) fam(p, bot, e, { tipo: 'empresas', valor: true });
+  // La app con funciones pagas cuando hay aparatos en la calle.
+  if (D.suscripcion) {
+    if (o.suscripcion.estado === 'no' && o.parque > 3000 && pf.nombre !== 'ahorrador' && mesesCaja > 6 && c > desdeUSD(p, e.pais, D.suscripcion.costoUSD, 'software') * 3) {
+      fam(p, bot, e, { tipo: 'suscripcion' });
+      hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'software', objetivo: 1 });
+    }
+    if (o.suscripcion.estado === 'si' && area(e, 'software').objetivo > 1 && mesesCaja < 3) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'software', objetivo: 1 });
+  }
+  if (pf.azar && bot.meses % 6 === 3) fam(p, bot, e, { tipo: 'cobertura', valor: Math.round(bot.az.entre(3, 16)) });
 }
 
 function plataformasMensual(p: EstadoPartida, bot: Bot, e: Empresa, mesesCaja: number, carga: Record<string, number>): void {

@@ -244,7 +244,8 @@ export function preverFundacion(p0: EstadoPartida, c: ConfigEmpresa): PrevisionF
       const dif: Partial<Record<Cuenta, Centavos>> = {};
       for (const k of CUENTAS_GASTO) dif[k] = e.libro.saldos[k] - antes[k];
       const er = estadoResultados(dif);
-      const g = er.costoDirecto + er.gastosOperativos;
+      // (sin el costo de la mercadería vendida: la cuenta es "sin vender nada")
+      const g = er.costoDirecto - (dif.costoVentas ?? 0) + er.gastosOperativos;
       if (semanaVenta < 0 && g > 0) {
         gastoPrevio += g;
         semanasPrevias++;

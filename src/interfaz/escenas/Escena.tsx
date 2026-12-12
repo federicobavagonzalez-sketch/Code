@@ -39,6 +39,9 @@ const TEXTO_ALERTA: Record<string, string> = {
   faltanRepartidores: '⚠ Faltan repartidores: pedidos perdidos',
   caida: '⚠ Servidores caídos',
   sinStock: '⚠ Sin equipos en stock',
+  stockViejo: '⚠ Stock viejo en el depósito',
+  escasez: '⚠ Faltan chips: los componentes suben',
+  sinIngenieros: '⚠ Nadie diseña: contratá ingenieros',
   agendaColapsada: '⚠ Agenda desbordada',
   clausura: '⛔ Clausurado',
   obra: '🚧 En obra',
@@ -1678,6 +1681,96 @@ function Plataforma({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nom
   );
 }
 
+function Hardware({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nombre: string }) {
+  const electronica = (d.extras.tipo ?? 0) === 1;
+  const gente = figuras(d, 12);
+  const total = d.personas.reduce((s, p) => s + p.cantidad, 0);
+  const prototipos = Math.max(0, Math.min(3, d.extras.prototipos ?? 0));
+  const lleno = Math.max(0, Math.min(1, d.extras.cajas ?? 0));
+  const contenedores = Math.max(0, Math.min(3, d.extras.contenedores ?? 0));
+  const modelos = Math.max(0, Math.min(6, d.extras.modelos ?? 0));
+  const estantes = 3;
+  const porEstante = 7;
+  const cajas = Math.round(lleno * estantes * porEstante);
+  const colores = ['#90a4ae', '#a1887f', '#b0bec5'];
+  return (
+    <g>
+      <rect width={ANCHO} height={ALTO} fill="#eceff3" />
+      <g transform="translate(24,14)">
+        <rect width={180} height={30} rx={6} fill={logo.color} />
+        <text x={14} y={21} fontSize={15} fontWeight={800} fill="#fff" fontFamily="system-ui, sans-serif">{electronica ? '🎧' : '💻'}</text>
+        <text x={104} y={20} textAnchor="middle" fontSize={12} fontWeight={800} fill="#fff" fontFamily="system-ui, sans-serif">{nombre.slice(0, 20)}</text>
+      </g>
+      {/* La mesa de diseño con los prototipos */}
+      <g transform="translate(24,84)">
+        <rect width={200} height={10} rx={2} fill="#8d6e63" />
+        <rect x={8} y={10} width={6} height={52} fill="#6d4c41" />
+        <rect x={186} y={10} width={6} height={52} fill="#6d4c41" />
+        {Array.from({ length: prototipos }).map((_, i) =>
+          electronica ? (
+            <g key={i} transform={`translate(${22 + i * 58},-24)`}>
+              <path d="M6 22 Q20 -4 34 22" fill="none" stroke="#37474f" strokeWidth={4} />
+              <rect x={0} y={16} width={12} height={10} rx={3} fill={logo.color} />
+              <rect x={28} y={16} width={12} height={10} rx={3} fill={logo.color} />
+            </g>
+          ) : (
+            <g key={i} transform={`translate(${18 + i * 60},-26)`}>
+              <rect width={44} height={26} rx={2} fill="#263238" />
+              <rect x={3} y={3} width={38} height={18} fill="#4fc3f7" opacity={0.8} />
+              <rect x={-4} y={24} width={52} height={3} rx={1} fill="#90a4ae" />
+            </g>
+          ),
+        )}
+        {prototipos === 0 && <text x={70} y={-6} textAnchor="middle" fontSize={9} fill="#90a4ae" fontFamily="system-ui, sans-serif">Nada en diseño</text>}
+        {/* Impresora 3D */}
+        <g transform="translate(150,-34)">
+          <rect width={34} height={34} fill="none" stroke="#546e7a" strokeWidth={2} />
+          <rect x={6} y={24} width={22} height={6} fill="#ffb74d" className={prototipos > 0 ? 'parpadea' : undefined} />
+        </g>
+      </g>
+      {/* El piso de la oficina con la gente */}
+      <rect y={150} width={330} height={110} fill="#d8dde5" />
+      {gente.slice(0, 8).map((g, i) => (
+        <Puesto key={i} x={46 + (i % 4) * 66} y={168 + Math.floor(i / 4) * 52} esc={0.85} color={COLOR_ROL[g.rol] ?? '#777'} activa={g.ocupacion > 0.5} caida={false} delay={i * 0.2} />
+      ))}
+      {gente.length > 8 && (
+        <g transform="translate(24,236)">
+          <rect width={110} height={18} rx={6} fill="rgba(0,0,0,0.55)" />
+          <text x={55} y={13} textAnchor="middle" fontSize={10.5} fill="#fff" fontWeight={700} fontFamily="system-ui, sans-serif">+{Math.max(0, total - 8)} personas más</text>
+        </g>
+      )}
+      {/* El depósito: estanterías que se llenan con el stock */}
+      <g transform="translate(346,92)">
+        <rect width={170} height={112} fill="#cfd8dc" />
+        {Array.from({ length: estantes }).map((_, f) => (
+          <rect key={f} x={4} y={34 + f * 36} width={162} height={4} fill="#607d8b" />
+        ))}
+        {Array.from({ length: cajas }).map((_, i) => {
+          const f = Math.floor(i / porEstante);
+          const c = i % porEstante;
+          return <Caja key={i} x={10 + c * 22} y={18 + f * 36} w={18} h={15} />;
+        })}
+        <text x={85} y={124} textAnchor="middle" fontSize={8.5} fill="#607d8b" fontFamily="system-ui, sans-serif">
+          {modelos > 0 ? `Depósito · ${modelos} ${modelos === 1 ? 'modelo' : 'modelos'} a la venta` : 'Depósito'}
+        </text>
+      </g>
+      {/* El patio: contenedores que llegan de la fábrica */}
+      <rect x={330} y={222} width={ANCHO - 330} height={38} fill="#9aa3ad" />
+      {Array.from({ length: contenedores }).map((_, i) => (
+        <g key={i} transform={`translate(${528},${120 + i * 34})`} style={{ animation: `andar 3s ease-in-out ${i * 0.4}s infinite alternate` }}>
+          <rect width={92} height={28} fill={colores[i % colores.length]} stroke="#546e7a" />
+          {Array.from({ length: 8 }).map((_, k) => <rect key={k} x={6 + k * 11} y={4} width={2} height={20} fill="rgba(0,0,0,0.18)" />)}
+        </g>
+      ))}
+      {Array.from({ length: Math.max(0, Math.min(2, d.vehiculosAfuera)) }).map((_, i) => (
+        <Camioneta key={i} x={360 + i * 110} y={226} color={logo.color} mueve delay={i * 0.4} />
+      ))}
+      <Tablero x={ANCHO - 206} y={6} items={d.tablero} />
+      {d.alerta && TEXTO_ALERTA[d.alerta] && <Cartel x={250} y={100} texto={TEXTO_ALERTA[d.alerta]} />}
+    </g>
+  );
+}
+
 export function Escena({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nombre: string }) {
   const total = d.personas.reduce((s, p) => s + p.cantidad, 0);
   const desc = `${d.lugar}. ${total} personas trabajando${d.vehiculos > 0 ? `, ${d.vehiculos} vehículos` : ''}${d.alerta ? `. Alerta: ${TEXTO_ALERTA[d.alerta] ?? d.alerta}` : ''}.`;
@@ -1695,6 +1788,7 @@ export function Escena({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; 
         {d.familia === 'salud' && <Salud d={d} logo={logo} nombre={nombre} />}
         {d.familia === 'fintech' && <Fintech d={d} logo={logo} nombre={nombre} />}
         {d.familia === 'plataformas' && <Plataforma d={d} logo={logo} nombre={nombre} />}
+        {d.familia === 'hardware' && <Hardware d={d} logo={logo} nombre={nombre} />}
       </svg>
       <div className="pie-escena">{d.lugar} · {total} {total === 1 ? 'persona' : 'personas'}</div>
       {/* En pantallas chicas el tablero del dibujo queda ilegible: se muestra con texto normal. */}

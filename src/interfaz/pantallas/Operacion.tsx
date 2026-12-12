@@ -14,6 +14,7 @@ import { OperacionRopa } from '../familias/OperacionRopa';
 import { OperacionServicios } from '../familias/OperacionServicios';
 import { OperacionSalud } from '../familias/OperacionSalud';
 import { OperacionFintech } from '../familias/OperacionFintech';
+import { OperacionHardware } from '../familias/OperacionHardware';
 import { OperacionPlataformas } from '../familias/OperacionPlataformas';
 import { OperacionSoftware } from '../familias/OperacionSoftware';
 import { OperacionSuper } from '../familias/OperacionSuper';
@@ -49,6 +50,8 @@ export function nombreOperacion(e: Empresa): string {
       return e.rubro === 'pagos' ? 'Cobros' : e.rubro === 'banco' ? 'Banco' : 'Cartera y riesgo';
     case 'plataformas':
       return e.rubro === 'delivery' ? 'Ciudades y pedidos' : 'Categorías y vendedores';
+    case 'hardware':
+      return 'Productos y fábricas';
   }
   return 'Operación';
 }
@@ -74,6 +77,8 @@ const BAJADA_RUBRO: Partial<Record<Empresa['rubro'], string>> = {
   laboratorio: 'Tus puntos de extracción, los equipos (propios o prestados), lo que procesás y lo que derivás, y qué seguros te pagan.',
   compraventa: 'Tus categorías, cuántos vendedores y compradores tiene cada una, tu comisión, los cupones y la protección contra el fraude. Sin vendedores no vienen compradores, y al revés.',
   delivery: 'Tus ciudades, los restaurantes, los comensales y los repartidores: los tres a la vez. La comisión, el envío, los cupones y cuánto les pagás a los repartidores.',
+  computadoras: 'Tus modelos, quién los fabrica (tu taller, una fábrica de acá o Asia), el stock que pierde valor cada mes y por dónde vendés. Los componentes bajan de precio todos los meses: lo que encargaste caro, se vende barato.',
+  electronica: 'Tus productos, sus diseños y certificaciones, las órdenes de miles de unidades que se pagan meses antes de vender, la preventa y la app. Un modelo dura poco: el que viene le come las ventas.',
   aMedida: 'Tus programadores, tus tarifas (en dólares si el cliente es de afuera), las propuestas y los proyectos que se pasan de horas.',
 };
 
@@ -89,6 +94,7 @@ const BAJADA: Record<Empresa['familia'], string> = {
   salud: 'Tus sedes, tus médicos, tus equipos y quién te paga.',
   fintech: 'A quién le prestás, a qué tasa, cuánto se atrasa y de dónde sale la plata que prestás.',
   plataformas: 'Los dos lados de tu plataforma: los que venden y los que compran.',
+  hardware: 'Tus modelos, las fábricas, el stock y los canales de venta.',
 };
 
 export function Operacion() {
@@ -118,6 +124,7 @@ export function Operacion() {
       {e.operacion.tipo === 'salud' && <OperacionSalud e={e} />}
       {e.operacion.tipo === 'fintech' && <OperacionFintech e={e} />}
       {e.operacion.tipo === 'plataforma' && <OperacionPlataformas e={e} />}
+      {e.operacion.tipo === 'hardware' && <OperacionHardware e={e} />}
     </div>
   );
 }

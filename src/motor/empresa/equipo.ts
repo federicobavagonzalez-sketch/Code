@@ -133,6 +133,11 @@ export function areaDelFundador(p: EstadoPartida, e: Empresa): { area: string; r
       if (f.habilidades.tecnica >= 60 || f.conocimiento.software >= 55) return r('tecnologia', 0.5 + Math.max(f.habilidades.tecnica, f.conocimiento.software) / 200);
       if (f.habilidades.ventas >= 45 || f.conocimiento.plataformas >= 40) return r('comerciales', 0.5 + Math.max(f.habilidades.ventas, f.conocimiento.plataformas) / 200);
       return r('atencion', 0.6 + f.habilidades.gestion / 400);
+    case 'hardware':
+      // Quien sabe de electrónica diseña; quien sabe vender atiende a las cadenas y a las empresas; si no, el soporte.
+      if (f.habilidades.tecnica >= 55 || f.conocimiento.hardware >= 45) return r('ingenieria', 0.5 + Math.max(f.habilidades.tecnica, f.conocimiento.hardware) / 200);
+      if (f.habilidades.ventas >= 50) return r('comerciales', 0.5 + f.habilidades.ventas / 200);
+      return r('soporte', 0.6 + f.habilidades.gestion / 400);
   }
 }
 

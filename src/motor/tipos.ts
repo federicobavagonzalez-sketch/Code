@@ -8,7 +8,7 @@ import type { ClienteServicio, CobroServicio, EtapaRonda, FamiliaId, Habilidad, 
 
 export type { ClienteServicio, CobroServicio, EtapaRonda, FamiliaId, Habilidad, Instrumento, NivelServicio, PaisId, RubroId, Segmento };
 
-export const VERSION_FORMATO = 10;
+export const VERSION_FORMATO = 11;
 
 // ---------------- Mundo ----------------
 
@@ -2001,6 +2001,113 @@ export interface EstadoPlataforma {
   meses: MesPlataforma[];
 }
 
+// ---------------- Familia 8 · Hardware y electrónica ----------------
+
+/** Un modelo que diseñaste (una generación de una línea): pasa por diseño, certificación y venta. */
+export interface ModeloHardware {
+  id: string;
+  lineaId: string;
+  nombre: string;
+  /** Generación dentro de su línea (1, 2, 3…): el modelo nuevo le roba ventas al anterior. */
+  generacion: number;
+  /** Prestaciones: 0 básicas, 1 medias, 2 de punta. */
+  nivel: number;
+  estado: 'diseno' | 'certificacion' | 'listo' | 'venta' | 'discontinuado';
+  /** Diseño: semanas-ingeniero hechas y necesarias. */
+  progreso: number;
+  esfuerzo: number;
+  /** Lo que falta pagar del desarrollo (moldes y prototipos, al terminar el diseño). */
+  desarrolloPendiente: Centavos;
+  /** Certificación: semanas que faltan; intentos (si la rechazan, se repite). */
+  semanasRestantes: number;
+  intentos: number;
+  fabrica: 'asia' | 'local' | 'propia';
+  precio: Centavos;
+  stock: { unidades: number; valor: Centavos };
+  /** Semanas promedio que lleva en el depósito lo que hay en stock. */
+  edadStock: number;
+  semanasEnVenta: number;
+  /** Desde que salió a la venta (para la frescura). */
+  semanaLanzamiento: number | null;
+  vendidas: number;
+  /** Unidades por semana que se vienen vendiendo (o que se venderían, si faltó stock). */
+  ritmo: number;
+  perdidas: number;
+  /** Preventa: si está abierta, cuántas unidades se vendieron por adelantado y su valor sin entregar. */
+  preventaAbierta: boolean;
+  preventa: number;
+  preventaValor: Centavos;
+  /** Desde cuándo hay preventa cobrada sin entregar. */
+  semanaPreventa?: number | null;
+  /** Reposición automática (el encargado de compras encarga solo cuando hace falta). */
+  reponer: boolean;
+  /** Puntos de calidad que le dio la ingeniería al terminar el diseño. */
+  ingenieria: number;
+  /** Índice de componentes al empezar el diseño: con las mismas prestaciones, cada mes sale más barato. */
+  indiceBase: number;
+  /** Precio respecto del de mercado (1 = igual); el precio sigue al mercado cuando bajan los componentes. */
+  precioRelativo: number;
+  avisoCaja?: boolean;
+  avisoViejo?: boolean;
+}
+
+export interface OrdenHardware {
+  id: string;
+  modeloId: string;
+  fabrica: 'asia' | 'local' | 'propia';
+  unidades: number;
+  costoUnitario: Centavos;
+  adelanto: Centavos;
+  semanaLlegada: number;
+}
+
+export interface MesHardware {
+  ventas: Centavos;
+  unidades: number;
+  unidadesCadenas: number;
+  unidadesEmpresas: number;
+  perdidas: number;
+  costo: Centavos;
+  garantias: Centavos;
+  desvalorizacion: Centavos;
+  fallas: number;
+  suscripciones: Centavos;
+  preventa: Centavos;
+}
+
+export interface EstadoHardware {
+  tipo: 'hardware';
+  modelos: ModeloHardware[];
+  ordenes: OrdenHardware[];
+  /** Precio de los componentes respecto del de hoy (baja todos los meses; sube con la escasez). */
+  indiceComponentes: number;
+  /** Aranceles nuevos a la importación (parte del costo). */
+  recargoImportacion: number;
+  /** Cadenas de electrónica: si estás, negociando (semanas que faltan) o no. */
+  cadenas: 'no' | 'negociando' | 'si';
+  semanasCadenas: number;
+  /** Computadoras: ventas a empresas, escuelas y gobierno. */
+  empresas: boolean;
+  garantiaExtendida: boolean;
+  suscripcion: { estado: 'no' | 'armando' | 'si'; semanasRestantes: number; cuota: Centavos; suscriptores: number };
+  /** Aparatos tuyos en uso (los que pueden pagar la suscripción). */
+  parque: number;
+  /** Lo que dicen las reseñas de tu marca (0–100). */
+  reputacion: number;
+  /** Semanas de ventas que el encargado de compras quiere tener (además de lo que tarda la fábrica). */
+  cobertura: number;
+  /** Golpes que duran unas semanas. */
+  competenciaExtra: number;
+  semanasCompetencia: number;
+  semanasEscasez: number;
+  viral: { modeloId: string; semanas: number };
+  semana: { unidades: number; perdidas: number; ventas: Centavos; reclamos: number };
+  mesActual: MesHardware;
+  meses: MesHardware[];
+  /** Para ponerles nombre a los modelos nuevos. */
+  siguienteNumero: number;
+}
+
 export type EstadoOperacion =
   | EstadoSoftware
   | EstadoLicencias
@@ -2017,7 +2124,8 @@ export type EstadoOperacion =
   | EstadoServicios
   | EstadoSalud
   | EstadoFintech
-  | EstadoPlataforma;
+  | EstadoPlataforma
+  | EstadoHardware;
 
 // ---------------- Empresa ----------------
 
