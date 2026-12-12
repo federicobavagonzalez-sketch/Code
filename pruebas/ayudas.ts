@@ -10,8 +10,8 @@ import type { Empresa, EstadoPartida, PaisId, RubroId } from '../src/motor/tipos
 
 export const LOGO = { forma: 'circulo' as const, color: '#1d4ed8', colorFondo: '#dbeafe', inicial: 'P' };
 
-const MODELO_PRUEBA: Record<RubroId, string> = { saas: 'suscripcion', licencias: 'licencia', app: 'suscripcion', climatizacion: 'contratos', alarmas: 'comodato', restaurante: 'propio', comidaRapida: 'propio', supermercado: 'autoservicio', ropa: 'local', marcaOnline: 'tienda', electrodomesticos: 'otrasMarcas', indumentaria: 'pedido', medicamentos: 'licencia', dispositivos: 'venta', consultora: 'abonos', agencia: 'campanas', aMedida: 'equipos', centroMedico: 'prestacion', laboratorio: 'convenios' };
-const CLIENTE_PRUEBA: Record<RubroId, string> = { saas: 'pymes', licencias: 'pymes', app: 'consumidores', climatizacion: 'hogares', alarmas: 'hogaresComercios', restaurante: 'consumidores', comidaRapida: 'consumidores', supermercado: 'hogares', ropa: 'consumidores', marcaOnline: 'consumidores', electrodomesticos: 'marcas', indumentaria: 'marcas', medicamentos: 'raras', dispositivos: 'hospitales', consultora: 'todos', agencia: 'todos', aMedida: 'todos', centroMedico: 'todos', laboratorio: 'todos' };
+const MODELO_PRUEBA: Record<RubroId, string> = { saas: 'suscripcion', licencias: 'licencia', app: 'suscripcion', climatizacion: 'contratos', alarmas: 'comodato', restaurante: 'propio', comidaRapida: 'propio', supermercado: 'autoservicio', ropa: 'local', marcaOnline: 'tienda', electrodomesticos: 'otrasMarcas', indumentaria: 'pedido', medicamentos: 'licencia', dispositivos: 'venta', consultora: 'abonos', agencia: 'campanas', aMedida: 'equipos', centroMedico: 'prestacion', laboratorio: 'convenios', financiera: 'personales', pagos: 'cobros', banco: 'digital' };
+const CLIENTE_PRUEBA: Record<RubroId, string> = { saas: 'pymes', licencias: 'pymes', app: 'consumidores', climatizacion: 'hogares', alarmas: 'hogaresComercios', restaurante: 'consumidores', comidaRapida: 'consumidores', supermercado: 'hogares', ropa: 'consumidores', marcaOnline: 'consumidores', electrodomesticos: 'marcas', indumentaria: 'marcas', medicamentos: 'raras', dispositivos: 'hospitales', consultora: 'todos', agencia: 'todos', aMedida: 'todos', centroMedico: 'todos', laboratorio: 'todos', financiera: 'personas', pagos: 'chicos', banco: 'personas' };
 
 export function configEmpresa(p: EstadoPartida, rubro: RubroId, aporteFraccion = 0.9, extra: Partial<ConfigEmpresa> = {}): ConfigEmpresa {
   const pais = p.fundador.pais;
@@ -29,14 +29,14 @@ export function configEmpresa(p: EstadoPartida, rubro: RubroId, aporteFraccion =
     sociedad: pais === 'AR' ? 'sas' : 'llc',
     aporte: Math.floor(p.fundador.caja * aporteFraccion),
     // Una fábrica no se arma con los ahorros solos: se suman amigos y familia.
-    ...(rubro === 'electrodomesticos' || rubro === 'indumentaria' || rubro === 'centroMedico' || rubro === 'laboratorio' ? { amigos: { monto: Math.floor(Math.min(p.fundador.amigosFamiliaDisponible * p.mundo.paises[pais].indicePrecios * (rubro === 'laboratorio' || rubro === 'centroMedico' ? 0.95 : 0.6), rubro === 'laboratorio' || rubro === 'centroMedico' ? p.fundador.caja * aporteFraccion * 0.6 : Infinity)), fraccion: 0.4 } } : {}),
+    ...(rubro === 'electrodomesticos' || rubro === 'indumentaria' || rubro === 'centroMedico' || rubro === 'laboratorio' || rubro === 'banco' || rubro === 'financiera' || rubro === 'pagos' ? { amigos: { monto: Math.floor(Math.min(p.fundador.amigosFamiliaDisponible * p.mundo.paises[pais].indicePrecios * (rubro === 'laboratorio' || rubro === 'centroMedico' ? 0.95 : 0.6), rubro === 'laboratorio' || rubro === 'centroMedico' ? p.fundador.caja * aporteFraccion * 0.6 : Infinity)), fraccion: 0.4 } } : {}),
   };
   return { ...base, ...extra };
 }
 
 export function partidaCon(rubro: RubroId, semilla: string, pais: PaisId = 'AR', trasfondo?: string, aporteFraccion = 0.9): EstadoPartida {
   // (un centro de salud o un laboratorio lo arma alguien del rubro)
-  const t = trasfondo ?? (rubro === 'centroMedico' || rubro === 'laboratorio' ? 'medico' : 'heredero');
+  const t = trasfondo ?? (rubro === 'centroMedico' || rubro === 'laboratorio' ? 'medico' : rubro === 'banco' ? 'heredero' : rubro === 'financiera' || rubro === 'pagos' ? 'banquero' : 'heredero');
   const p = nuevaPartida({ semilla, nombre: 'Sam Prueba', pais, trasfondo: t });
   const r = aplicarEnEstado(p, { tipo: 'fundarEmpresa', config: configEmpresa(p, rubro, aporteFraccion) });
   if (!r.ok) throw new Error(`No se pudo fundar: ${r.mensaje}`);
@@ -126,6 +126,18 @@ export function decisionesIniciales(p: EstadoPartida): Accion[] {
         // Visitar a los médicos de la zona y que los vecinos sepan que existís (la gente se contrata sola antes de abrir).
         { tipo: 'presupuestoMarketing', empresaId: id, canal: 'medicos', monto: sueldo(500) },
         { tipo: 'presupuestoMarketing', empresaId: id, canal: 'barrio', monto: sueldo(200) },
+      ];
+    case 'financiera':
+      // Al principio, presta el fundador solo: la plata es poca y cada sueldo se come los intereses.
+      return [{ tipo: 'presupuestoMarketing', empresaId: id, canal: 'comparadores', monto: sueldo(500) }];
+    case 'pagos':
+      return [
+        { tipo: 'area', empresaId: id, area: 'comerciales', objetivo: 1 },
+        { tipo: 'presupuestoMarketing', empresaId: id, canal: 'redes', monto: sueldo(500) },
+      ];
+    case 'banco':
+      return [
+        { tipo: 'presupuestoMarketing', empresaId: id, canal: 'redes', monto: sueldo(3000) },
       ];
   }
   return [];

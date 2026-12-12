@@ -96,6 +96,22 @@ export const MIGRACIONES: Record<number, (x: Objeto) => Objeto> = {
     }
     return x;
   },
+  // 8 → 9 (Fase 3 tanda B, fintech y bancos): conocimiento de finanzas y las cuentas de cartera, previsiones, plata de clientes y fondeo.
+  8: (x) => {
+    const f = x.fundador as Objeto | undefined;
+    const con = f?.conocimiento as Objeto | undefined;
+    if (f && con && typeof con.fintech !== 'number') {
+      const t = TRASFONDOS.find((y) => y.id === f.trasfondo);
+      con.fintech = t?.conocimiento.fintech ?? 15;
+    }
+    const nuevas = ['cartera', 'previsiones', 'fondosClientes', 'fondeo', 'costoFondeo', 'incobrables'];
+    for (const e of (x.empresas ?? []) as Objeto[]) {
+      const libro = e.libro as { saldos: Objeto } | undefined;
+      for (const c of nuevas) if (libro?.saldos && libro.saldos[c] == null) libro.saldos[c] = 0;
+      for (const h of (e.historial ?? []) as { saldos?: Objeto }[]) for (const c of nuevas) if (h.saldos && h.saldos[c] == null) h.saldos[c] = 0;
+    }
+    return x;
+  },
 };
 
 export function migrar(datos: Record<string, unknown>, hasta = VERSION_FORMATO, migraciones = MIGRACIONES): Record<string, unknown> {

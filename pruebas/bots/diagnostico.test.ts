@@ -19,10 +19,19 @@ it.runIf(process.env.DIAG === '1')('diagnóstico', () => {
     semanaEnEstado(p);
     responderEventos(p, bot);
     const e = empresasActivas(p)[0];
-    if (!e) break;
+    if (!e) {
+      if (process.env.MESES) {
+        console.log('FIN:', p.noticias.slice(-12).map((n) => n.titulo).join(' | '));
+        const ult = p.empresas[p.empresas.length - 1];
+        const mov = sumarMovimientos(ult.historial);
+        console.log(Object.entries(mov).filter(([, v]) => Math.abs(v ?? 0) > 0).map(([k, v]) => `${k}: ${Math.round(aUSD(p, ult.pais, -(v ?? 0)))}`).join(' · '));
+      }
+      break;
+    }
     if (e.historial.length !== hist) {
       hist = e.historial.length;
       mensual(p, bot);
+      if (process.env.MESES) console.log(`mes ${hist} · caja ${Math.round(aUSD(p, e.pais, e.libro.saldos.caja))} · ${JSON.stringify(familiaDe(e).indicadores(p, e))} · equipo ${e.equipo.areas.map((x) => `${x.id} ${x.personas.length}/${x.objetivo}`).join(' ')}`);
     }
     if ((s + 1) % 52 === 0) {
       const mov = sumarMovimientos(e.historial.slice(-12));

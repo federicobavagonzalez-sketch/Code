@@ -687,6 +687,8 @@ function cerrarOQuebrar(p: EstadoPartida, e: Empresa, quiebra: boolean): Suceso[
 function debeQuebrar(e: Empresa): string | null {
   if (e.mora.semanas >= 10 && e.mora.vencido > 0) return 'Más de dos meses sin poder pagar sus deudas.';
   if (e.financiamiento.prestamos.some((x) => x.cuotasImpagas >= 3)) return 'El banco pidió la quiebra por tres cuotas impagas.';
+  // Quien maneja plata de clientes (pagos, bancos) no puede seguir con el patrimonio negativo: el regulador la cierra.
+  if (e.operacion.tipo === 'fintech' && e.operacion.semanasPatrimonioNegativo >= 26) return 'El regulador la cerró: llevaba seis meses con el patrimonio negativo y manejando plata de clientes.';
   return null;
 }
 

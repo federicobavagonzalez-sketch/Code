@@ -8,7 +8,7 @@ import type { ClienteServicio, CobroServicio, EtapaRonda, FamiliaId, Habilidad, 
 
 export type { ClienteServicio, CobroServicio, EtapaRonda, FamiliaId, Habilidad, Instrumento, NivelServicio, PaisId, RubroId, Segmento };
 
-export const VERSION_FORMATO = 8;
+export const VERSION_FORMATO = 9;
 
 // ---------------- Mundo ----------------
 
@@ -1779,6 +1779,146 @@ export interface EstadoSalud {
   meses: MesSalud[];
 }
 
+// ---------------- Fintech y bancos ----------------
+
+/** Préstamos dados en un mes, de un producto: cómo se van pagando y cuánto cae en mora. */
+export interface CohorteCredito {
+  id: string;
+  producto: string;
+  /** Semana del primer préstamo de la tanda (el mes de origen). */
+  semana: number;
+  anio: number;
+  mes: number;
+  otorgado: Centavos;
+  prestamos: number;
+  /** Tasa anual y plazo (semanas que faltan, promedio). */
+  tasa: number;
+  semanasRestantes: number;
+  /** Probabilidad anual de no pagar de esta tanda, con la economía normal. */
+  riesgo: number;
+  /** Saldos: al día, con 1–30, 31–60 y más de 60 días de atraso (la "mora a 90" cuenta los dos últimos). */
+  alDia: Centavos;
+  mora30: Centavos;
+  mora60: Centavos;
+  mora90: Centavos;
+  castigado: Centavos;
+  recuperado: Centavos;
+  interesCobrado: Centavos;
+  /** La peor mora a 90 días que tuvo, como parte de lo prestado. */
+  pico90: number;
+}
+
+export interface PoliticaCredito {
+  activo: boolean;
+  puntajeMinimo: number;
+  /** Tasa anual que cobrás. */
+  tasa: number;
+  plazoMeses: number;
+}
+
+export type Cobranza = 'amable' | 'firme' | 'agresiva';
+
+export interface FondeoEstado {
+  id: 'linea' | 'fideicomiso';
+  estado: 'no' | 'tramite' | 'si';
+  semanasRestantes: number;
+  limite: Centavos;
+  usado: Centavos;
+  tasa: number;
+  /** Te lo cortaron: hay que devolverlo en estas semanas. */
+  cortado: number;
+}
+
+export interface SucursalBanco {
+  id: string;
+  nombre: string;
+  ciudadId: string;
+  estado: 'enObra' | 'abierta';
+  semanasRestantes: number;
+}
+
+export interface MesFintech {
+  otorgado: Centavos;
+  solicitudes: number;
+  aprobadas: number;
+  rechazadasCapacidad: number;
+  sinFondeo: Centavos;
+  intereses: Centavos;
+  cargos: Centavos;
+  comisiones: Centavos;
+  costoFondeo: Centavos;
+  incobrables: Centavos;
+  castigos: Centavos;
+  recuperos: Centavos;
+  tpv: Centavos;
+  fraude: Centavos;
+  costoRed: Centavos;
+  comerciosNuevos: number;
+  comerciosBajas: number;
+  clientesNuevos: number;
+  caidas: number;
+}
+
+export interface EstadoFintech {
+  tipo: 'fintech';
+  licencia: { actual: 'socio' | 'propia' | 'banco'; tramite: 'propia' | 'banco' | null; semanasRestantes: number };
+  politicas: Record<string, PoliticaCredito>;
+  cohortes: CohorteCredito[];
+  cobranza: Cobranza;
+  /** Modelo de riesgo propio (0 = el del buró; 3 = con años de datos). Se construye con analistas y tiempo. */
+  modeloRiesgo: number;
+  /** Prevención de fraude (0–3). */
+  antifraude: number;
+  fondeos: FondeoEstado[];
+  /** Pagos: comercios por tipo, comisión, plazo de acreditación, billetera. */
+  comercios: Record<string, number>;
+  comision: number;
+  plazoAcreditacion: number;
+  billetera: boolean;
+  saldoBilletera: Centavos;
+  /** Banco: clientes con cuenta, lo que les pagás por sus depósitos (tasa anual) y sus saldos. */
+  clientes: number;
+  tasaDepositos: number;
+  depositos: Centavos;
+  sucursales: SucursalBanco[];
+  /** Semanas con el sistema caído este año y confiabilidad (0–100). */
+  confiabilidad: number;
+  reputacion: number;
+  satisfaccion: number;
+  /** Golpes que duran unas semanas: más mora, más fraude, tope de tasas, capital extra exigido. */
+  shockMora: number;
+  semanasShockMora: number;
+  shockFraude: number;
+  semanasShockFraude: number;
+  topeTasa: number | null;
+  capitalExtra: number;
+  /** Semanas seguidas debajo del capital exigido. */
+  semanasSinCapital: number;
+  /** Semanas seguidas con el patrimonio negativo y plata de clientes adentro (a las 26, el regulador cierra). */
+  semanasPatrimonioNegativo: number;
+  /** Pagos: lo que hay que acreditarles a los comercios (semana en que vence) y lo que quedó sin pagar. */
+  porAcreditar: { semana: number; monto: Centavos }[];
+  atrasoComercios: Centavos;
+  /** Recuperos de préstamos castigados que van a entrar (las agencias de cobranza cobran de a poco). */
+  recuperos: { semana: number; monto: Centavos }[];
+  /** Cómo te ven frente a la competencia (1 = igual que el promedio). */
+  competencia: number;
+  semana: {
+    solicitudes: number;
+    /** Solicitudes que se podrían prestar con la plata que hay (las que vale la pena revisar). */
+    revisables: number;
+    aprobadas: number;
+    otorgado: Centavos;
+    tpv: Centavos;
+    capacidadRevision: number;
+    usoSistema: number;
+    sinFondeo: Centavos;
+    aprobacion: number;
+  };
+  mesActual: MesFintech;
+  meses: MesFintech[];
+}
+
 export type EstadoOperacion =
   | EstadoSoftware
   | EstadoLicencias
@@ -1793,7 +1933,8 @@ export type EstadoOperacion =
   | EstadoIndustria
   | EstadoBiotec
   | EstadoServicios
-  | EstadoSalud;
+  | EstadoSalud
+  | EstadoFintech;
 
 // ---------------- Empresa ----------------
 

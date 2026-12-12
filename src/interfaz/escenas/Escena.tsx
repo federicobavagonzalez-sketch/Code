@@ -29,6 +29,8 @@ const COLOR_ROL: Record<string, string> = {
   enfermeria: '#4fb3a9',
   bioquimicos: '#e8eef5',
   extraccionistas: '#7cc4e8',
+  analistas: '#3f6e9e',
+  cobranzas: '#b5654a',
 };
 
 const TEXTO_ALERTA: Record<string, string> = {
@@ -57,6 +59,9 @@ const TEXTO_ALERTA: Record<string, string> = {
   faltaGente: '⚠ Falta gente de algún nivel',
   equipoRoto: '⚠ Un equipo está roto',
   colas: 'Mucha gente esperando',
+  sistemaCaido: '⚠ El sistema no da abasto',
+  mora: '⚠ La mora se está disparando',
+  capital: '⚠ Debajo del capital exigido',
 };
 
 function Persona({ x, y, color, activa, esc = 1, gorro = false, delay = 0 }: { x: number; y: number; color: string; activa?: boolean; esc?: number; gorro?: boolean; delay?: number }) {
@@ -1475,6 +1480,103 @@ function Salud({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nombre: 
   );
 }
 
+// ---------------- Fintech: pantallas, comercios y bóveda ----------------
+
+function Fintech({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nombre: string }) {
+  const tipo = d.extras.tipo ?? 0; // 0 financiera, 1 pagos, 2 banco
+  const mora = d.extras.mora ?? 0;
+  const pantallas = Math.max(1, Math.min(6, d.extras.pantallas ?? 1));
+  const gente = figuras(d, 12);
+  const total = d.personas.reduce((s, p) => s + p.cantidad, 0);
+  const caida = d.alerta === 'sistemaCaido';
+  // Curva de la pared: sube sana o se tuerce hacia abajo con la mora.
+  const puntos = Array.from({ length: 9 }).map((_, i) => {
+    const y = 40 - i * 3.2 + (i > 4 ? mora * (i - 4) * 7 : 0);
+    return `${i * 18},${Math.max(4, Math.min(52, y))}`;
+  }).join(' ');
+  return (
+    <g>
+      <rect width={ANCHO} height={ALTO} fill={tipo === 2 ? '#eef1f6' : '#edf0f4'} />
+      <g transform="translate(24,14)">
+        <rect width={180} height={30} rx={6} fill={logo.color} />
+        <text x={14} y={21} fontSize={15} fontWeight={800} fill="#fff" fontFamily="system-ui, sans-serif">{tipo === 1 ? '⇄' : '$'}</text>
+        <text x={104} y={20} textAnchor="middle" fontSize={12} fontWeight={800} fill="#fff" fontFamily="system-ui, sans-serif">{nombre.slice(0, 20)}</text>
+      </g>
+      {/* Pared de pantallas con la curva de la cartera */}
+      {Array.from({ length: pantallas }).map((_, i) => (
+        <g key={i} transform={`translate(${24 + i * 70},56)`}>
+          <rect width={62} height={44} rx={3} fill="#1d2633" stroke="#0e141c" />
+          {i === 0 ? (
+            <polyline points={puntos} transform="translate(4,0) scale(0.38,0.8)" fill="none" stroke={mora > 0.5 ? '#ff6b6b' : '#46d39a'} strokeWidth={4} />
+          ) : (
+            Array.from({ length: 4 }).map((_, j) => <rect key={j} x={6 + j * 13} y={36 - ((i * 7 + j * 11) % 26)} width={8} height={4 + ((i * 7 + j * 11) % 26)} fill={caida ? '#ff6b6b' : ['#4fc3f7', '#81c784', '#ffd54f', '#ba68c8'][j]} className={caida ? 'parpadea' : undefined} />)
+          )}
+        </g>
+      ))}
+      {/* Piso y escritorios */}
+      <rect y={150} width={ANCHO} height={110} fill="#d8dde5" />
+      {gente.slice(0, 8).map((g, i) => (
+        <Puesto key={i} x={50 + (i % 4) * 62} y={168 + Math.floor(i / 4) * 52} esc={0.85} color={COLOR_ROL[g.rol] ?? '#777'} activa={g.ocupacion > 0.5} caida={caida} delay={i * 0.2} />
+      ))}
+      {gente.length > 8 && (
+        <g transform="translate(24,236)">
+          <rect width={110} height={18} rx={6} fill="rgba(0,0,0,0.55)" />
+          <text x={55} y={13} textAnchor="middle" fontSize={10.5} fill="#fff" fontWeight={700} fontFamily="system-ui, sans-serif">+{Math.max(0, total - 8)} personas más</text>
+        </g>
+      )}
+      {tipo === 1 && (
+        <g>
+          {/* Comercios que cobran con tus terminales */}
+          {Array.from({ length: Math.max(1, d.extras.comercios ?? 1) }).map((_, i) => {
+            const x = 330 + (i % 3) * 96;
+            const y = 118 + Math.floor(i / 3) * 46;
+            return (
+              <g key={i} transform={`translate(${x},${y})`}>
+                <rect width={84} height={38} rx={3} fill="#fff" stroke="#b0bec5" />
+                <rect width={84} height={8} rx={2} fill={['#ef8a62', '#67a9cf', '#91cf60', '#f6c85f'][i % 4]} />
+                <rect x={56} y={16} width={14} height={18} rx={2} fill="#37474f" />
+                <rect x={58} y={18} width={10} height={6} fill={caida ? '#ff6b6b' : '#80deea'} />
+                <Persona x={26} y={24} color={['#9575cd', '#64b5f6', '#81c784'][i % 3]} esc={0.7} activa={!caida} delay={i * 0.3} />
+              </g>
+            );
+          })}
+          {(d.extras.billetera ?? 0) > 0 && <Celular x={282} y={160} logo={logo} />}
+        </g>
+      )}
+      {tipo === 2 && (
+        <g>
+          {/* Bóveda y sucursales */}
+          <g transform="translate(470,120)">
+            <rect width={70} height={70} rx={6} fill="#90a4ae" stroke="#546e7a" strokeWidth={2} />
+            <circle cx={35} cy={35} r={20} fill="#b0bec5" stroke="#546e7a" strokeWidth={2} />
+            <circle cx={35} cy={35} r={4} fill="#546e7a" />
+            {[0, 60, 120, 180, 240, 300].map((a) => <line key={a} x1={35} y1={35} x2={35 + 15 * Math.cos((a * Math.PI) / 180)} y2={35 + 15 * Math.sin((a * Math.PI) / 180)} stroke="#546e7a" strokeWidth={2} />)}
+          </g>
+          {Array.from({ length: d.extras.sucursales ?? 0 }).map((_, i) => (
+            <g key={i} transform={`translate(${340 + i * 30},200)`}>
+              <polygon points="0,10 13,0 26,10" fill="#78909c" />
+              <rect y={10} width={26} height={22} fill="#eceff1" stroke="#90a4ae" />
+              <rect x={9} y={20} width={8} height={12} fill="#546e7a" />
+            </g>
+          ))}
+          {(d.extras.obraSucursal ?? 0) > 0 && <text x={340} y={250} fontSize={10} fill="#8d6e00" fontFamily="system-ui, sans-serif">🚧 Sucursal en obra</text>}
+        </g>
+      )}
+      {tipo === 0 && (
+        <g>
+          {/* Carpetas de préstamos: las rojas son las atrasadas */}
+          {Array.from({ length: 12 }).map((_, i) => (
+            <rect key={i} x={360 + (i % 6) * 26} y={128 + Math.floor(i / 6) * 34} width={20} height={28} rx={2} fill={i < Math.round(mora * 8) ? '#e57373' : '#90caf9'} stroke="#607d8b" strokeWidth={0.6} />
+          ))}
+          <text x={436} y={210} textAnchor="middle" fontSize={10} fill="#546e7a" fontFamily="system-ui, sans-serif">Préstamos (en rojo, los atrasados)</text>
+        </g>
+      )}
+      <Tablero x={ANCHO - 206} y={6} items={d.tablero} />
+      {d.alerta && TEXTO_ALERTA[d.alerta] && <Cartel x={ANCHO / 2} y={4} texto={TEXTO_ALERTA[d.alerta]} />}
+    </g>
+  );
+}
+
 export function Escena({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nombre: string }) {
   const total = d.personas.reduce((s, p) => s + p.cantidad, 0);
   const desc = `${d.lugar}. ${total} personas trabajando${d.vehiculos > 0 ? `, ${d.vehiculos} vehículos` : ''}${d.alerta ? `. Alerta: ${TEXTO_ALERTA[d.alerta] ?? d.alerta}` : ''}.`;
@@ -1490,6 +1592,7 @@ export function Escena({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; 
         {d.familia === 'biotec' && <Laboratorio d={d} logo={logo} nombre={nombre} />}
         {d.familia === 'servicios' && <Servicios d={d} logo={logo} nombre={nombre} />}
         {d.familia === 'salud' && <Salud d={d} logo={logo} nombre={nombre} />}
+        {d.familia === 'fintech' && <Fintech d={d} logo={logo} nombre={nombre} />}
       </svg>
       <div className="pie-escena">{d.lugar} · {total} {total === 1 ? 'persona' : 'personas'}</div>
       {/* En pantallas chicas el tablero del dibujo queda ilegible: se muestra con texto normal. */}

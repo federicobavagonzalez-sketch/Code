@@ -19,7 +19,8 @@ Lo central: **cada rubro se siente distinto de verdad** (pantallas, precios, cos
   su OK: al cerrar cada una se manda igual el resumen (cómo abrir, qué probar, qué viene, la lista) y se sigue con la
   próxima. Si en algún momento da comentarios, se atienden primero.
 - **Fase 3 — más rubros: tanda A terminada el 2026-12-11** (14 rubros jugables). **Tanda B en curso**: partes 1
-  (consultora, agencia, software a medida) y 2 (centro médico y laboratorio) listas; siguen fintech, marketplaces, hardware, inmobiliaria y el cierre. Plan y avance en `docs/PROGRESO.md`.
+  (consultora, agencia, software a medida), 2 (centro médico y laboratorio) y 3 (financiera, pagos y banco) listas;
+  siguen marketplaces, hardware, inmobiliaria y el cierre. Plan y avance en `docs/PROGRESO.md`.
 - Países: Argentina y Estados Unidos. Época: solo el presente (2026). Una empresa a la vez que manejás
   (si el directorio te echa, seguís de accionista y podés fundar otra).
 

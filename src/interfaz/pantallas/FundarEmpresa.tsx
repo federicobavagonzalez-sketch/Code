@@ -35,6 +35,9 @@ const QUE_TIENE: Partial<Record<RubroId, string>> = {
   agencia: 'Una agencia de publicidad: creativos, diseñadores y ejecutivos de cuentas. Cobrás un abono por cuenta y campañas por proyecto, y podés comprar los medios de tus clientes con comisión (mucha plata que pasa por tus manos: si un cliente no paga, los medios te cobran igual). Clave: retener las cuentas, ganar concursos y que una sola marca no sea medio negocio.',
   aMedida: 'Una empresa que desarrolla software por encargo: sistemas, apps y equipos de programadores que trabajan para otros. Desde Argentina podés venderle al exterior en dólares (sin IVA, pero compitiendo con el mundo). Clave: la pirámide de juniors y seniors, presupuestar bien las horas (un proyecto cerrado que se pasa lo pagás vos) y que los equipos que alquilás se renueven.',
   centroMedico: 'Consultorios, médicos (de planta o que cobran un porcentaje), enfermería y, si podés pagarlos, equipos de imágenes. La mayoría de los pacientes viene con prepaga o seguro: hay que entrar en sus cartillas, que pagan menos y tarde. Clave: tener médicos donde hay demanda y cobrar lo que se factura.',
+  financiera: 'Prestás tu plata (y después la que te prestan los bancos) a gente que la devuelve en cuotas. Decidís a quién (el puntaje del buró), a qué tasa y a qué plazo. Más aprobación es más volumen y más mora; la plata vuelve de a poco. Clave: que la tasa pague la mora y que no te quedes sin plata para prestar.',
+  pagos: 'Cobros con tarjeta y QR para comercios. De cada venta, casi todo es de las tarjetas y te queda una parte chica, así que vive del volumen: miles de comercios. La plata de los comercios pasa por tu caja antes de acreditarse. Clave: conseguir comercios más rápido de lo que se van, sin que el fraude se coma el margen.',
+  banco: 'Un banco digital: cuentas, depósitos y préstamos a tus clientes. Prestás la plata de los ahorristas, pero el regulador te exige capital propio por cada peso prestado y una parte de los depósitos quieta. Clave: crecer en clientes y depósitos, prestar bien y que nunca falte plata para devolverles.',
   laboratorio: 'Un laboratorio de análisis: extracción, analizadores (comprados o prestados a cambio de reactivos) y bioquímicos que firman. Lo que no hacés en casa lo derivás y lo pagás. Cobrás a seguros y al Estado, a meses. Clave: volumen, reactivos y puntos de extracción.',
   ropa: 'Un local a la calle con vidriera, vendedores y una colección que hay que encargar meses antes sin saber si va a gustar. Lo que no se vende se rebaja y lo que sobra se liquida. Clave: acertar con la moda, comprar la cantidad justa y rebajar a tiempo.',
 };
@@ -400,6 +403,8 @@ export function FundarEmpresa() {
                   ? 'Vendés a todo el país por internet: la ciudad solo cambia los sueldos y dónde está la oficina.'
                 : r.familia === 'salud'
                   ? 'Importa cuánta gente vive cerca y los alquileres. Después podés abrir otras sedes en otras ciudades.'
+                : r.familia === 'fintech'
+                  ? rubro === 'banco' ? 'Tus clientes están en todo el país; la ciudad cambia los sueldos y dónde abrís la primera sucursal (si elegís tenerlas).' : 'Operás en todo el país por internet: la ciudad solo cambia los sueldos y dónde está la oficina.'
                 : r.familia === 'servicios'
                   ? 'Tus clientes están en todo el país (y afuera): la ciudad cambia los sueldos y lo que cuesta la oficina.'
                 : fabrica

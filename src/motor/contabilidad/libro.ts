@@ -15,6 +15,8 @@ export const CUENTAS_ACTIVO = [
   'depositos',
   'activoFijo',
   'amortizacionAcumulada', // resta del activo fijo (saldo negativo)
+  'cartera', // préstamos dados a clientes (fintech y bancos)
+  'previsiones', // lo que se calcula que no se va a cobrar de la cartera (saldo negativo)
 ] as const;
 
 export const CUENTAS_PASIVO = [
@@ -27,6 +29,8 @@ export const CUENTAS_PASIVO = [
   'ingresosDiferidos',
   'deudaBancaria',
   'notasConvertibles',
+  'fondosClientes', // plata de clientes que tenés vos: depósitos, billeteras, ventas de comercios por acreditar
+  'fondeo', // líneas de bancos y fideicomisos que fondean la cartera
 ] as const;
 
 export const CUENTAS_PATRIMONIO = ['capital', 'resultadosAcumulados'] as const;
@@ -37,6 +41,8 @@ export const CUENTAS_GASTO = [
   'costoVentas',
   'servidores',
   'comisiones',
+  'costoFondeo',
+  'incobrables',
   'impuestosVentas',
   'sueldos',
   'cargasSociales',
@@ -75,6 +81,8 @@ export const NOMBRE_CUENTA: Record<Cuenta, string> = {
   depositos: 'Depósitos en garantía',
   activoFijo: 'Bienes de uso (equipos, obra, vehículos)',
   amortizacionAcumulada: 'Amortización acumulada',
+  cartera: 'Préstamos a clientes (cartera)',
+  previsiones: 'Previsión por incobrables',
   cuentasPorPagar: 'Proveedores a pagar',
   sueldosAPagar: 'Sueldos a pagar',
   cargasAPagar: 'Cargas sociales a pagar',
@@ -84,6 +92,8 @@ export const NOMBRE_CUENTA: Record<Cuenta, string> = {
   ingresosDiferidos: 'Cobrado por adelantado (servicio a prestar)',
   deudaBancaria: 'Préstamos bancarios',
   notasConvertibles: 'Notas convertibles (deuda que se vuelve acciones)',
+  fondosClientes: 'Plata de clientes (depósitos, billeteras, comercios por acreditar)',
+  fondeo: 'Fondeo de la cartera (líneas y fideicomisos)',
   capital: 'Capital aportado',
   resultadosAcumulados: 'Resultados de años anteriores',
   ventas: 'Ventas',
@@ -91,6 +101,8 @@ export const NOMBRE_CUENTA: Record<Cuenta, string> = {
   costoVentas: 'Costo de lo vendido',
   servidores: 'Servidores e infraestructura',
   comisiones: 'Comisiones (tarjetas, apps)',
+  costoFondeo: 'Costo del fondeo (intereses de depósitos y líneas)',
+  incobrables: 'Cargo por incobrables',
   impuestosVentas: 'Ingresos brutos y tasas',
   sueldos: 'Sueldos',
   cargasSociales: 'Cargas sociales y beneficios',
@@ -255,7 +267,7 @@ export function gastoDe(mov: Partial<Record<Cuenta, Centavos>>, cuenta: CuentaGa
 
 export interface EstadoResultados {
   ventas: Centavos;
-  costoDirecto: Centavos; // costo de lo vendido + servidores + comisiones + impuestos sobre ventas
+  costoDirecto: Centavos; // costo de lo vendido + servidores + comisiones + impuestos sobre ventas + fondeo e incobrables
   margenBruto: Centavos;
   gastosOperativos: Centavos; // sueldos, cargas, alquileres, marketing, generales, capacitación, indemnizaciones, otros
   ebitda: Centavos;
@@ -270,7 +282,7 @@ export interface EstadoResultados {
 export function estadoResultados(mov: Partial<Record<Cuenta, Centavos>>): EstadoResultados {
   const g = (c: CuentaGasto) => gastoDe(mov, c);
   const ventas = ingresoDe(mov, 'ventas');
-  const costoDirecto = g('costoVentas') + g('servidores') + g('comisiones') + g('impuestosVentas');
+  const costoDirecto = g('costoVentas') + g('servidores') + g('comisiones') + g('impuestosVentas') + g('costoFondeo') + g('incobrables');
   const margenBruto = ventas - costoDirecto;
   const gastosOperativos =
     g('sueldos') + g('cargasSociales') + g('alquileres') + g('marketing') + g('investigacion') + g('gastosGenerales') +

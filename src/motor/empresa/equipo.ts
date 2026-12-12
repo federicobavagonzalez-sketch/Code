@@ -123,6 +123,11 @@ export function areaDelFundador(p: EstadoPartida, e: Empresa): { area: string; r
       // Quien es médico (o bioquímico) atiende; si no, se ocupa de la facturación a los seguros.
       if (f.conocimiento.salud >= 60) return r(e.rubro === 'laboratorio' ? 'bioquimicos' : 'medicos', Math.min(1, f.conocimiento.salud / 85));
       return r('administracion', 0.5 + f.habilidades.gestion / 200);
+    case 'fintech':
+      // Quien sabe de crédito aprueba los préstamos; en pagos, quien sabe vender sale a buscar comercios; si no, atiende.
+      if (f.conocimiento.fintech >= 50 || f.habilidades.finanzas >= 70) return r('riesgo', 0.5 + Math.max(f.conocimiento.fintech, f.habilidades.finanzas) / 200);
+      if (e.rubro === 'pagos' && f.habilidades.ventas >= 50) return r('comerciales', 0.5 + f.habilidades.ventas / 200);
+      return r('atencion', 0.6 + f.habilidades.gestion / 400);
   }
 }
 

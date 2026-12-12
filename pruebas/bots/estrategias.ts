@@ -19,6 +19,7 @@ import { faseTemporada, inicioTemporada, necesarioAbrirRopa, ubicacionRopa } fro
 import { costoVariable, llegaATiempo, precioPedido } from '../../src/motor/familias/industria';
 import { datosServicios, iaDisponible } from '../../src/motor/familias/servicios';
 import { costoAmpliar, costoEquipo, costoSede, datosSalud, esLaboratorio, obraEquipo } from '../../src/motor/familias/salud';
+import { comisionReferencia, datosFintech, esBanco, esPagos, licenciaActual, liquidezInmovilizada, mora90, patrimonio as patrimonioFintech, requisitosFondeo, tasaDepositosMercado, tasaMercado } from '../../src/motor/familias/fintech';
 import { datosRubro as datosBiotec, etapaDe, gruposDe, MAX_CANDIDATOS, precioReferencia, propio, valorCandidato, velocidades } from '../../src/motor/familias/biotec';
 import { costoDeVidaHoy, costoDeVidaPleno, sueldoBrutoParaVivir } from '../../src/motor/fundador';
 import { aplicarEnEstado, preverFundacion, type Accion, type ConfigEmpresa } from '../../src/motor/simulacion';
@@ -182,7 +183,8 @@ export function fundar(p: EstadoPartida, bot: Bot, pais: PaisId): boolean {
     if (pf.amigos && p.fundador.amigosFamiliaDisponible > 0) {
       const disp = Math.floor(p.fundador.amigosFamiliaDisponible * p.mundo.paises[pais].indicePrecios * 0.6);
       // (un centro de salud o un laboratorio se arma con socios: amigos, familia, otros médicos)
-      const salud = bot.rubro === 'centroMedico' || bot.rubro === 'laboratorio';
+      // (una financiera, una empresa de pagos o un banco también: se presta o se pierde plata antes de ganar)
+      const salud = bot.rubro === 'centroMedico' || bot.rubro === 'laboratorio' || bot.rubro === 'financiera' || bot.rubro === 'pagos' || bot.rubro === 'banco';
       if (disp > 0) cfg.amigos = { monto: salud ? Math.floor(disp * 1.55) : disp, fraccion: salud ? 0.4 : 0.2 };
     }
     // (las ayudas de prueba suman amigos y familia a toda fábrica: acá solo si el perfil acepta socios)
@@ -349,6 +351,23 @@ function arrancar(p: EstadoPartida, bot: Bot, e: Empresa): void {
     fam(p, bot, e, { tipo: 'precio', valor: pf.azar ? bot.az.entre(0.7, 1.5) : pf.precio });
     if (pf.nombre === 'agresivo') fam(p, bot, e, { tipo: 'honorarios', valor: 0.65 });
     if (pf.azar && bot.az.sig() < 0.3) fam(p, bot, e, { tipo: 'horario', valor: 'extendido' });
+  } else if (o.tipo === 'fintech') {
+    // Tasa y comisión según el perfil; el agresivo aprueba a más gente y cobra duro; el ahorrador, al revés.
+    const f = pf.azar ? bot.az.entre(0.8, 1.3) : pf.precio;
+    const corrimiento = pf.nombre === 'agresivo' ? -40 : pf.nombre === 'ahorrador' ? 40 : pf.azar ? Math.round(bot.az.entre(-80, 80)) : 0;
+    for (const pr of datosFintech(e).productos) {
+      const pol = o.politicas[pr.id];
+      fam(p, bot, e, { tipo: 'politica', producto: pr.id, tasa: tasaMercado(p, e, pr) * f, puntajeMinimo: pol.puntajeMinimo + corrimiento });
+    }
+    if (pf.nombre === 'agresivo') fam(p, bot, e, { tipo: 'cobranza', valor: 'agresiva' });
+    if (esPagos(e)) {
+      fam(p, bot, e, { tipo: 'comision', valor: comisionReferencia(p, e, o.plazoAcreditacion) * f });
+      // Uno que salga a la calle a buscar comercios (si el fundador no vende).
+      if (p.fundador.habilidades.ventas < 50) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'comerciales', objetivo: 1 });
+    }
+    if (esBanco(e)) {
+      fam(p, bot, e, { tipo: 'tasaDepositos', valor: tasaDepositosMercado(p, e) * (2 - f) });
+    }
   } else if (o.tipo === 'servicios') {
     // Tarifas según el perfil; el azaroso prueba otra forma de cobrar y a veces se especializa.
     const f = pf.azar ? bot.az.entre(0.8, 1.3) : pf.precio;
@@ -484,9 +503,11 @@ export function mensual(p: EstadoPartida, bot: Bot): void {
   if (!e) return;
   bot.meses++;
   const u = ultimos(e, 3);
-  const c = caja(e.libro);
-  const mesesCaja = u.gastos > 0 ? c / u.gastos : 99;
   const o = e.operacion;
+  // En una fintech, la plata de los clientes (depósitos, lo que se les debe a los comercios) no es tuya.
+  // (en un banco, lo propio es a lo sumo el patrimonio: el resto de la caja son depósitos)
+  const c = o.tipo !== 'fintech' ? caja(e.libro) : esBanco(e) ? Math.min(caja(e.libro), Math.max(0, patrimonioFintech(e))) : caja(e.libro) - liquidezInmovilizada(p, e);
+  const mesesCaja = u.gastos > 0 ? c / u.gastos : 99;
   const carga = familiaDe(e).sobrecarga(p, e);
 
   if (pf.tramposo) trampas(p, bot, e);
@@ -642,6 +663,8 @@ export function mensual(p: EstadoPartida, bot: Bot): void {
     biotecMensual(p, bot, e, mesesCaja);
   } else if (o.tipo === 'salud') {
     saludMensual(p, bot, e, mesesCaja, carga);
+  } else if (o.tipo === 'fintech') {
+    fintechMensual(p, bot, e, mesesCaja, carga);
   } else if (o.tipo === 'servicios') {
     // Gente de cada nivel según lo que piden los proyectos (con poca caja no se suma a nadie).
     // (sin despedir por un mes flojo: indemnizar y volver a buscar cuesta más que esperar el próximo proyecto)
@@ -773,6 +796,57 @@ export function mensual(p: EstadoPartida, bot: Bot): void {
  * más cuando no hay dónde atender, equipos (los del laboratorio en comodato; los de imágenes en cuotas) y, cuando
  * el negocio da plata, la acreditación y otra sede (un punto de extracción, en el laboratorio).
  */
+function fintechMensual(p: EstadoPartida, bot: Bot, e: Empresa, mesesCaja: number, carga: Record<string, number>): void {
+  const pf = bot.perfil;
+  const o = e.operacion;
+  if (o.tipo !== 'fintech') return;
+  const D = datosFintech(e);
+  const u = ultimos(e, 3);
+  const maxi = (id: string) => ((mesesCaja > 3 || u.ebitda > 0) && u.ebitda > -u.gastos * 0.3 ? 400 : Math.max(0, personas(area(e, id))));
+  // Gente según la carga: analistas, cobranzas, atención, sistemas y cumplimiento (sin sumar si se pierde mucha plata).
+  for (const id of ['riesgo', 'cobranzas', 'atencion', 'tecnologia', 'cumplimiento']) {
+    if (!e.equipo.areas.some((a) => a.id === id)) continue;
+    const minimo = 0;
+    ajustarArea(p, bot, e, id, carga[id] ?? 0, minimo, maxi(id));
+  }
+  // Vendedores a comercios: uno más cuando el negocio no pierde mucho y hay caja para un año de su sueldo.
+  if (esPagos(e)) {
+    const v = area(e, 'comerciales');
+    const costo = sueldoArea(p, e, v) * 1.35;
+    if (pf.expandir && mesesCaja > 8 && caja(e.libro) > costo * 12 && u.ebitda > -costo) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'comerciales', objetivo: v.objetivo + 1 });
+    else if (mesesCaja < 2 && bot.meses >= 6 && v.objetivo > 1 && u.ebitda < 0) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'comerciales', objetivo: v.objetivo - 1 });
+    const fraude = o.meses.slice(-3).reduce((s, m) => s + m.fraude, 0) / Math.max(1, o.meses.slice(-3).reduce((s, m) => s + m.tpv, 0));
+    if (fraude > 0.001 && o.antifraude < 3 && mesesCaja > 6) fam(p, bot, e, { tipo: 'antifraude' });
+    if (bot.meses % 6 === 0) fam(p, bot, e, { tipo: 'comision', valor: comisionReferencia(p, e, o.plazoAcreditacion) * (pf.azar ? bot.az.entre(0.8, 1.3) : pf.precio) });
+  }
+  // Si la mora se dispara, se endurece la aprobación; si está muy baja y sobra plata, se afloja.
+  const m = mora90(o);
+  for (const pr of D.productos) {
+    const pol = o.politicas[pr.id];
+    if (!pol.activo) continue;
+    if (m > (esBanco(e) ? 0.05 : 0.1) && pol.puntajeMinimo < 760) fam(p, bot, e, { tipo: 'politica', producto: pr.id, puntajeMinimo: pol.puntajeMinimo + 20 });
+    else if (m < 0.02 && o.semana.sinFondeo === 0 && pol.puntajeMinimo > 520 && pf.nombre !== 'ahorrador' && bot.meses > 12) fam(p, bot, e, { tipo: 'politica', producto: pr.id, puntajeMinimo: pol.puntajeMinimo - 10 });
+    // La tasa sigue al mercado (la del banco central se mueve).
+    if (bot.meses % 6 === 0) fam(p, bot, e, { tipo: 'politica', producto: pr.id, tasa: tasaMercado(p, e, pr) * (pf.azar ? bot.az.entre(0.8, 1.3) : pf.precio) });
+  }
+  // Fondeo: quien acepta deuda pide la línea (y después el fideicomiso) en cuanto se lo dan.
+  if (pf.deuda !== 'nunca' && !esPagos(e)) {
+    for (const f of o.fondeos) if (f.estado === 'no' && !requisitosFondeo(p, e, o, f.id)) fam(p, bot, e, { tipo: 'fondeo', id: f.id, activo: true });
+  }
+  // Productos nuevos cuando el negocio gana.
+  const anio = ultimos(e, 12);
+  if (pf.expandir && anio.meses >= 12 && anio.ebitda > 0 && mesesCaja > 6) {
+    const pr = D.productos.find((x) => !o.politicas[x.id].activo && (!x.paraEmpresas || personas(area(e, 'oficiales')) > 0) && (!x.paraComercios || Object.values(o.comercios).reduce((a, b) => a + b, 0) > 200));
+    if (pr) fam(p, bot, e, { tipo: 'politica', producto: pr.id, activo: true });
+    if (esBanco(e) && D.productos.some((x) => x.paraEmpresas) && personas(area(e, 'oficiales')) === 0) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'oficiales', objetivo: 1 });
+  }
+  // Licencia propia cuando el patrimonio alcanza y la caja banca el trámite con holgura.
+  const prop = D.licencias.find((l) => l.id !== 'socio' && l.id !== o.licencia.actual);
+  if (pf.expandir && prop && !o.licencia.tramite && licenciaActual(e, o).id === 'socio' && patrimonioFintech(e) > deUSD(p, e.pais, prop.capitalMinimoUSD) * 1.2 && caja(e.libro) > desdeUSD(p, e.pais, prop.costoUSD[e.pais], 'servicios') * 4) fam(p, bot, e, { tipo: 'licencia', id: prop.id });
+  // Un banco que gana abre sucursales.
+  if (esBanco(e) && pf.expandir && anio.ebitda > 0 && mesesCaja > 12 && o.sucursales.length < 6 && bot.meses % 12 === 0) fam(p, bot, e, { tipo: 'sucursal', ciudadId: e.ciudad });
+}
+
 function saludMensual(p: EstadoPartida, bot: Bot, e: Empresa, mesesCaja: number, carga: Record<string, number>): void {
   const pf = bot.perfil;
   const o = e.operacion;

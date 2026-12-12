@@ -7,7 +7,7 @@
 | 0 | Plan, sin código | **Aprobada** (2026-12-09) |
 | 1 | Primer juego jugable (SaaS, aires, restaurante) | **Terminada** (2026-12-09); OK para seguir ("segui") |
 | 2 | Financiamiento completo | **Terminada** (2026-12-10) |
-| 3 | Más rubros (en 4 tandas: A, B, C, D) | **Tanda A terminada** (2026-12-11: 14 rubros jugables); **tanda B en curso** (partes 1 y 2 listas: 19 rubros jugables) |
+| 3 | Más rubros (en 4 tandas: A, B, C, D) | **Tanda A terminada** (2026-12-11: 14 rubros jugables); **tanda B en curso** (partes 1 a 3 listas: 22 rubros jugables) |
 | 4 | Bolsa | Pendiente |
 | 5 | Patrimonio y ranking | Pendiente |
 | 6 | Comprar y vender empresas | Pendiente |
@@ -708,6 +708,54 @@ pasaron las invariantes.
 
 Límites conocidos: las estrategias con inversores en salud de EE. UU. llegan a decenas de millones quizás demasiado
 rápido (revisar en la parte 7); arrancar en Nueva York pide socios o un préstamo además de los ahorros.
+
+### Parte 3 — fintech y bancos: financiera, empresa de pagos y banco (2026-12-12)
+
+Familia nueva `fintech` (`src/motor/familias/fintech.ts`), con tres rubros que son solo datos
+(`src/datos/rubros/financiera.ts`, `pagos.ts`, `banco.ts`). Lo propio: **la plata que se mueve no es tuya** y el
+negocio se gana o se pierde con el riesgo.
+
+- **Préstamos por tandas**: cada mes es una "tanda" (cohorte) que se sigue semana a semana: al día, 30, 60 y 90
+  días de atraso, lo que se da por perdido (castigo) y lo que se recupera después. La previsión se ajusta sola.
+- **Política de crédito**: puntaje mínimo y tasa por producto. Aflojar el puntaje aprueba más pero trae más mora;
+  cobrar caro atrae a los que no consiguen en otro lado (selección adversa). El buró se paga por cada consulta.
+  Analistas de riesgo y un modelo propio que mejora con datos; cobranza amable, firme o agresiva (recupera más,
+  pero trae quejas y multas).
+- **De dónde sale la plata**: capital propio, línea de un banco y fideicomiso (piden cartera, historia y mora baja;
+  si la mora se dispara, te cortan y hay que devolver en dos meses). Se presta de a poco y siempre queda un colchón
+  de caja (gastos fijos, cuotas e impuestos).
+- **Empresa de pagos**: comercios de barrio (vendedores en la calle y terminales), tiendas online y cadenas grandes
+  (solo con licencia propia). Comisión contra la del mercado, plazo de acreditación (si les pagás antes que la
+  tarjeta, ponés la plata vos), fraude y contracargos, billetera, préstamos a comercios que se cobran reteniendo ventas.
+- **Banco**: depósitos que se acercan a lo que la gente quiere tener con vos según tu tasa y la confianza, encaje
+  quieto en el banco central, capital mínimo sobre la cartera (debajo, no podés prestar), corridas, sucursales y
+  venta de cartera con descuento.
+- **Licencias**: arrancar con la de un socio (rápido, pero se queda con una parte) o tramitar la propia (cara y lenta).
+- **Regulador**: con plata de clientes adentro, seis meses de patrimonio negativo y te cierra. Multas por antilavado
+  si cumplimiento no da abasto (con licencia de socio, el socio hace parte de los controles).
+- 12 sucesos propios (sube la mora, tope a las tasas y su liberación, ataque de fraude, multa por lavado, el
+  regulador pide más capital, corrida, te cortan el fondeo, caída del sistema, denuncia por cobranza, una cadena
+  se va, nota de prensa), 15 términos nuevos del glosario, pantalla "Cartera y riesgo" / "Cobros" / "Banco" y
+  escena propia (pantallas con la curva de mora, bóveda, puestos de comercios).
+
+Calibración (bots, hasta 30 años, 2–3 semillas, 9 estrategias). Lo que encontraron y se corrigió:
+- Los bots contaban como propia la plata de los clientes (depósitos, lo que se les debe a los comercios) y se
+  pagaban sueldos y contrataban con ella. Ahora miran solo lo propio.
+- A los comercios se les pagaba en la misma semana antes de que entrara la plata de la tarjeta: con el mismo plazo
+  que la tarjeta, siempre "faltaba" plata. Ahora se les paga al empezar la semana siguiente.
+- La financiera se quedaba sin caja para la cuota de su préstamo (prestaba todo): el colchón ahora incluye cuotas e impuestos.
+- Conseguir clientes por comparadores costaba US$ 500 por préstamo de US$ 3.000; ahora unos US$ 170. La inscripción
+  argentina de una financiera costaba como una licencia: ahora unos US$ 4.000.
+- La empresa de pagos sin área de cobranzas se rompía al prestarles a comercios (error real, corregido).
+- Pagos crecía sin techo: ahora podés ganar como mucho una porción del mercado (los grandes ya están).
+
+Resultado: la financiera es un negocio chico y peleado (en EE. UU. muchas quiebran; las que aguantan llegan a cientos
+de miles); la empresa de pagos es el gran premio si se cobra bien (en la Argentina, cientos de millones a 30 años;
+cobrar más barato que la tarjeta quiebra en meses); el banco necesita una familia con plata y crece lento, pero
+puede ser enorme. Ninguna estrategia gana siempre y todo pasó las invariantes.
+
+Límites conocidos: el banco y pagos en la Argentina dan fortunas grandes a 30 años (debajo del tope, pero revisar en
+la parte 7); el "ahorrador" no llega a fundar pagos; los bots no ponen capital cuando el regulador avisa.
 
 ## Lista "Cómo sé que está bien hecho" — estado al cerrar la Fase 3 (tanda A)
 

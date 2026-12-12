@@ -19,6 +19,7 @@ import { FAMILIA_INDUSTRIA } from './industria';
 import { FAMILIA_BIOTEC } from './biotec';
 import { FAMILIA_SERVICIOS } from './servicios';
 import { FAMILIA_SALUD } from './salud';
+import { FAMILIA_FINTECH } from './fintech';
 
 export const FAMILIAS: Record<FamiliaId, ModuloFamilia> = {
   software: FAMILIA_SOFTWARE,
@@ -30,6 +31,7 @@ export const FAMILIAS: Record<FamiliaId, ModuloFamilia> = {
   biotec: FAMILIA_BIOTEC,
   servicios: FAMILIA_SERVICIOS,
   salud: FAMILIA_SALUD,
+  fintech: FAMILIA_FINTECH,
 };
 
 /** Rubros con un módulo propio dentro de su familia. */

@@ -1,7 +1,7 @@
 // Tipos de los archivos de datos. Solo describen la forma de los datos: no hay lógica acá.
 
 export type PaisId = 'AR' | 'US';
-export type FamiliaId = 'software' | 'hogar' | 'gastronomia' | 'comercio' | 'online' | 'industria' | 'biotec' | 'servicios' | 'salud';
+export type FamiliaId = 'software' | 'hogar' | 'gastronomia' | 'comercio' | 'online' | 'industria' | 'biotec' | 'servicios' | 'salud' | 'fintech';
 export type RubroId =
   | 'saas'
   | 'licencias'
@@ -22,7 +22,10 @@ export type RubroId =
   | 'agencia'
   | 'aMedida'
   | 'centroMedico'
-  | 'laboratorio';
+  | 'laboratorio'
+  | 'financiera'
+  | 'pagos'
+  | 'banco';
 export type Segmento = 'barato' | 'intermedio' | 'premium';
 export type Habilidad = 'tecnica' | 'ventas' | 'gestion' | 'finanzas' | 'liderazgo';
 export type MonedaId = 'ARS' | 'USD';
@@ -77,7 +80,12 @@ export type PuestoId =
   | 'tecnicoLaboratorio'
   | 'enfermero'
   | 'extraccionista'
-  | 'directorMedico';
+  | 'directorMedico'
+  | 'analistaRiesgo'
+  | 'gestorCobranzas'
+  | 'oficialCumplimiento'
+  | 'oficialCuentas'
+  | 'directorRiesgo';
 
 export interface DatosCiudad {
   id: string;
@@ -1259,6 +1267,160 @@ export interface DatosRubroSalud extends DatosRubroBase {
   /** Lo que cobra un laboratorio de afuera por hacerte un estudio que no podés hacer (parte del arancel particular). */
   derivarTerceros: number;
   mercadoUSD: number;
+}
+
+// ---------- Fintech y bancos ----------
+
+/** Una franja de puntaje crediticio de quienes piden un préstamo. */
+export interface DatosBandaPuntaje {
+  /** Puntaje desde el que empieza la franja (300 a 850). */
+  desde: number;
+  /** Parte de los que piden que cae en esta franja. */
+  parte: number;
+  /** Probabilidad de que no pague en un año, con la economía normal (EE. UU.). */
+  incumplimiento: number;
+}
+
+/** Un producto de crédito: préstamos personales, a empresas o a comercios. */
+export interface DatosProductoCredito {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  /** Monto promedio de cada préstamo (US$ de 2026). */
+  montoUSD: number;
+  /** Plazos que se pueden ofrecer, en meses. */
+  plazos: number[];
+  plazoInicial: number;
+  /** Tasa anual de mercado: la tasa de referencia del país más esta diferencia. */
+  spreadMercado: Record<PaisId, number>;
+  /** Cuántas veces el riesgo de la tabla de puntajes (los comercios que pagan con sus ventas, menos). */
+  riesgoRelativo: number;
+  /** Cargo de otorgamiento (parte del préstamo que se cobra al darlo). */
+  cargoOtorgamiento: number;
+  /** Solicitudes por año cada mil adultos (o comercios) que te conocen. */
+  solicitudesPorMil: number;
+  /** Solicitudes que revisa un analista por semana (sin modelo automático). */
+  solicitudesAnalista: number;
+  /** Si es para tus comercios (pagos): se ofrece a los comercios que cobran con vos. */
+  paraComercios?: boolean;
+  /** Para empresas: necesita oficiales de cuentas que las visiten. */
+  paraEmpresas?: boolean;
+  /** Lo que ya está disponible al fundar. */
+  inicial: boolean;
+}
+
+/** Cómo se fondea la cartera además del capital propio. */
+export interface DatosFondeo {
+  id: 'linea' | 'fideicomiso';
+  nombre: string;
+  descripcion: string;
+  /** Hasta cuántas veces el patrimonio de la empresa presta este fondeo. */
+  multiploPatrimonio: number;
+  /** Tasa: la de referencia más esto. */
+  spread: Record<PaisId, number>;
+  /** Cartera mínima para conseguirlo (US$) y meses de historia. */
+  carteraMinimaUSD: number;
+  mesesHistoria: number;
+  /** Mora a 90 días máxima que acepta. */
+  moraMaxima: number;
+  /** Costo de armarlo (US$). */
+  costoUSD: number;
+}
+
+/** Licencia con la que trabajás: la de otro (socio) o la tuya. */
+export interface DatosLicencia {
+  id: 'socio' | 'propia' | 'banco';
+  nombre: string;
+  descripcion: string;
+  /** Costo del trámite (abogados, auditorías, sistemas) en US$. */
+  costoUSD: Record<PaisId, number>;
+  semanas: Record<PaisId, number>;
+  /** Capital mínimo que exige el regulador (US$). */
+  capitalMinimoUSD: number;
+  /** Lo que se queda el socio: parte de lo prestado o de lo cobrado, por año sobre los saldos. */
+  comisionSocio: number;
+  /** Cuánto más confían los clientes (depósitos, comercios grandes). */
+  confianza: number;
+}
+
+/** Comercios que cobran con vos (pagos). */
+export interface DatosSegmentoComercio {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  /** Lo que cobra cada comercio por mes con tarjeta y QR (US$). */
+  tpvMesUSD: number;
+  /** Comercios de este tipo cada mil habitantes. */
+  porMil: number;
+  /** Cuánto le importa la comisión (elasticidad) y que la plata llegue rápido. */
+  elasticidad: number;
+  sensibilidadPlazo: number;
+  /** Se ganan con vendedores en la calle (con terminal) o integrándose a su tienda online. */
+  canal: 'calle' | 'online' | 'grandes';
+  /** Se van por mes con una comisión de mercado. */
+  bajaMensual: number;
+}
+
+export interface DatosRubroFintech extends DatosRubroBase {
+  tipo: 'financiera' | 'pagos' | 'banco';
+  productos: DatosProductoCredito[];
+  bandas: DatosBandaPuntaje[];
+  fondeos: DatosFondeo[];
+  licencias: DatosLicencia[];
+  /** Licencia con la que se arranca en cada país. */
+  licenciaInicial: Record<PaisId, 'socio' | 'propia'>;
+  /** Cuánto más riesgosos son los deudores del país que los de la tabla (EE. UU. = 1). */
+  riesgoPais: Record<PaisId, number>;
+  /** Pagos: comercios, lo que cobran las tarjetas, el procesador y lo que tarda en pagarte la red. */
+  comercios?: DatosSegmentoComercio[];
+  costoRed?: Record<PaisId, number>;
+  /** Comisión de mercado al comercio para el plazo típico del país. */
+  comisionMercado?: Record<PaisId, number>;
+  /** Plazo típico en que acreditan los demás (semanas) y en que te paga la red. */
+  plazoMercado?: Record<PaisId, number>;
+  semanasRed?: Record<PaisId, number>;
+  procesadorPorTransaccion?: number;
+  /** Venta promedio con tarjeta (US$) para contar transacciones. */
+  ticketUSD?: number;
+  /** Terminal que se entrega a cada comercio nuevo de la calle (US$) y lo que se cobra por mes de alquiler. */
+  terminalUSD?: number;
+  alquilerTerminalUSD?: number;
+  /** Fraude como parte de lo cobrado, sin prevención. */
+  fraudeBase?: number;
+  /** Saldo que dejan los usuarios en la billetera, como parte de lo que se cobra por mes. */
+  saldoBilletera?: Record<PaisId, number>;
+  /** Banco: clientes, saldo promedio de cada cuenta y lo que se paga a los ahorristas. */
+  saldoCuentaUSD?: number;
+  /** Parte de los depósitos que hay que dejar inmovilizada en el banco central (encaje). */
+  encaje?: Record<PaisId, number>;
+  /** Sucursal: lo que cuesta abrirla, su alquiler y la gente que atrae. */
+  sucursal?: { obraUSD: number; alquilerMesUSD: number; semanasObra: number; clientesMes: number };
+  /** Capital sobre activos que exige el regulador. */
+  capitalExigido: Record<PaisId, number>;
+  /** Sistema central (préstamos, cuentas o pagos) que se alquila: por mes y por cliente activo (US$). */
+  plataformaMesUSD: number;
+  plataformaPorClienteUSD: number;
+  /** Lo que cuesta consultar el historial crediticio de cada solicitud (US$). */
+  consultaBuroUSD: number;
+  /** Clientes (deudores o comercios) que atiende por semana una persona de atención. */
+  clientesPorAtencion: number;
+  /** Cuentas en mora que maneja un gestor de cobranzas. */
+  cuentasPorGestor: number;
+  /** Volumen (US$ por mes) que sostiene cada desarrollador sin caídas (pagos) y clientes por desarrollador (préstamos y cuentas). */
+  volumenPorDesarrollador: number;
+  clientesPorDesarrollador: number;
+  /** Banco: comisiones por cliente por mes (mantenimiento y lo que cobra la tarjeta de débito), US$. */
+  comisionesClienteMesUSD?: number;
+  /** Lo que se les paga a los usuarios por la plata que dejan en la billetera, como parte de la tasa de referencia. */
+  remuneracionBilletera?: Record<PaisId, number>;
+  /** Clientes por cada persona de cumplimiento (antilavado) que el regulador espera. */
+  clientesPorCumplimiento: number;
+  /** Inversión inicial: sistemas, programa antilavado, abogados (US$). */
+  inversionInicialUSD: number;
+  /** Puntaje y tasa con que se arranca. */
+  puntajeInicial: number;
+  mercadoUSD: number;
+  calidadCompetidores: [number, number];
 }
 
 export interface DatosPlato {
