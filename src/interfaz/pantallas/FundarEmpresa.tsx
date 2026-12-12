@@ -34,6 +34,8 @@ const QUE_TIENE: Partial<Record<RubroId, string>> = {
   consultora: 'Vendés horas de gente que sabe: juniors que hacen el análisis, seniors que lo dirigen y gerentes que venden y atienden al cliente. Cada pedido pide una propuesta, que lleva horas y se puede perder. Cobrás por hora, a precio cerrado o atado al resultado. Clave: tener a la gente ocupada facturando (sin quemarla), ganar propuestas sin regalar precio y que los clientes vuelvan.',
   agencia: 'Una agencia de publicidad: creativos, diseñadores y ejecutivos de cuentas. Cobrás un abono por cuenta y campañas por proyecto, y podés comprar los medios de tus clientes con comisión (mucha plata que pasa por tus manos: si un cliente no paga, los medios te cobran igual). Clave: retener las cuentas, ganar concursos y que una sola marca no sea medio negocio.',
   aMedida: 'Una empresa que desarrolla software por encargo: sistemas, apps y equipos de programadores que trabajan para otros. Desde Argentina podés venderle al exterior en dólares (sin IVA, pero compitiendo con el mundo). Clave: la pirámide de juniors y seniors, presupuestar bien las horas (un proyecto cerrado que se pasa lo pagás vos) y que los equipos que alquilás se renueven.',
+  centroMedico: 'Consultorios, médicos (de planta o que cobran un porcentaje), enfermería y, si podés pagarlos, equipos de imágenes. La mayoría de los pacientes viene con prepaga o seguro: hay que entrar en sus cartillas, que pagan menos y tarde. Clave: tener médicos donde hay demanda y cobrar lo que se factura.',
+  laboratorio: 'Un laboratorio de análisis: extracción, analizadores (comprados o prestados a cambio de reactivos) y bioquímicos que firman. Lo que no hacés en casa lo derivás y lo pagás. Cobrás a seguros y al Estado, a meses. Clave: volumen, reactivos y puntos de extracción.',
   ropa: 'Un local a la calle con vidriera, vendedores y una colección que hay que encargar meses antes sin saber si va a gustar. Lo que no se vende se rebaja y lo que sobra se liquida. Clave: acertar con la moda, comprar la cantidad justa y rebajar a tiempo.',
 };
 
@@ -396,6 +398,8 @@ export function FundarEmpresa() {
                   ? 'Importan cuántas casas y comercios hay y los sueldos. Después podés abrir en otras ciudades; la central atiende a todas.'
                 : rubro === 'marcaOnline'
                   ? 'Vendés a todo el país por internet: la ciudad solo cambia los sueldos y dónde está la oficina.'
+                : r.familia === 'salud'
+                  ? 'Importa cuánta gente vive cerca y los alquileres. Después podés abrir otras sedes en otras ciudades.'
                 : r.familia === 'servicios'
                   ? 'Tus clientes están en todo el país (y afuera): la ciudad cambia los sueldos y lo que cuesta la oficina.'
                 : fabrica

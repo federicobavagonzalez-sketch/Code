@@ -3,7 +3,7 @@
 // Lo propio: el costo por estudio cae con el volumen (los controles de los equipos se pagan igual),
 // los equipos se pueden recibir prestados a cambio de comprar los reactivos, y se procesa todo en un lugar.
 
-import type { DatosPagador, DatosRubroSalud } from '../tipos';
+import type { DatosRubroSalud } from '../tipos';
 import { PAGADORES_SALUD } from './centro-medico';
 
 export const RUBRO_LABORATORIO: DatosRubroSalud = {
@@ -18,9 +18,9 @@ export const RUBRO_LABORATORIO: DatosRubroSalud = {
     { id: 'convenios', nombre: 'Pacientes y otros laboratorios', descripcion: 'Además procesás muestras que te mandan clínicas y laboratorios chicos, a precio de volumen.' },
   ],
   clientes: [
-    { id: 'particulares', nombre: 'Solo particulares', descripcion: 'Sin seguros: cobrás lo que pedís, pero vienen pocos.' },
     { id: 'seguros', nombre: 'Particulares y seguros', descripcion: 'Entrás en las cartillas de los seguros privados.' },
     { id: 'todos', nombre: 'Particulares, seguros y Estado', descripcion: 'También jubilados y programas públicos: más volumen, arancel más bajo.' },
+    { id: 'particulares', nombre: 'Solo particulares', descripcion: 'Sin seguros: cobrás lo que pedís, pero vienen pocos.' },
   ],
   elasticidad: { barato: -1.8, intermedio: -1.5, premium: -1.0 },
   pesoSegmento: { barato: 0.4, intermedio: 0.45, premium: 0.15 },
@@ -72,7 +72,9 @@ export const RUBRO_LABORATORIO: DatosRubroSalud = {
   ],
   pagadores: [
     // Los seguros y el Estado pagan un análisis mucho peor que una consulta: en EE. UU., una fracción del precio de lista.
-    ...PAGADORES_SALUD.map((g): DatosPagador => (g.id === 'seguros' ? { ...g, arancel: { AR: 0.65, US: 0.8 } } : g.id === 'estado' ? { ...g, arancel: { AR: 0.4, US: 0.45 } } : g)),
+    PAGADORES_SALUD[0],
+    { ...PAGADORES_SALUD[1], arancel: { AR: 0.65, US: 0.8 } },
+    { ...PAGADORES_SALUD[2], arancel: { AR: 0.4, US: 0.45 } },
     {
       id: 'terceros',
       nombre: { AR: 'Otros laboratorios y clínicas', US: 'Otros laboratorios y clínicas' },

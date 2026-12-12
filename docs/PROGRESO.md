@@ -7,7 +7,7 @@
 | 0 | Plan, sin código | **Aprobada** (2026-12-09) |
 | 1 | Primer juego jugable (SaaS, aires, restaurante) | **Terminada** (2026-12-09); OK para seguir ("segui") |
 | 2 | Financiamiento completo | **Terminada** (2026-12-10) |
-| 3 | Más rubros (en 4 tandas: A, B, C, D) | **Tanda A terminada** (2026-12-11: 14 rubros jugables); **tanda B en curso** (parte 1 lista: 17 rubros jugables) |
+| 3 | Más rubros (en 4 tandas: A, B, C, D) | **Tanda A terminada** (2026-12-11: 14 rubros jugables); **tanda B en curso** (partes 1 y 2 listas: 19 rubros jugables) |
 | 4 | Bolsa | Pendiente |
 | 5 | Patrimonio y ranking | Pendiente |
 | 6 | Comprar y vender empresas | Pendiente |
@@ -674,6 +674,40 @@ exporta puede llegar a US$ 5–10 millones. Ninguna estrategia gana siempre.
 
 Límites conocidos: la agencia en EE. UU. con trasfondo vendedor es la más fácil del juego (habría que revisarlo en el
 pulido de la tanda); los bots no saben achicar la firma a tiempo (muchas "quiebras" en la Argentina son por eso).
+
+### Parte 2 — salud: centro médico y laboratorio (2026-12-12)
+
+Familia nueva `salud` (`src/motor/familias/salud.ts`), con dos rubros que son solo datos
+(`src/datos/rubros/centro-medico.ts`, `laboratorio.ts`). Lo propio de la salud es que **el que se atiende casi nunca es el que paga**:
+
+- **Quién paga**: particulares (pagan en el momento, al precio que pongas), seguros privados / prepagas (pagan su
+  arancel, semanas después, y rechazan parte de lo facturado si la administración no da abasto) y el Estado
+  (Medicare y Medicaid / PAMI: mucho volumen, arancel bajo, pago lento). Entrar en la cartilla de cada uno lleva un
+  trámite; en la Argentina los aranceles se atrasan con la inflación y se renegocian en enero. Opción de cápita.
+- **Médicos**: de planta (sueldo fijo, atienden más rápido, se quedan) o por prestación (se llevan un porcentaje y
+  cobran cuando cobra el centro; si ganan poco, se van). Especialidades con distinta escasez. Enfermería, recepción
+  y administración ponen el techo de pacientes.
+- **Equipos**: ecógrafo, rayos, mamógrafo, tomógrafo y resonador (centro); química, hematología, inmunoensayo,
+  microbiología y biología molecular (laboratorio). Al contado, en cuotas o en comodato (el proveedor presta el equipo
+  y cobra más caro cada reactivo). Sin el equipo, el estudio se deriva y se pierde parte del paciente.
+- **Laboratorio**: los extraccionistas atienden, los técnicos procesan, los bioquímicos validan; lo que no se hace
+  en casa se deriva a terceros. Crece abriendo puntos de extracción.
+- **Sedes**: obra y habilitación antes de abrir, consultorios que se amplían, horario comercial, extendido o
+  guardia 24 h; acreditación de calidad (mejores aranceles, menos rechazos).
+- **Previsión al fundar**: en salud mira 40 semanas y no se conforma con la primera venta: avisa si la caja se acaba
+  antes de que los cobros a los seguros alcancen para los gastos.
+- 10 sucesos propios (un seguro baja el arancel o deja de derivar, mala praxis, epidemia, equipo roto, renuncia un
+  médico, inspección, faltan enfermeros, aranceles atrasados, nota elogiosa). Pantalla "Centro de salud" /
+  "Laboratorio" con tablas que en el celular pasan a fichas, escena propia, 7 términos nuevos del glosario y
+  trasfondo "años en un hospital" recomendado.
+
+Calibración (bots de 30 años, 3 semillas, 9 estrategias): el centro médico en la Argentina sobrevive manejado con
+cuidado (los agresivos quiebran); en EE. UU. es un buen negocio que crece por sedes. El laboratorio argentino es
+difícil (reactivos en dólares y aranceles atrasados): muchas estrategias quiebran en pocos años. Todos los casos
+pasaron las invariantes.
+
+Límites conocidos: las estrategias con inversores en salud de EE. UU. llegan a decenas de millones quizás demasiado
+rápido (revisar en la parte 7); arrancar en Nueva York pide socios o un préstamo además de los ahorros.
 
 ## Lista "Cómo sé que está bien hecho" — estado al cerrar la Fase 3 (tanda A)
 

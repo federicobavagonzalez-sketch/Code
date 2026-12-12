@@ -1148,7 +1148,7 @@ function escena(_p: EstadoPartida, e: Empresa): DescripcionEscena {
   const etapa = abiertas.length === 0 ? 0 : abiertas.length >= 4 ? 4 : abiertas.length >= 2 ? 3 : consultorios > 5 || equiposCaros > 0 ? 2 : 1;
   const lugares = lab
     ? ['Laboratorio en obra', 'Un laboratorio chico', 'Laboratorio con equipos propios', 'Laboratorio y puntos de extracción', 'Una red de laboratorios']
-    : ['Centro en obra', 'Un consultorio', 'Centro médico con imágenes', 'Varios centros', 'Una red de salud'];
+    : ['Centro en obra', 'Un centro chico', 'Centro médico con imágenes', 'Varios centros', 'Una red de salud'];
   const uso = limitar(o.semana.usoConsultorios, 0, 1);
   const prest = Object.values(o.prestadores).reduce((s, x) => s + x.cantidad, 0);
   const roles = lab

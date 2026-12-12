@@ -29,13 +29,15 @@ export function configEmpresa(p: EstadoPartida, rubro: RubroId, aporteFraccion =
     sociedad: pais === 'AR' ? 'sas' : 'llc',
     aporte: Math.floor(p.fundador.caja * aporteFraccion),
     // Una fábrica no se arma con los ahorros solos: se suman amigos y familia.
-    ...(rubro === 'electrodomesticos' || rubro === 'indumentaria' || rubro === 'centroMedico' || rubro === 'laboratorio' ? { amigos: { monto: Math.floor(p.fundador.amigosFamiliaDisponible * p.mundo.paises[pais].indicePrecios * (rubro === 'laboratorio' || rubro === 'centroMedico' ? 0.95 : 0.6)), fraccion: 0.4 } } : {}),
+    ...(rubro === 'electrodomesticos' || rubro === 'indumentaria' || rubro === 'centroMedico' || rubro === 'laboratorio' ? { amigos: { monto: Math.floor(Math.min(p.fundador.amigosFamiliaDisponible * p.mundo.paises[pais].indicePrecios * (rubro === 'laboratorio' || rubro === 'centroMedico' ? 0.95 : 0.6), rubro === 'laboratorio' || rubro === 'centroMedico' ? p.fundador.caja * aporteFraccion * 0.6 : Infinity)), fraccion: 0.4 } } : {}),
   };
   return { ...base, ...extra };
 }
 
-export function partidaCon(rubro: RubroId, semilla: string, pais: PaisId = 'AR', trasfondo = 'heredero', aporteFraccion = 0.9): EstadoPartida {
-  const p = nuevaPartida({ semilla, nombre: 'Sam Prueba', pais, trasfondo });
+export function partidaCon(rubro: RubroId, semilla: string, pais: PaisId = 'AR', trasfondo?: string, aporteFraccion = 0.9): EstadoPartida {
+  // (un centro de salud o un laboratorio lo arma alguien del rubro)
+  const t = trasfondo ?? (rubro === 'centroMedico' || rubro === 'laboratorio' ? 'medico' : 'heredero');
+  const p = nuevaPartida({ semilla, nombre: 'Sam Prueba', pais, trasfondo: t });
   const r = aplicarEnEstado(p, { tipo: 'fundarEmpresa', config: configEmpresa(p, rubro, aporteFraccion) });
   if (!r.ok) throw new Error(`No se pudo fundar: ${r.mensaje}`);
   return p;

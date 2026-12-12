@@ -61,9 +61,9 @@ export const RUBRO_CENTRO_MEDICO: DatosRubroSalud = {
     { id: 'capita', nombre: 'Por cápita con un seguro', descripcion: 'Un seguro te paga un monto fijo por mes por cada afiliado de la zona que se atiende con vos. Ingreso seguro, pero si se enferman más de lo previsto, perdés.' },
   ],
   clientes: [
-    { id: 'particulares', nombre: 'Solo particulares', descripcion: 'Sin seguros: cobrás lo que pedís en el momento, pero vienen pocos.' },
     { id: 'seguros', nombre: 'Particulares y seguros', descripcion: 'Entrás en las cartillas de los seguros privados: volumen con arancel fijo.' },
     { id: 'todos', nombre: 'Particulares, seguros y Estado', descripcion: 'También jubilados y programas públicos: el mayor volumen, con el arancel más bajo.' },
+    { id: 'particulares', nombre: 'Solo particulares', descripcion: 'Sin seguros: cobrás lo que pedís en el momento, pero vienen pocos.' },
   ],
   elasticidad: { barato: -1.5, intermedio: -1.2, premium: -0.8 },
   pesoSegmento: { barato: 0.35, intermedio: 0.45, premium: 0.2 },

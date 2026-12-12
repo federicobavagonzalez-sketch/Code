@@ -278,7 +278,7 @@ export function preverFundacion(p0: EstadoPartida, c: ConfigEmpresa): PrevisionF
         if (caida != null) faltan = caida - caja;
       }
       ok = false;
-      motivo = `Con esa plata la empresa se queda sin caja en la semana ${semanaSinCaja + 1}, antes de ${fam.previsionHastaCobrar ? 'empezar a cobrar (los seguros pagan semanas después de atender)' : semanaVenta < 0 ? 'empezar a vender' : 'abrir'}: las cuotas y los gastos de arranque vencen antes de que entre plata. Te faltan unos ${formatoMoneda(Math.max(faltan, 0), moneda)} más un colchón para los primeros meses. Poné más plata, conseguí socios o un préstamo, o elegí algo más chico.`;
+      motivo = `Con esa plata la empresa se queda sin caja en la semana ${semanaSinCaja + 1}, antes de ${fam.previsionHastaCobrar ? 'que lo que cobrás alcance para los gastos (los seguros pagan semanas después de atender)' : semanaVenta < 0 ? 'empezar a vender' : 'abrir'}: las cuotas y los gastos de arranque vencen antes de que entre plata. Te faltan unos ${formatoMoneda(Math.max(faltan, 0), moneda)} más un colchón para los primeros meses. Poné más plata, conseguí socios o un préstamo, o elegí algo más chico.`;
     } else if (semanaSinCaja >= 0) {
       aviso = `Ojo: con lo mínimo, la empresa se queda sin caja en la semana ${semanaSinCaja + 1}: ya vende, pero al principio poco (o cobra mucho después de pagar). Conviene tener al menos ${SEMANAS_COLCHON} semanas (3 meses) de colchón. Podés poner más plata, sumar amigos y familia, pedir un préstamo o elegir algo más chico.`;
     } else if (semanasDeCaja < SEMANAS_COLCHON) {

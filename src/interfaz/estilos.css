@@ -319,7 +319,12 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
   table.tabla-fichas td.ancho, table.tabla-fichas td.fuerte-movil { order: 0; }
   table.tabla-fichas td.fuerte-movil { font-weight: 650; align-self: center; }
   table.tabla-fichas td.segundo-movil { order: 1; }
+  table.tabla-fichas td.pie-movil { grid-column: 1 / -1; order: 3; }
+  table.tabla-fichas tr.apagada-movil td:not(.ancho) { display: none; }
+  table.tabla-fichas tr.apagada-movil { padding: 6px 0; }
 }
+.botones-equipo { flex-wrap: nowrap; justify-content: flex-end; }
+@media (max-width: 640px) { .botones-equipo { justify-content: flex-start; flex-wrap: wrap; } }
 .neg { color: var(--peligro); }
 
 /* ---------- Barras de progreso ---------- */

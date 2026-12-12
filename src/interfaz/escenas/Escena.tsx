@@ -25,6 +25,10 @@ const COLOR_ROL: Record<string, string> = {
   juniors: '#5fa8d3',
   seniors: '#3d5a80',
   gerentes: '#2b2d42',
+  medicos: '#f4f6f8',
+  enfermeria: '#4fb3a9',
+  bioquimicos: '#e8eef5',
+  extraccionistas: '#7cc4e8',
 };
 
 const TEXTO_ALERTA: Record<string, string> = {
@@ -51,6 +55,8 @@ const TEXTO_ALERTA: Record<string, string> = {
   fracaso: '✗ Un resultado salió mal',
   frenado: '⚠ Un ensayo está frenado',
   faltaGente: '⚠ Falta gente de algún nivel',
+  equipoRoto: '⚠ Un equipo está roto',
+  colas: 'Mucha gente esperando',
 };
 
 function Persona({ x, y, color, activa, esc = 1, gorro = false, delay = 0 }: { x: number; y: number; color: string; activa?: boolean; esc?: number; gorro?: boolean; delay?: number }) {
@@ -1370,6 +1376,105 @@ function Servicios({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nomb
   );
 }
 
+/** Centro médico (sala de espera, consultorios, imágenes) o laboratorio (extracción y mesada con analizadores). */
+function Salud({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nombre: string }) {
+  const lab = (d.extras.rubro ?? 0) === 1;
+  const obra = (d.extras.obra ?? 0) > 0;
+  const consultorios = Math.max(1, Math.min(lab ? 4 : 6, d.extras.consultorios ?? 1));
+  const sala = Math.min(10, d.extras.sala ?? 0);
+  const cant = (rol: string) => d.personas.find((p) => p.rol === rol)?.cantidad ?? 0;
+  const ocup = (rol: string) => d.personas.find((p) => p.rol === rol)?.ocupacion ?? 0;
+  const profesional = lab ? 'bioquimicos' : 'medicos';
+  const recepcion = lab ? 'extraccionistas' : 'enfermeria';
+  const total = d.personas.reduce((s, p) => s + p.cantidad, 0);
+  const anchoBox = 300 / consultorios;
+  const xBoxes = 320;
+  const enBoxes = Math.min(consultorios, cant(profesional) + (lab ? cant('tecnicos') : 0));
+  const dibujados = enBoxes + Math.min(3, cant(recepcion)) + Math.min(2, cant('administracion')) + (lab ? 0 : Math.min(3, cant('tecnicos')));
+  const extra = Math.max(0, total - dibujados);
+  const equipos: { id: string; color: string; t: string }[] = lab
+    ? Array.from({ length: Math.min(5, d.extras.analizadores ?? 0) }).map((_, i) => ({ id: `a${i}`, color: ['#cfd8dc', '#b0bec5', '#d7ccc8', '#c5cae9', '#b2dfdb'][i], t: '' }))
+    : [
+        ...((d.extras.ecografo ?? 0) > 0 ? [{ id: 'eco', color: '#cfd8dc', t: 'Eco' }] : []),
+        ...((d.extras.rayos ?? 0) > 0 ? [{ id: 'rx', color: '#b0bec5', t: 'Rx' }] : []),
+        ...((d.extras.tomografo ?? 0) > 0 ? [{ id: 'tc', color: '#e0e0e0', t: 'TC' }] : []),
+        ...((d.extras.resonador ?? 0) > 0 ? [{ id: 'rm', color: '#eceff1', t: 'RM' }] : []),
+      ];
+  return (
+    <g>
+      <rect width={ANCHO} height={ALTO} fill={lab ? '#eef4f7' : '#eaf3f1'} />
+      {/* Cartel con la cruz (o el tubo) y el nombre */}
+      <g transform="translate(24,14)">
+        <rect width={180} height={30} rx={6} fill={logo.color} />
+        {lab ? (
+          <g transform="translate(10,5)"><rect x={6} y={0} width={8} height={20} rx={4} fill="#fff" /><rect x={6} y={11} width={8} height={9} rx={4} fill="#e57373" /></g>
+        ) : (
+          <g transform="translate(10,5)"><rect x={7} y={0} width={6} height={20} fill="#fff" /><rect x={0} y={7} width={20} height={6} fill="#fff" /></g>
+        )}
+        <text x={104} y={20} textAnchor="middle" fontSize={12} fontWeight={800} fill="#fff" fontFamily="system-ui, sans-serif">{nombre.slice(0, 20)}</text>
+      </g>
+      {/* Piso */}
+      <rect y={150} width={ANCHO} height={110} fill={lab ? '#d5dde3' : '#d3e0dc'} />
+      {/* Recepción y sala de espera */}
+      <rect x={20} y={128} width={110} height={30} rx={3} fill="#9fb3bd" />
+      <text x={75} y={147} textAnchor="middle" fontSize={9} fill="#fff" fontFamily="system-ui, sans-serif">{lab ? 'Extracciones' : 'Recepción'}</text>
+      {Array.from({ length: Math.min(3, cant(recepcion)) }).map((_, i) => (
+        <Persona key={i} x={40 + i * 30} y={118} color={COLOR_ROL[recepcion]} activa={ocup(recepcion) > 0.5} esc={0.9} delay={i * 0.3} />
+      ))}
+      {Array.from({ length: Math.min(2, cant('administracion')) }).map((_, i) => (
+        <Persona key={i} x={150 + i * 22} y={118} color={COLOR_ROL.administracion} esc={0.85} delay={i * 0.4} />
+      ))}
+      <rect x={20} y={214} width={260} height={8} rx={3} fill="#8d9ba3" />
+      {Array.from({ length: sala }).map((_, i) => (
+        <Persona key={i} x={34 + i * 25} y={198} color={['#e0a96d', '#9575cd', '#64b5f6', '#81c784', '#f06292'][i % 5]} esc={0.9} activa={!obra} delay={i * 0.2} />
+      ))}
+      {sala === 0 && !obra && <text x={150} y={240} textAnchor="middle" fontSize={10} fill="#607d8b" fontFamily="system-ui, sans-serif">Sala de espera vacía</text>}
+      {/* Consultorios o boxes, cada uno con su profesional */}
+      {Array.from({ length: consultorios }).map((_, i) => {
+        const x = xBoxes + i * anchoBox;
+        const ocupado = i < enBoxes;
+        return (
+          <g key={i}>
+            <rect x={x + 3} y={80} width={anchoBox - 6} height={76} fill="#fafafa" stroke="#9aa5b1" strokeWidth={1.5} />
+            {lab ? (
+              <rect x={x + 8} y={124} width={anchoBox - 16} height={10} fill="#90a4ae" />
+            ) : (
+              <rect x={x + 10} y={132} width={Math.min(36, anchoBox - 20)} height={10} rx={3} fill="#80cbc4" />
+            )}
+            {ocupado && <Persona x={x + anchoBox / 2} y={112} color={lab && i >= cant(profesional) ? COLOR_ROL.tecnicos : COLOR_ROL[profesional]} activa={ocup(profesional) > 0.4} esc={0.9} delay={i * 0.25} />}
+          </g>
+        );
+      })}
+      {/* Equipos: analizadores sobre la mesada o salas de imágenes */}
+      {equipos.map((q, i) => (
+        <g key={q.id} transform={`translate(${xBoxes + 6 + i * 58},${lab ? 170 : 168})`}>
+          <rect width={48} height={lab ? 30 : 40} rx={lab ? 3 : 20} fill={q.color} stroke="#78909c" />
+          {lab ? <rect x={6} y={6} width={14} height={8} fill="#4fc3f7" /> : <circle cx={24} cy={20} r={9} fill="#90a4ae" />}
+          {q.t && <text x={24} y={52} textAnchor="middle" fontSize={9} fill="#455a64" fontFamily="system-ui, sans-serif">{q.t}</text>}
+        </g>
+      ))}
+      {!lab && Array.from({ length: Math.min(3, cant('tecnicos')) }).map((_, i) => (
+        <Persona key={i} x={xBoxes + 30 + i * 58} y={230} color={COLOR_ROL.tecnicos} esc={0.8} activa={ocup('tecnicos') > 0.4} delay={i * 0.3} />
+      ))}
+      {(d.extras.guardia ?? 0) > 0 && (
+        <g transform="translate(220,60)">
+          <rect width={80} height={22} rx={4} fill="#c62828" />
+          <text x={40} y={15} textAnchor="middle" fontSize={11} fontWeight={800} fill="#fff" fontFamily="system-ui, sans-serif">GUARDIA 24 h</text>
+        </g>
+      )}
+      {extra > 0 && (
+        <g transform={`translate(${ANCHO - 120},${ALTO - 26})`}>
+          <rect width={110} height={20} rx={6} fill="rgba(0,0,0,0.6)" />
+          <text x={55} y={14} textAnchor="middle" fontSize={11} fill="#fff" fontWeight={700} fontFamily="system-ui, sans-serif">+{extra} personas más</text>
+        </g>
+      )}
+      <Tablero x={ANCHO - 206} y={6} items={d.tablero} />
+      {obra && <Cartel x={ANCHO / 2} y={4} texto={TEXTO_ALERTA.obra} fondo="#f2c200" tinta="#1a1a1a" />}
+      {!obra && d.alerta && TEXTO_ALERTA[d.alerta] && <Cartel x={ANCHO / 2} y={4} texto={TEXTO_ALERTA[d.alerta]} />}
+    </g>
+  );
+}
+
 export function Escena({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nombre: string }) {
   const total = d.personas.reduce((s, p) => s + p.cantidad, 0);
   const desc = `${d.lugar}. ${total} personas trabajando${d.vehiculos > 0 ? `, ${d.vehiculos} vehículos` : ''}${d.alerta ? `. Alerta: ${TEXTO_ALERTA[d.alerta] ?? d.alerta}` : ''}.`;
@@ -1384,6 +1489,7 @@ export function Escena({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; 
         {d.familia === 'industria' && <Fabrica d={d} logo={logo} nombre={nombre} />}
         {d.familia === 'biotec' && <Laboratorio d={d} logo={logo} nombre={nombre} />}
         {d.familia === 'servicios' && <Servicios d={d} logo={logo} nombre={nombre} />}
+        {d.familia === 'salud' && <Salud d={d} logo={logo} nombre={nombre} />}
       </svg>
       <div className="pie-escena">{d.lugar} · {total} {total === 1 ? 'persona' : 'personas'}</div>
       {/* En pantallas chicas el tablero del dibujo queda ilegible: se muestra con texto normal. */}

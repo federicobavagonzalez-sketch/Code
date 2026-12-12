@@ -85,7 +85,7 @@ export function OperacionSalud({ e }: { e: Empresa }) {
           </span>
         </div>
         <div className="tabla-cont">
-          <table className="tabla">
+          <table className="tabla tabla-fichas">
             <thead>
               <tr>
                 <th>{lab ? 'Estudio' : 'Prestación'}</th>
@@ -101,16 +101,16 @@ export function OperacionSalud({ e }: { e: Empresa }) {
                 const s = o.semana.porPrestacion[pr.id];
                 const disponible = ofrece(p, e, o, pr);
                 return (
-                  <tr key={pr.id} style={disponible ? undefined : { opacity: 0.55 }}>
-                    <td>
+                  <tr key={pr.id} className={disponible ? undefined : 'apagada-movil'} style={disponible ? undefined : { opacity: 0.55 }}>
+                    <td className="ancho">
                       {pr.nombre}
                       <div className="secundario muychico">{disponible ? pr.descripcion : pr.equipo ? (lab ? 'Sin el equipo: se deriva a otro laboratorio.' : 'Sin el equipo: los médicos lo mandan a hacer afuera.') : 'Sin médicos de esta especialidad.'}</div>
                     </td>
-                    <td className="n">{formatoMoneda(precioPara(p, e, o, pr, 'particular'), moneda)}</td>
-                    <td className="n">{formatoMoneda(precioPara(p, e, o, pr, 'seguros'), moneda)}</td>
-                    <td className="n">{s ? formatoNumero(s.demanda, 0) : '—'}</td>
-                    <td className="n">{s ? formatoNumero(s.atendidas, 0) : '—'}</td>
-                    <td className="n">{lab ? (s ? formatoNumero(s.enCasa, 0) : '—') : s && s.capacidad > 0 ? formatoNumero(s.capacidad, 0) : '—'}</td>
+                    <td className="n" data-etiqueta="Precio particular">{formatoMoneda(precioPara(p, e, o, pr, 'particular'), moneda)}</td>
+                    <td className="n" data-etiqueta="Paga un seguro">{formatoMoneda(precioPara(p, e, o, pr, 'seguros'), moneda)}</td>
+                    <td className="n" data-etiqueta="Pedidos">{s ? formatoNumero(s.demanda, 0) : '—'}</td>
+                    <td className="n" data-etiqueta={lab ? 'Hechos' : 'Atendidos'}>{s ? formatoNumero(s.atendidas, 0) : '—'}</td>
+                    <td className="n" data-etiqueta={lab ? 'En casa' : 'Capacidad'}>{lab ? (s ? formatoNumero(s.enCasa, 0) : '—') : s && s.capacidad > 0 ? formatoNumero(s.capacidad, 0) : '—'}</td>
                   </tr>
                 );
               })}
@@ -132,7 +132,7 @@ export function OperacionSalud({ e }: { e: Empresa }) {
             <span className="secundario chico">De planta: sueldo fijo, {HORAS_PLANTA} h por semana. Por <Termino id="prestacion">prestación</Termino>: {HORAS_PRESTADOR} h, se llevan un porcentaje de lo que atienden.</span>
           </div>
           <div className="tabla-cont">
-            <table className="tabla">
+            <table className="tabla tabla-fichas">
               <thead>
                 <tr><th>Especialidad</th><th className="n">De planta</th><th className="n">Por prestación</th><th className="n">Horas por semana</th></tr>
               </thead>
@@ -142,13 +142,13 @@ export function OperacionSalud({ e }: { e: Empresa }) {
                   const h = cap.horasMedico[esp.id];
                   return (
                     <tr key={esp.id}>
-                      <td>{esp.nombre}<div className="secundario muychico">{esp.descripcion}{esp.id === 'clinica' && fundador?.area === 'medicos' ? ' Incluye tus horas.' : ''}</div></td>
-                      <td className="n"><PasoNumero etiqueta={`De planta en ${esp.nombre.toLowerCase()}`} valor={o.planta[esp.id] ?? 0} max={40} onCambio={(v) => accion({ tipo: 'medicos', especialidad: esp.id, planta: v }, false)} /></td>
-                      <td className="n">
+                      <td className="ancho">{esp.nombre}<div className="secundario muychico">{esp.descripcion}{esp.id === 'clinica' && fundador?.area === 'medicos' ? ' Incluye tus horas.' : ''}</div></td>
+                      <td className="n" data-etiqueta="De planta"><PasoNumero etiqueta={`De planta en ${esp.nombre.toLowerCase()}`} valor={o.planta[esp.id] ?? 0} max={40} onCambio={(v) => accion({ tipo: 'medicos', especialidad: esp.id, planta: v }, false)} /></td>
+                      <td className="n" data-etiqueta="Por prestación">
                         <PasoNumero etiqueta={`Por prestación en ${esp.nombre.toLowerCase()}`} valor={pd?.objetivo ?? 0} max={40} onCambio={(v) => accion({ tipo: 'medicos', especialidad: esp.id, prestadores: v }, false)} />
                         {pd && pd.cantidad < pd.objetivo ? <div className="secundario muychico">Buscando: hay {formatoNumero(pd.cantidad)}</div> : null}
                       </td>
-                      <td className="n">{h ? formatoNumero(h.planta + h.prestadores, 0) : '—'}</td>
+                      <td className="n" data-etiqueta="Horas por semana">{h ? formatoNumero(h.planta + h.prestadores, 0) : '—'}</td>
                     </tr>
                   );
                 })}
@@ -170,7 +170,7 @@ export function OperacionSalud({ e }: { e: Empresa }) {
           <span className="secundario chico">{lab ? 'Lo que no se puede hacer en casa se deriva.' : 'Sin el equipo, el estudio se hace en otro lado (y ese paciente puede no volver).'}</span>
         </div>
         <div className="tabla-cont">
-          <table className="tabla">
+          <table className="tabla tabla-fichas">
             <thead><tr><th>Equipo</th><th className="n">Precio</th><th className="n">Service por mes</th><th>Estado</th><th></th></tr></thead>
             <tbody>
               {D.equipos.map((d) => {
@@ -179,12 +179,12 @@ export function OperacionSalud({ e }: { e: Empresa }) {
                 const obra = obraEquipo(p, e, d);
                 return (
                   <tr key={d.id}>
-                    <td>{d.nombre}<div className="secundario muychico">{d.descripcion}{obra > 0 ? ` Obra: ${formatoMoneda(obra, moneda)}.` : ''}</div></td>
-                    <td className="n">{formatoMoneda(costo, moneda)}</td>
-                    <td className="n">{formatoMoneda(mantenimientoEquipo(p, e, d, false), moneda)}</td>
-                    <td className="chico">
+                    <td className="ancho">{d.nombre}<div className="secundario muychico">{d.descripcion}{obra > 0 ? ` Obra: ${formatoMoneda(obra, moneda)}.` : ''}</div></td>
+                    <td className="n" data-etiqueta="Precio">{formatoMoneda(costo, moneda)}</td>
+                    <td className="n" data-etiqueta="Service por mes">{formatoMoneda(mantenimientoEquipo(p, e, d, false), moneda)}</td>
+                    <td className="chico" data-etiqueta="Estado">
                       {propios.length === 0
-                        ? <span className="secundario">No tenés</span>
+                        ? <span className="secundario" style={{ whiteSpace: 'nowrap' }}>No tenés</span>
                         : propios.map((x) => (
                           <div key={x.id}>
                             {x.semanasRestantes > 0 ? `Instalando (${formatoNumero(x.semanasRestantes)} sem.)` : x.roto > 0 ? <span className="estado alerta">Roto ({formatoNumero(x.roto)} sem.)</span> : <span className="estado bien">Andando</span>}
@@ -193,8 +193,8 @@ export function OperacionSalud({ e }: { e: Empresa }) {
                           </div>
                         ))}
                     </td>
-                    <td className="n">
-                      <div className="fila">
+                    <td className="n pie-movil">
+                      <div className="fila botones-equipo">
                         <button className="boton chico" onClick={() => accion({ tipo: 'equipo', equipo: d.id, modo: 'compra' }, false)}>Comprar</button>
                         <button className="boton chico secundario" onClick={() => accion({ tipo: 'equipo', equipo: d.id, modo: 'cuotas' }, false)}>En cuotas</button>
                         {d.comodato != null && <button className="boton chico secundario" onClick={() => accion({ tipo: 'equipo', equipo: d.id, modo: 'comodato' }, false)}>Comodato</button>}
@@ -218,7 +218,7 @@ export function OperacionSalud({ e }: { e: Empresa }) {
           <span className="secundario chico">Se cobra en promedio a {formatoNumero(diasCobro(e, o), 0)} días.</span>
         </div>
         <div className="tabla-cont">
-          <table className="tabla">
+          <table className="tabla tabla-fichas">
             <thead><tr><th>Pagador</th><th className="n">Arancel</th><th className="n">Paga a</th><th className="n">Último mes</th><th>Convenio</th></tr></thead>
             <tbody>
               {pagadores.map((g) => {
@@ -226,11 +226,11 @@ export function OperacionSalud({ e }: { e: Empresa }) {
                 const parte = ult && totalPagador > 0 ? ult.porPagador[g.id] / totalPagador : 0;
                 return (
                   <tr key={g.id}>
-                    <td>{g.nombre[e.pais]}<div className="secundario muychico">{g.descripcion[e.pais]}</div></td>
-                    <td className="n">{g.id === 'particular' ? formatoPorcentaje(o.precio, 0) : formatoPorcentaje(g.arancel[e.pais] * c.ajuste, 0)}</td>
-                    <td className="n">{g.semanasCobro[e.pais] === 0 ? 'en el momento' : `${formatoNumero(g.semanasCobro[e.pais])} sem.`}</td>
-                    <td className="n">{formatoPorcentaje(parte, 0)}</td>
-                    <td className="chico">
+                    <td className="ancho">{g.nombre[e.pais]}<div className="secundario muychico">{g.descripcion[e.pais]}</div></td>
+                    <td className="n" data-etiqueta="Arancel">{g.id === 'particular' ? formatoPorcentaje(o.precio, 0) : formatoPorcentaje(g.arancel[e.pais] * c.ajuste, 0)}</td>
+                    <td className="n" data-etiqueta="Paga a">{g.semanasCobro[e.pais] === 0 ? 'en el momento' : `${formatoNumero(g.semanasCobro[e.pais])} sem.`}</td>
+                    <td className="n" data-etiqueta="Último mes">{formatoPorcentaje(parte, 0)}</td>
+                    <td className="chico" data-etiqueta="Convenio">
                       {g.id === 'particular' ? (
                         <span className="secundario">Pagan en el momento</span>
                       ) : c.estado === 'si' ? (
@@ -299,18 +299,18 @@ export function OperacionSalud({ e }: { e: Empresa }) {
           <span className="secundario chico">{formatoNumero(abiertas.reduce((s, x) => s + x.consultorios, 0))} {unidad} abiertos</span>
         </div>
         <div className="tabla-cont">
-          <table className="tabla">
+          <table className="tabla tabla-fichas">
             <thead><tr><th>Sede</th><th className="n">{lab ? 'Boxes' : 'Consultorios'}</th><th className="n">Alquiler por mes</th><th>Estado</th><th></th></tr></thead>
             <tbody>
               {o.sedes.map((s) => (
                 <tr key={s.id}>
-                  <td>{s.nombre}<div className="secundario muychico">{s.tipo === 'punto' ? 'Solo extracción: las muestras van al laboratorio central.' : ciudades.find((c) => c.id === s.ciudadId)?.nombre}</div></td>
-                  <td className="n">{formatoNumero(s.consultorios)}{s.ampliando > 0 ? <div className="secundario muychico">+{formatoNumero(s.ampliando)} en {formatoNumero(s.semanasAmpliacion)} sem.</div> : null}</td>
-                  <td className="n">{formatoMoneda(alquilerSede(p, e, s), moneda)}</td>
-                  <td className="chico">
+                  <td className="ancho">{s.nombre}<div className="secundario muychico">{s.tipo === 'punto' ? 'Solo extracción: las muestras van al laboratorio central.' : ciudades.find((c) => c.id === s.ciudadId)?.nombre}</div></td>
+                  <td className="n" data-etiqueta={lab ? 'Boxes' : 'Consultorios'}>{formatoNumero(s.consultorios)}{s.ampliando > 0 ? <div className="secundario muychico">+{formatoNumero(s.ampliando)} en {formatoNumero(s.semanasAmpliacion)} sem.</div> : null}</td>
+                  <td className="n" data-etiqueta="Alquiler por mes">{formatoMoneda(alquilerSede(p, e, s), moneda)}</td>
+                  <td className="chico" data-etiqueta="Estado">
                     {s.estado === 'abierta' ? <span className="estado bien">Abierta</span> : s.estado === 'enObra' ? `En obra (${formatoNumero(s.semanasRestantes)} sem.)` : `Habilitación (${formatoNumero(s.semanasRestantes)} sem.)`}
                   </td>
-                  <td className="n">
+                  <td className="n pie-movil">
                     {s.tipo === 'centro' && s.ampliando === 0 && (
                       <button className="boton chico secundario" onClick={() => accion({ tipo: 'ampliar', sedeId: s.id, cantidad: 2 }, false)}>
                         +2 {unidad} ({formatoMonedaCorto(costoAmpliar(p, e, 2), moneda)})

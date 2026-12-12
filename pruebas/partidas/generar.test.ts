@@ -24,11 +24,13 @@ const EJEMPLOS = [
   { archivo: 'consultora-argentina-1-anio.json', rubro: 'consultora', pais: 'AR', semanas: 52 },
   { archivo: 'agencia-estados-unidos-9-meses.json', rubro: 'agencia', pais: 'US', semanas: 39 },
   { archivo: 'software-a-medida-argentina-1-anio.json', rubro: 'aMedida', pais: 'AR', semanas: 52 },
+  { archivo: 'centro-medico-estados-unidos-9-meses.json', rubro: 'centroMedico', pais: 'US', semanas: 39, trasfondo: 'medico' },
+  { archivo: 'laboratorio-argentina-1-anio.json', rubro: 'laboratorio', pais: 'AR', semanas: 52, trasfondo: 'medico' },
 ] as const;
 
 it.runIf(process.env.GENERAR_PARTIDAS === '1')('genera las partidas de ejemplo', () => {
   for (const ej of EJEMPLOS) {
-    const p = partidaCon(ej.rubro, `ejemplo-${ej.rubro}`, ej.pais);
+    const p = partidaCon(ej.rubro, `ejemplo-${ej.rubro}`, ej.pais, 'trasfondo' in ej ? ej.trasfondo : undefined);
     for (const a of decisionesIniciales(p)) aplicarEnEstado(p, a);
     const final = avanzar(p, ej.semanas, false).estado;
     writeFileSync(join(__dirname, ej.archivo), serializar(final));
