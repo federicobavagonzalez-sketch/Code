@@ -7,7 +7,7 @@
 | 0 | Plan, sin código | **Aprobada** (2026-12-09) |
 | 1 | Primer juego jugable (SaaS, aires, restaurante) | **Terminada** (2026-12-09); OK para seguir ("segui") |
 | 2 | Financiamiento completo | **Terminada** (2026-12-10) |
-| 3 | Más rubros (en 4 tandas: A, B, C, D) | **Tanda A terminada** (2026-12-11: 14 rubros jugables); **tanda B en curso** (partes 1 a 3 listas: 22 rubros jugables) |
+| 3 | Más rubros (en 4 tandas: A, B, C, D) | **Tandas A y B terminadas** (2026-12-11 y 2026-12-13: 28 rubros jugables); sigue la tanda C |
 | 4 | Bolsa | Pendiente |
 | 5 | Patrimonio y ranking | Pendiente |
 | 6 | Comprar y vender empresas | Pendiente |
@@ -624,7 +624,7 @@ publicidad), ahorrador 16, precio máximo 8, precio mínimo 3. Ninguna gana siem
 - **Ropa en Argentina** con hiperinflación casi nadie sobrevive; marcas chicas online en Argentina, lo mismo.
 - **Trasfondo gastronómico** con poca plata: no alcanza para abrir sin préstamo o socios (como en la realidad).
 
-## Fase 3 — Más rubros, tanda B (en curso desde el 2026-12-11)
+## Fase 3 — Más rubros, tanda B (terminada el 2026-12-13)
 
 Plan (un commit por parte): 1) consultoras y agencias (consultora, agencia de publicidad, software a medida);
 2) salud (centro médico y laboratorio); 3) fintech y bancos (financiera, pagos, banco); 4) marketplaces
@@ -882,6 +882,76 @@ y todo pasó las invariantes.
 
 Límites conocidos: con el capital de un fundador normal, el ahorrador no llega a fundar una constructora en la
 Argentina; los terrenos grandes quedan fuera de alcance sin fideicomiso. Revisarlo en la parte 7.
+
+### Parte 7 — escenas, bots de 30 años con los 28 rubros, calibración y cierre (2026-12-13)
+
+**Escenas y pantallas:** cada una de las 13 familias tiene su dibujo (la última, la obra con su grúa). Se recorrieron
+en compu y en celular los rubros nuevos (desarrolladora, constructora, banco, delivery, consultora, financiera) sin
+errores. En el celular los avisos flotantes muestran como mucho dos, más compactos, y un aviso nuevo reemplaza al
+anterior si dice lo mismo (antes se apilaban dos "te queda poca caja" casi iguales).
+
+**Bots:** `npm run bots` juega los 28 rubros (2 países, 6 semillas, 9 estrategias: 3.024 partidas de 30 años; se
+reparte en cuatro terminales con `RUBROS=`, unos 15 minutos). Todos en verde.
+
+**Lo que encontraron los bots y se corrigió:**
+- **Cambio de moneda en la Argentina:** una biotecnológica que seguía sin el fundador no pasaba sus proyectos a la
+  moneda nueva y quedaba mil veces más cara; al venderla, el fundador cobraba miles de millones. Ahora se convierte
+  todo (con su test).
+- **Consultoras y agencias gigantes:** con miles de personas no había costo de estructura (socios, oficinas
+  regionales, sistemas) y había fortunas de US$ 17.000 M. Ahora la estructura crece con el tamaño, el bono por
+  éxito de la consultora es menor y los clientes con presupuesto dicen que no si la tarifa se pasa mucho.
+- **Quiebra personal:** si la empresa quebraba con un préstamo de garantía personal grande, la deuda del fundador
+  crecía con los intereses para siempre (US$ 5 M en 20 años). Ahora, si la deuda no se paga ni con diez años del
+  mejor sueldo que conseguirías, pedís tu propia quiebra: entregás lo que tenés, la deuda se cancela y por cinco
+  años tu garantía no vale para los bancos (y te prestan más caro).
+- **Constructora:** aviso claro cuando hay obras y no hay capataces (las obras no avanzan).
+
+**Quién terminó más rico** (336 grupos: 28 rubros × 2 países × 6 semillas): levantar fondos 65, azar 49,
+agresivo 49, precios altos 44, prolijo 42, ahorrador 33, el que prueba trampas 27 (el juego le rechazó todas: gana
+por gastar poco), precio máximo 16, precio mínimo 11. Ninguna gana siempre. Por rubro (de 12):
+
+| Rubro | Gana más seguido | Rubro | Gana más seguido |
+| --- | --- | --- | --- |
+| SaaS | Levantar fondos (7–8) | Consultora | Azar (5): repartido |
+| Licencias | Repartido (trampas 3,5, prolijo 3) | Agencia | Agresivo (4), precios altos (3), azar (3) |
+| App | Levantar fondos (5), trampas (4) | Software a medida | Azar (4), precios altos (4) |
+| Aires | Precios altos (3–5), prolijo (2–4) | Centro médico | Levantar fondos (6) |
+| Restaurante | Repartido | Laboratorio | Ahorrador (6) |
+| Alarmas | Agresivo (10) | Financiera | Agresivo (6), fondos (3) |
+| Comida rápida | Repartido | Pagos | Levantar fondos (5), prolijo (3) |
+| Supermercado | Repartido | Banco | Levantar fondos (4), ahorrador (3) |
+| Ropa | Azar (5) | Compraventa | Agresivo (8), fondos (4) |
+| Marca online | Agresivo (4), fondos (3) | Delivery | Levantar fondos (7) |
+| Electrodomésticos | Prolijo (4), azar (4) | Computadoras | Precios altos (4): repartido |
+| Indumentaria | Prolijo (8) | Electrónica | Precio máximo (4), precios altos (3) |
+| Medicamentos | Levantar fondos (4) | Desarrolladora | Precios altos (6) |
+| Dispositivos | Repartido | Constructora | Prolijo (4), ahorrador (4) |
+
+**Límites conocidos (para revisar más adelante):**
+- **Alarmas en la Argentina:** reinvertir todo en abonos gana las seis partidas (ninguno quiebra); en EE. UU. el
+  agresivo quiebra muchas veces y a veces llega a US$ 1.000 M. Revisarlo con la bolsa (Fase 4) y jugando.
+- **Compraventa y delivery:** crecer rápido (agresivo o con fondos) gana casi siempre, como en los marketplaces de
+  verdad (el que llega primero se queda con el mercado). El que no crece, queda chico pero vivo.
+- **Laboratorio:** el que gasta poco gana seguido (el negocio es de volumen con costos fijos altos).
+- Siguen los de la tanda A (los bots no arman cadenas de locales; licencias y medicamentos desde la Argentina) y
+  los de la parte 6 (constructora con poca plata en la Argentina; terrenos grandes sin fideicomiso).
+
+## Lista "Cómo sé que está bien hecho" — estado al cerrar la Fase 3 (tanda B)
+
+| Punto | Estado | Cómo se verifica |
+| --- | --- | --- |
+| Dos rubros distintos no comparten pantalla ni decisiones de precio | ✅ (28 rubros, 13 familias) | Cada familia tiene su pantalla de operación, sus decisiones, su escena y su valuación; los rubros de una misma familia (por ejemplo desarrolladora y constructora) tienen pantallas propias |
+| SaaS bien manejado llega a ~US$ 100 M de ARR en 7–10 años | ✅ en EE. UU. | Igual que en la Fase 2. Desde Argentina, recién al poder vender afuera (Fase 7) |
+| Aires: gana antes, crece más lento, escala por sucursales/franquicias/compras | ✅ en parte | Gana desde el primer año y crece por sucursales; comprar empresas, Fase 6 |
+| Restaurante: gana poco por local y crece de a un local | ✅ | Bots: ~5–10% de EBITDA por local; la comida rápida escala por franquicias |
+| Biotecnológica: vale miles de millones sin vender y puede caer casi a cero | ✅ | Test del candidato para el Alzheimer en fase III; con la bolsa (Fase 4), además, el precio de la acción |
+| Ninguna estrategia fija domina | ✅ | `npm run bots` (3.024 partidas de 30 años, 28 rubros): la que más veces terminó primera ("inversores") ganó 65 de 336 grupos; cada rubro premia otra cosa (alarmas en la Argentina es la excepción a mirar) |
+| Se puede quebrar y te pueden echar | ✅ | Bots: quiebras en los 28 rubros; el directorio echa al fundador; ahora también hay quiebra personal |
+| Ningún número importante sin explicación | ✅ | Test "cada número se explica", para cada familia |
+| Dilución y waterfall = cuenta a mano | ✅ | Igual que en la Fase 2 |
+| Llegar al top 100 lleva décadas | Pendiente | Fase 5 |
+| Un trimestre con el mundo completo < 2 s | ✅ con el mundo actual | Test de rendimiento; se vuelve a medir con los 100 magnates (Fase 5) |
+| Partida exportada abre igual en compu y celular | ✅ | Test: exportar → importar → seguir da lo mismo, también con los 28 rubros (partidas de ejemplo en `pruebas/partidas/`) |
 
 ## Lista "Cómo sé que está bien hecho" — estado al cerrar la Fase 3 (tanda A)
 
