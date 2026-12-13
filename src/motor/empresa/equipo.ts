@@ -156,6 +156,14 @@ export function areaDelFundador(p: EstadoPartida, e: Empresa): { area: string; r
       if (e.rubro === 'colegio') return r('docentes', 0.5 + Math.max(f.conocimiento.educacion, f.habilidades.gestion) / 200);
       if (f.conocimiento.educacion >= 40 || f.habilidades.tecnica >= 50) return r('produccion', 0.5 + Math.max(f.conocimiento.educacion, f.habilidades.tecnica) / 200);
       return r('ventas', 0.4 + f.habilidades.ventas / 200);
+    case 'logistica': {
+      // En cargas, con pocos camiones manejás uno; después armás los viajes. En paquetería, el centro o las ventas;
+      // en la aerolínea, las tarifas y las ventas.
+      const flota = e.operacion.tipo === 'logistica' ? e.operacion.vehiculos.length : 0;
+      if (e.rubro === 'cargas') return flota <= 2 ? r('choferes', 0.7 + Math.max(f.conocimiento.logistica, f.habilidades.tecnica) / 300) : r('trafico', 0.5 + Math.max(f.conocimiento.logistica, f.habilidades.gestion) / 200);
+      if (e.rubro === 'paqueteria') return f.habilidades.ventas > f.habilidades.gestion ? r('comercial', 0.4 + f.habilidades.ventas / 200) : r('deposito', 0.6 + Math.max(f.conocimiento.logistica, f.habilidades.gestion) / 250);
+      return r('comercial', 0.4 + Math.max(f.conocimiento.logistica, f.habilidades.ventas) / 200);
+    }
   }
 }
 

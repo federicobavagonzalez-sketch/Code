@@ -31,6 +31,7 @@ import { costoProduccion as eduCostoCurso, cuotaReferencia, demandaTemasExplicad
 import { costoApertura, costoExclusiva, datosPlataforma, envioMercado, esDelivery, nodosAbiertos, pagoRepartidorMercado, servicioActivo, sumaMeses } from '../../src/motor/familias/plataformas';
 import { datosRubro as datosBiotec, etapaDe, gruposDe, MAX_CANDIDATOS, precioReferencia, propio, valorCandidato, velocidades } from '../../src/motor/familias/biotec';
 import { costoDeVidaHoy, costoDeVidaPleno, sueldoBrutoParaVivir } from '../../src/motor/fundador';
+import { costoAlta, horasDe, rutaAereaDatos, rutasAereasDatos, rutasCargaDatos } from '../../src/motor/familias/logistica';
 import { aplicarEnEstado, preverFundacion, type Accion, type ConfigEmpresa } from '../../src/motor/simulacion';
 import type { Empresa, EstadoOnline, EstadoPartida, PaisId, RubroId } from '../../src/motor/tipos';
 import { configEmpresa } from '../ayudas';
@@ -193,6 +194,9 @@ export function fundar(p: EstadoPartida, bot: Bot, pais: PaisId): boolean {
               { ubicacion: d, habitaciones: 12, segmento: 'barato', aporte: -1 },
             ];
           })()
+        : bot.rubro === 'cargas' || bot.rubro === 'paqueteria' || bot.rubro === 'aerolinea'
+        ? // Arranca chico; si no alcanza, más barato (camiones usados, menos camionetas, el avión más chico).
+          [...(pf.azar && bot.az.sig() < 0.3 ? [{ segmento: 'premium' as const }] : []), {}, { segmento: 'barato' }, { segmento: 'barato', aporte: -1 }]
         : bot.rubro === 'colegio'
         ? // Jardín y primaria (casi siempre); el azaroso a veces arranca con el colegio completo. Si no alcanza, más barato.
           [...(pf.azar && bot.az.sig() < 0.3 ? [{ modelo: 'completo' }] : []), {}, { segmento: 'barato' }, { segmento: 'barato', aporte: -1 }]
@@ -211,7 +215,7 @@ export function fundar(p: EstadoPartida, bot: Bot, pais: PaisId): boolean {
       // (un centro de salud o un laboratorio se arma con socios: amigos, familia, otros médicos)
       // (una financiera, una empresa de pagos o un banco también: se presta o se pierde plata antes de ganar)
       // (un hotel también: alquiler, depósito y sueldos de recepción las 24 horas antes de llenarse)
-      const salud = bot.rubro === 'centroMedico' || bot.rubro === 'laboratorio' || bot.rubro === 'financiera' || bot.rubro === 'pagos' || bot.rubro === 'banco' || bot.rubro === 'hotel' || bot.rubro === 'colegio';
+      const salud = bot.rubro === 'centroMedico' || bot.rubro === 'laboratorio' || bot.rubro === 'financiera' || bot.rubro === 'pagos' || bot.rubro === 'banco' || bot.rubro === 'hotel' || bot.rubro === 'colegio' || bot.rubro === 'aerolinea';
       if (disp > 0) cfg.amigos = { monto: salud ? Math.floor(disp * 1.55) : disp, fraccion: salud ? 0.4 : 0.2 };
     }
     // (las ayudas de prueba suman amigos y familia a toda fábrica: acá solo si el perfil acepta socios)
@@ -246,7 +250,8 @@ export function fundar(p: EstadoPartida, bot: Bot, pais: PaisId): boolean {
       || bot.rubro === 'colegio';
     // (en una fábrica el gasto semanal incluye la tela y los kits que se pagan a 60 días o más: con 9 semanas alcanza
     // si la previsión de 44 semanas no avisa que la caja se acaba)
-    const minimo = pf.nombre === 'agresivo' ? (conStock ? 6 : 2) : fabrica ? 9 : conStock ? 13 : 4;
+    // (en una aerolínea los pasajes se cobran antes de volar: alcanza con que la previsión no muestre la caja en cero)
+    const minimo = bot.rubro === 'aerolinea' ? 0 : pf.nombre === 'agresivo' ? (conStock ? 6 : 2) : fabrica ? 9 : conStock ? 13 : 4;
     // (y en un comercio, si el juego avisa que la caja se acaba en los primeros meses, también)
     // (en una fábrica, si la caja recién se acaba pasado el medio año, ya vende: se arranca y se pide plata más adelante)
     const semanaSinCaja = (x: typeof prev) => Number(/semana (\d+)/.exec(x.aviso ?? '')?.[1] ?? 0);
@@ -436,6 +441,8 @@ function arrancar(p: EstadoPartida, bot: Bot, e: Empresa): void {
     turismoMensual(p, bot, e, 99, {}, true);
   } else if (o.tipo === 'educacion') {
     educacionMensual(p, bot, e, 99, {}, true);
+  } else if (o.tipo === 'logistica') {
+    logisticaMensual(p, bot, e, 99, {}, true);
   } else if (o.tipo === 'servicios') {
     // Tarifas según el perfil; el azaroso prueba otra forma de cobrar y a veces se especializa.
     const f = pf.azar ? bot.az.entre(0.8, 1.3) : pf.precio;
@@ -493,7 +500,7 @@ function marketing(p: EstadoPartida, bot: Bot, e: Empresa, inicio = false): void
   // Una fábrica que trabaja para otras marcas casi no hace publicidad (alguna feria); con marca propia, algo más.
   // (una biotecnológica vende sobre todo con su propia fuerza de ventas: la publicidad es la mitad de lo de otros rubros)
   // (una consultora o agencia consigue clientes con sus socios: publicidad, poca)
-  const pesoRubro = o.tipo === 'super' ? 0.2 : o.tipo === 'ropa' ? 0.4 : o.tipo === 'industria' ? (o.modo === 'stock' ? 0.3 : 0.08) : o.tipo === 'biotec' ? 0.5 : o.tipo === 'servicios' || o.tipo === 'salud' ? 0.35 : o.tipo === 'hardware' ? (esElectronica(e) ? 1.2 : 0.8) : o.tipo === 'inmobiliaria' ? (esDesarrolladora(e) ? 0.3 : 0.05) : o.tipo === 'turismo' ? (o.hoteles.length > 0 ? 0.4 : 0.15) : o.tipo === 'educacion' ? (esColegio(e) ? 0.15 : 0.6) : 1;
+  const pesoRubro = o.tipo === 'super' ? 0.2 : o.tipo === 'ropa' ? 0.4 : o.tipo === 'industria' ? (o.modo === 'stock' ? 0.3 : 0.08) : o.tipo === 'biotec' ? 0.5 : o.tipo === 'servicios' || o.tipo === 'salud' ? 0.35 : o.tipo === 'hardware' ? (esElectronica(e) ? 1.2 : 0.8) : o.tipo === 'inmobiliaria' ? (esDesarrolladora(e) ? 0.3 : 0.05) : o.tipo === 'turismo' ? (o.hoteles.length > 0 ? 0.4 : 0.15) : o.tipo === 'educacion' ? (esColegio(e) ? 0.15 : 0.6) : o.tipo === 'logistica' ? (e.rubro === 'cargas' ? 0.1 : e.rubro === 'paqueteria' ? 0.25 : 0.4) : 1;
   // Piso para que te conozcan al arrancar: unos US$ 800 por mes (AR) o US$ 2.500 (EE.UU.), ajustado por perfil.
   const pisoUSD = (e.pais === 'AR' ? 800 : 2500) * (pf.marketing / 0.06) * pesoRubro;
   const piso = Math.round((pisoUSD / Math.max(1e-9, aUSD(p, e.pais, 100))) * 100);
@@ -743,6 +750,8 @@ export function mensual(p: EstadoPartida, bot: Bot): void {
     turismoMensual(p, bot, e, mesesCaja, carga, false);
   } else if (o.tipo === 'educacion') {
     educacionMensual(p, bot, e, mesesCaja, carga, false);
+  } else if (o.tipo === 'logistica') {
+    logisticaMensual(p, bot, e, mesesCaja, carga, false);
   } else if (o.tipo === 'servicios') {
     // Gente de cada nivel según lo que piden los proyectos (con poca caja no se suma a nadie).
     // (sin despedir por un mes flojo: indemnizar y volver a buscar cuesta más que esperar el próximo proyecto)
@@ -1151,6 +1160,108 @@ function educacionMensual(p: EstadoPartida, bot: Bot, e: Empresa, mesesCaja: num
         const costo = eduCostoCurso(p, e, eduTema(d.temaId), propio, prof ? 'profesional' : 'basico');
         if (caja(e.libro) > costo * 4) fam(p, bot, e, { tipo: 'producirCurso', temaId: d.temaId, propio, nivel: prof ? 'profesional' : 'basico' });
       }
+    }
+  }
+}
+
+function logisticaMensual(p: EstadoPartida, bot: Bot, e: Empresa, mesesCaja: number, carga: Record<string, number>, inicio: boolean): void {
+  const pf = bot.perfil;
+  const o = e.operacion;
+  if (o.tipo !== 'logistica') return;
+  const u = ultimos(e, 3);
+  const factor = pf.azar ? bot.az.entre(0.85, 1.2) : Math.min(1.3, Math.max(0.8, 1 + (pf.precio - 1) * 0.5));
+  if (inicio) {
+    if (pf.nombre === 'ahorrador' || pf.nombre === 'precioMinimo') fam(p, bot, e, { tipo: 'mantenimiento', politica: 'correctivo' });
+    if (pf.nombre === 'agresivo' || (pf.azar && bot.az.sig() < 0.3)) fam(p, bot, e, { tipo: 'cobertura', activo: true });
+    if (e.rubro === 'cargas') {
+      for (const rs of o.rutasCarga) fam(p, bot, e, { tipo: 'precioRuta', ruta: rs.id, precio: factor });
+      fam(p, bot, e, { tipo: 'contratos', activo: pf.nombre !== 'ahorrador', precio: Math.min(1.4, Math.max(0.85, factor)) });
+      if (pf.nombre !== 'ahorrador') fam(p, bot, e, { tipo: 'fleteros', activo: true });
+    } else if (e.rubro === 'paqueteria') {
+      fam(p, bot, e, { tipo: 'precioPaquete', factor });
+      if (pf.nombre !== 'ahorrador') fam(p, bot, e, { tipo: 'fleteros', activo: true });
+    } else {
+      for (const rs of o.rutasAereas) fam(p, bot, e, { tipo: 'rutaAerea', ruta: rs.id, precio: factor });
+    }
+    return;
+  }
+  const holgura = pf.nombre === 'agresivo' ? 2 : pf.nombre === 'ahorrador' ? 8 : 4;
+  const financiado = pf.deuda !== 'nunca';
+  const comprar = (destino: string | undefined): boolean => {
+    const modo = e.rubro === 'aerolinea' ? 'acmi' : pf.nombre === 'agresivo' || e.segmento === 'premium' ? 'leasing' : 'usado';
+    const tipo = e.rubro === 'aerolinea' ? 'turbohelice' : e.rubro === 'cargas' ? 'semi' : 'camioneta';
+    const c = costoAlta(p, e, tipo, modo, financiado && modo === 'usado');
+    if (caja(e.libro) < c.contado * 3) return false;
+    return fam(p, bot, e, { tipo: 'comprarVehiculo', vehiculo: tipo, modo, financiado: financiado && modo === 'usado', destino });
+  };
+  // Si la plata no alcanza y se pierde, se achica: se va el vehículo más viejo (o el avión menos usado).
+  if (mesesCaja < 1 && u.ebitda < 0 && o.vehiculos.length > 1 && bot.meses % 2 === 0) {
+    const v = [...o.vehiculos].sort((a, b) => (e.rubro === 'aerolinea' ? a.usoSemana - b.usoSemana : b.edad - a.edad))[0];
+    fam(p, bot, e, { tipo: 'venderVehiculo', id: v.id });
+    if (e.rubro === 'aerolinea' && o.rutasAereas.length > 1) {
+      const peor = [...o.rutasAereas].sort((a, b) => a.ocupacion - b.ocupacion)[0];
+      fam(p, bot, e, { tipo: 'cerrarRutaAerea', ruta: peor.id });
+    }
+    return;
+  }
+
+  if (e.rubro === 'cargas') {
+    ajustarArea(p, bot, e, 'trafico', carga.trafico ?? 0, 0, Math.max(1, Math.ceil(o.vehiculos.length / 6)));
+    for (const v of o.vehiculos) if (!v.destino && o.rutasCarga.length > 0) fam(p, bot, e, { tipo: 'asignar', id: v.id, destino: o.rutasCarga[0].id });
+    // Más camiones cuando sobran viajes de contrato (los que se pasan a fleteros o no se hacen).
+    const sobran = o.rutasCarga.map((rs) => ({ id: rs.id, n: rs.semana.tercerizados + rs.semana.incumplidos })).sort((a, b) => b.n - a.n)[0];
+    const tope = pf.nombre === 'ahorrador' ? 3 : pf.nombre === 'agresivo' || pf.inversores ? 80 : 30;
+    if (pf.expandir && sobran && sobran.n >= 2 && u.ebitda > 0 && mesesCaja > holgura && o.vehiculos.length < tope && bot.meses % 2 === 0) comprar(sobran.id);
+    // Con todos los camiones trabajando y ganando, uno más en la ruta más larga (y a veces una ruta nueva).
+    else if (pf.expandir && u.ebitda > 0 && mesesCaja > holgura * 2 && o.vehiculos.length < tope && bot.meses % 6 === 3) {
+      const libres = rutasCargaDatos(e.pais).filter((r) => !o.rutasCarga.some((x) => x.id === r.id));
+      if (libres.length > 0 && o.vehiculos.length >= o.rutasCarga.length * 3) {
+        const r = pf.azar ? libres[Math.floor(bot.az.sig() * libres.length)] : [...libres].sort((a, b) => b.cargasSemana - a.cargasSemana)[0];
+        if (fam(p, bot, e, { tipo: 'abrirRuta', ruta: r.id })) comprar(r.id);
+      } else {
+        comprar([...o.rutasCarga].sort((a, b) => b.semana.ingresos - a.semana.ingresos)[0]?.id);
+      }
+    }
+    if (!o.buscarContratos && pf.expandir && bot.meses >= 6) fam(p, bot, e, { tipo: 'contratos', activo: true });
+    return;
+  }
+
+  if (e.rubro === 'paqueteria') {
+    ajustarArea(p, bot, e, 'comercial', carga.comercial ?? 0, 0, Math.max(1, Math.ceil(o.vehiculos.length / 8)));
+    const activas = o.zonas.filter((z) => z.activa);
+    for (const v of o.vehiculos) if (!v.destino && activas.length > 0) fam(p, bot, e, { tipo: 'asignar', id: v.id, destino: activas[0].id });
+    // Una camioneta más donde se demoran los paquetes; el centro se amplía cuando está casi lleno.
+    const peor = [...activas].sort((a, b) => b.semana.demorados + b.semana.flex - (a.semana.demorados + a.semana.flex))[0];
+    const tope = pf.nombre === 'ahorrador' ? 6 : pf.nombre === 'agresivo' || pf.inversores ? 200 : 60;
+    if (peor && peor.semana.demorados + peor.semana.flex > 150 && mesesCaja > holgura / 2 && u.ebitda > 0 && o.vehiculos.length < tope) comprar(peor.id);
+    const porDia = o.semana.unidades / 6;
+    if (porDia > o.capacidadCentro * 0.85 && o.ampliacion.semanas === 0 && mesesCaja > holgura) fam(p, bot, e, { tipo: 'ampliarCentro', paquetes: o.capacidadCentro >= 4000 ? 2000 : 1000 });
+    // Con todo andando bien, se suma una zona más.
+    const inactiva = o.zonas.find((z) => !z.activa);
+    if (pf.expandir && inactiva && o.aTiempo > 0.93 && u.ebitda > 0 && mesesCaja > holgura * 1.5 && bot.meses % 6 === 0 && bot.meses >= 12) {
+      if (fam(p, bot, e, { tipo: 'zona', zona: inactiva.id, activa: true })) comprar(inactiva.id);
+    }
+    return;
+  }
+
+  // Aerolínea: la tarifa sigue a la ocupación, las frecuencias a la demanda; con todo lleno, otro avión y otra ruta.
+  ajustarArea(p, bot, e, 'comercial', carga.comercial ?? 0, 0, Math.max(1, Math.ceil(o.rutasAereas.length / 2)));
+  for (const rs of o.rutasAereas) {
+    if (p.semana - rs.semanaApertura < 8) continue;
+    if (rs.ocupacion > 0.92 && rs.precio < 1.35) fam(p, bot, e, { tipo: 'rutaAerea', ruta: rs.id, precio: rs.precio + 0.05 });
+    else if (rs.ocupacion < 0.68 && rs.precio > 0.8 && pf.nombre !== 'precioAlto') fam(p, bot, e, { tipo: 'rutaAerea', ruta: rs.id, precio: rs.precio - 0.05 });
+    // (las horas del avión alquilado se pagan igual hasta el mínimo del mes: no conviene volar menos que eso)
+    const minimoFrec = Math.ceil(((200 * 12) / 52 / (2 * rutaAereaDatos(e.pais, rs.id).horas)) / Math.max(1, o.rutasAereas.length));
+    if (rs.ocupacion < 0.62 && rs.frecuencias - 7 >= minimoFrec) fam(p, bot, e, { tipo: 'rutaAerea', ruta: rs.id, frecuencias: rs.frecuencias - 7 });
+  }
+  const llenas = o.rutasAereas.length > 0 && o.rutasAereas.every((rs) => rs.ocupacion > 0.85);
+  const tope = pf.nombre === 'ahorrador' ? 1 : pf.nombre === 'agresivo' || pf.inversores ? 25 : 8;
+  if (pf.expandir && llenas && u.ebitda > 0 && mesesCaja > holgura && o.vehiculos.length < tope && bot.meses % 6 === 0) {
+    const libres = rutasAereasDatos(e.pais).filter((r) => !o.rutasAereas.some((x) => x.id === r.id) && r.horas <= 2.2);
+    const r = pf.azar ? libres[Math.floor(bot.az.sig() * libres.length)] : [...libres].sort((a, b) => b.pasajerosSemana / (1 + b.rivales) - a.pasajerosSemana / (1 + a.rivales))[0];
+    if (r && comprar(undefined)) {
+      const frec = Math.max(7, Math.round((horasDe(e, 'turbohelice') / (2 * rutaAereaDatos(e.pais, r.id).horas)) * 0.8 / 7) * 7);
+      fam(p, bot, e, { tipo: 'abrirRutaAerea', ruta: r.id, avion: 'turbohelice', frecuencias: frec });
     }
   }
 }

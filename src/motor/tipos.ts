@@ -8,7 +8,7 @@ import type { ClienteServicio, CobroServicio, EtapaRonda, FamiliaId, Habilidad, 
 
 export type { ClienteServicio, CobroServicio, EtapaRonda, FamiliaId, Habilidad, Instrumento, NivelServicio, PaisId, RubroId, Segmento };
 
-export const VERSION_FORMATO = 14;
+export const VERSION_FORMATO = 15;
 
 // ---------------- Mundo ----------------
 
@@ -2546,6 +2546,145 @@ export interface EstadoEducacion {
   siguienteNumero: number;
 }
 
+// ---------------- Logística (cargas, paquetería y aerolínea) ----------------
+
+export interface VehiculoLogistica {
+  id: string;
+  /** Tipo (id del vehículo en los datos del rubro). */
+  tipo: string;
+  nombre: string;
+  /** Propio, en leasing o alquilado con tripulación (aviones, ACMI). */
+  propiedad: 'propio' | 'leasing' | 'acmi';
+  /** Años. */
+  edad: number;
+  /** Km recorridos (u horas de vuelo) desde que lo tenés. */
+  uso: number;
+  /** Estado mecánico, 0 a 100. */
+  estado: number;
+  /** Ruta (cargas) o zona (paquetería) donde trabaja; null = sin asignar. En la aerolínea no se usa. */
+  destino: string | null;
+  /** Semanas que le faltan de taller (o hasta que llega, si es nuevo). */
+  taller: number;
+  /** Leasing por mes, en dólares (se paga al dólar del día). */
+  cuotaUSD: number;
+  /** Bien de uso en el libro, si es propio. */
+  bienId: string | null;
+  /** Comprado en cuotas con prenda: meses que faltan e intereses por mes. */
+  prenda?: { meses: number; interesMes: Centavos };
+  semanaAlta: number;
+  /** Uso de esta semana (km, jornadas u horas). */
+  usoSemana: number;
+}
+
+export interface RutaCargaEstado {
+  id: string;
+  /** Factor sobre la tarifa del mercado para los viajes sueltos. */
+  precio: number;
+  semana: { viajes: number; contrato: number; sueltos: number; vueltaCargada: number; tercerizados: number; incumplidos: number; ingresos: Centavos; km: number };
+}
+
+export interface ZonaRepartoEstado {
+  id: string;
+  activa: boolean;
+  semana: { paquetes: number; propios: number; flex: number; demorados: number; porParada: number; capacidadCamioneta: number; camionetas: number };
+}
+
+export interface RutaAereaEstado {
+  id: string;
+  /** Tipo de avión que la vuela. */
+  avion: string;
+  /** Vuelos de ida y vuelta por semana. */
+  frecuencias: number;
+  /** Factor sobre la tarifa del mercado. */
+  precio: number;
+  /** Ocupación promedio de las últimas semanas. */
+  ocupacion: number;
+  semanaApertura: number;
+  semana: { vuelos: number; asientos: number; pasajeros: number; demanda: number; tarifaMedia: Centavos; ingresos: Centavos; costo: Centavos; cancelados: number };
+}
+
+export interface ContratoLogistica {
+  id: string;
+  cliente: string;
+  /** Cargas: la ruta. Paquetería: vacío. */
+  rutaId: string;
+  /** Viajes por semana (cargas) o paquetes por día (paquetería). */
+  volumen: number;
+  /** Lo que se cobra por viaje (cargas) o por paquete (paquetería). */
+  tarifa: Centavos;
+  semanaInicio: number;
+  semanaFin: number;
+  /** Parte de lo pedido que cumpliste (promedio de las últimas semanas). */
+  cumplimiento: number;
+  /** Semanas que tarda en pagar. */
+  plazoCobro: number;
+}
+
+export interface MesLogistica {
+  ventas: Centavos;
+  /** Combustible, mantenimiento, peajes y tasas, alquiler por hora y tercerizados del mes. */
+  combustible: Centavos;
+  mantenimiento: Centavos;
+  otrosVariables: Centavos;
+  /** Viajes (cargas), paquetes (paquetería) o pasajeros (aerolínea). */
+  unidades: number;
+  /** Km (u horas de vuelo) y km vacíos (o asientos vacíos). */
+  km: number;
+  vacios: number;
+  /** Asientos ofrecidos (aerolínea) o paquetes demorados (paquetería). */
+  capacidad: number;
+  aTiempo: number;
+  accidentes: number;
+}
+
+export interface EstadoLogistica {
+  tipo: 'logistica';
+  vehiculos: VehiculoLogistica[];
+  mantenimiento: 'preventivo' | 'correctivo';
+  /** Precio del combustible (1 = el de referencia) y el precio fijado con su plazo. */
+  combustible: number;
+  cobertura: { semanas: number; precio: number };
+  /** Tarifas del mercado (1 = normales): suben con la economía, la cosecha y el combustible. */
+  tarifaMercado: number;
+  /** Lo que se dice de vos (puntualidad, cumplimiento, seguridad) y la parte que llega a tiempo. */
+  reputacion: number;
+  aTiempo: number;
+  // --- Cargas ---
+  rutasCarga: RutaCargaEstado[];
+  contratos: ContratoLogistica[];
+  buscarContratos: boolean;
+  /** Factor sobre la tarifa del mercado que pedís en los contratos nuevos. */
+  precioContratos: number;
+  /** Tercerizar en fleteros lo que tus camiones (o camionetas) no llegan a llevar. */
+  fleteros: boolean;
+  // --- Paquetería ---
+  zonas: ZonaRepartoEstado[];
+  capacidadCentro: number;
+  ampliacion: { paquetes: number; semanas: number };
+  /** Factor sobre el precio de referencia por paquete. */
+  precioPaquete: number;
+  /** Tiendas chicas y paquetes por día de cada una. */
+  tiendas: number;
+  paquetesTienda: number;
+  // --- Aerolínea ---
+  rutasAereas: RutaAereaEstado[];
+  certificado: 'ajeno' | 'tramite' | 'propio';
+  semanasCertificado: number;
+  /** Pasajes cobrados de vuelos que todavía no salieron. */
+  anticipos: Centavos;
+  /** Horas voladas este mes por los aviones alquilados con tripulación (para el mínimo). */
+  horasAcmiMes: number;
+  // --- Los tres ---
+  golpe: { factor: number; semanas: number; motivo: string };
+  paro: number;
+  semana: { ventas: Centavos; unidades: number; km: number; vacios: number; capacidad: number; demorados: number; aTiempo: number; costoVariable: Centavos };
+  mesActual: MesLogistica;
+  meses: MesLogistica[];
+  /** Accidentes y roturas en las últimas 52 semanas (semana en que pasaron). */
+  siniestros: number[];
+  siguienteNumero: number;
+}
+
 export type EstadoOperacion =
   | EstadoSoftware
   | EstadoLicencias
@@ -2566,7 +2705,8 @@ export type EstadoOperacion =
   | EstadoHardware
   | EstadoInmobiliaria
   | EstadoTurismo
-  | EstadoEducacion;
+  | EstadoEducacion
+  | EstadoLogistica;
 
 // ---------------- Empresa ----------------
 

@@ -7,7 +7,7 @@
 | 0 | Plan, sin código | **Aprobada** (2026-12-09) |
 | 1 | Primer juego jugable (SaaS, aires, restaurante) | **Terminada** (2026-12-09); OK para seguir ("segui") |
 | 2 | Financiamiento completo | **Terminada** (2026-12-10) |
-| 3 | Más rubros (en 4 tandas: A, B, C, D) | **Tandas A y B terminadas** (2026-12-11 y 2026-12-13: 28 rubros jugables); tanda C en curso (32 rubros) |
+| 3 | Más rubros (en 4 tandas: A, B, C, D) | **Tandas A y B terminadas** (2026-12-11 y 2026-12-13: 28 rubros jugables); tanda C en curso (35 rubros) |
 | 4 | Bolsa | Pendiente |
 | 5 | Patrimonio y ranking | Pendiente |
 | 6 | Comprar y vender empresas | Pendiente |
@@ -684,6 +684,42 @@ Familia nueva `educacion` (`src/motor/familias/educacion.ts`), con dos rubros qu
 - Pantalla: el colegio muestra el año lectivo en una tira de meses, los grados por nivel (con divisiones, quién
   sigue, vacantes y familias sin lugar), la cuota contra la de la zona, propuesta y edificio; los cursos, el catálogo
   con su calidad y calificación, el formulario para grabar uno nuevo, precios, empresas y la demanda por tema.
+
+### Parte 3 — logística: transporte de cargas, paquetería y aerolínea (2026-12-13)
+
+Familia nueva `logistica` (`src/motor/familias/logistica.ts`), con tres rubros que son solo datos
+(`src/datos/rubros/cargas.ts`, `paqueteria.ts`, `aerolinea.ts`) y 15 eventos propios (`src/datos/eventos/logistica.ts`).
+
+- **Lo común:** una flota de vehículos con edad, estado, uso y taller; se compran usados o nuevos (con prenda: 30% y
+  36 cuotas) o se toman en leasing. Mantenimiento preventivo (más caro, menos roturas) o correctivo. El combustible
+  sube y baja con el petróleo y se puede fijar el precio por 26 semanas. Accidentes y roturas sacan vehículos de
+  servicio. Las tarifas del mercado siguen a la economía y al combustible.
+- **Transporte de cargas:** cada camión trabaja en una ruta entre ciudades (largas: más km cobrados; cortas: más
+  tiempo cargando). Viajes sueltos al precio del día o contratos dedicados de un año a precio fijo, que si no se
+  cumplen se pierden. Lo que más come el margen es volver vacío. Cosechas, paros de camioneros y robos de carga.
+  Se puede pasar a fleteros los viajes que no llegás a hacer.
+- **Paquetería:** centro de distribución con capacidad diaria (se amplía), zonas de reparto con distinta densidad
+  (más paquetes por parada, más barato cada uno), camionetas por zona y repartidores flex para los picos (Hot Sale,
+  Cyber Monday, fin de año). Tiendas chicas a precio de lista o grandes que pagan menos y exigen 95% a tiempo.
+- **Aerolínea regional:** rutas de cabotaje reales con su demanda, temporada, rivales y low cost. Se arranca con
+  aviones alquilados con tripulación (caro por hora y con un mínimo de horas por mes); con el certificado de
+  operador propio (más de un año de trámite) se pueden tener aviones y gente propios. Frecuencias, tarifa con
+  gestión de ingresos (lleno: los últimos asientos más caros), pasajes cobrados semanas antes de volar (ingresos
+  diferidos) y cancelaciones si faltan aviones. Se gana entre 75 y 80% de ocupación para arriba.
+- Trasfondo nuevo "Manejaste una empresa de transporte" y conocimiento de logística (formato de guardado versión 15).
+- Calibración: la aerolínea en EE. UU. al principio facturaba 44 millones con un avión (la elección de los
+  pasajeros casi no miraba el precio); se reescribió cómo se reparte una ruta (frecuencias contra rivales, servicio y
+  precio, que pesa muchísimo) y se ajustaron tarifas y tasas. En la Argentina perdía plata volando llena por tasas
+  de aeropuerto muy altas; se bajaron. Se corrigió que en una crisis bajaban las tarifas de los rivales pero no las
+  tuyas. En la Argentina una aerolínea chica es muy difícil: en una crisis con devaluación los costos en dólares se
+  disparan y un avión alquilado no se puede achicar; varios bots quiebran a los 2-4 años y alguno dura 8.
+  Cargas y paquetería: bots a 15 años en 3 semillas, ninguna estrategia gana siempre.
+- Previsión al fundar: si en la simulación la empresa quebraba antes de la semana 13, se medían como "gasto semanal"
+  las indemnizaciones de la quiebra; ahora se mide solo con la empresa en marcha.
+- Pantalla "Flota y rutas": cómo viene, dos gráficos por rubro, flota (con comprar, leasing o alquilar con
+  tripulación), combustible y taller, y lo propio de cada rubro: rutas y contratos; centro y zonas; rutas aéreas con
+  avión, frecuencias, precio y el trámite del certificado. Escenas nuevas: playa de camiones, centro de
+  distribución y aeropuerto.
 
 ## Fase 3 — Más rubros, tanda B (terminada el 2026-12-13)
 

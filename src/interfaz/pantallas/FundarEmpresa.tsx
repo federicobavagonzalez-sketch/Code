@@ -50,6 +50,9 @@ const QUE_TIENE: Partial<Record<RubroId, string>> = {
   agenciaViajes: 'Una agencia de viajes: agentes que venden paquetes (aéreo, hotel y traslados) con un margen chico sobre lo que cobran los proveedores. Cobrás al reservar y pagás cerca del viaje (esa plata te financia), podés comprar cupos más baratos que hay que vender, y el dólar decide si la gente viaja afuera. Clave: volumen, cupos justos y no quedar expuesto si sube el dólar.',
   colegio: 'Un colegio privado: alquilás un edificio, lo habilitás (unos meses de trámites) y recién cobrás cuando empiezan las clases. Las familias se anotan meses antes y pagan la matrícula por adelantado; después pagan una cuota por mes (y algunas se atrasan). Cada división necesita su aula y sus docentes, con sueldos que fija el convenio. Clave: llenar las divisiones, que las familias se queden año tras año y subir la cuota sin espantarlas.',
   cursosOnline: 'Cursos por internet: cada curso se graba una vez (semanas de trabajo del equipo) y se vende muchas veces, sin límite de lugar. Pero envejecen: lo que enseñás se desactualiza y hay que regrabarlo. Compiten las plataformas gigantes con descuentos enormes. Podés cobrar por curso o una suscripción mensual, y venderles licencias a empresas. Clave: elegir bien los temas, cursos buenos que la gente termine y no gastar de más en anuncios.',
+  cargas: 'Transporte de cargas con camiones: cada camión trabaja en una ruta, va con carga y vuelve con lo que consiga (o vacío). Vivís de viajes sueltos que se cotizan en las bolsas de cargas y de contratos con empresas que te aseguran viajes todas las semanas. El gasoil, los peajes, las cubiertas y el chofer se pagan lleno o vacío. Clave: que los camiones no estén parados ni vuelvan vacíos, y cuidarlos para que no se rompan en la ruta.',
+  paqueteria: 'Envíos de paquetes para tiendas online: un centro de distribución que clasifica lo que entra y camionetas que reparten por zonas de la ciudad. Cada parada es un paquete: donde hay muchos por cuadra, la camioneta rinde; en las afueras, no. En los picos (Hot Sale, Cyber Monday, fin de año) entra el doble. Clave: entregar a tiempo (las tiendas grandes exigen 95%), llenar las camionetas y aguantar los picos sin pagar flota ociosa el resto del año.',
+  aerolinea: 'Una aerolínea chica: arrancás con un avión alquilado con tripulación (caro por hora, pero sin trámites) y una ruta. El pasaje se cobra semanas antes de volar, el asiento vacío no se recupera y el avión cuesta lo mismo lleno que vacío. Con los años podés sacar el certificado propio y tener aviones con tu gente, mucho más baratos por hora. Clave: elegir rutas con pasajeros, llenar los aviones arriba del 80% y aguantar el combustible y las low cost.',
   ropa: 'Un local a la calle con vidriera, vendedores y una colección que hay que encargar meses antes sin saber si va a gustar. Lo que no se vende se rebaja y lo que sobra se liquida. Clave: acertar con la moda, comprar la cantidad justa y rebajar a tiempo.',
 };
 
@@ -458,6 +461,12 @@ export function FundarEmpresa() {
                 ? 'Importan los alquileres del edificio y los sueldos docentes de la ciudad. Las familias que buscan colegio son las de tu barrio.'
               : rubro === 'cursosOnline'
                 ? (f.pais === 'AR' ? 'Vendés por internet a toda Latinoamérica: la ciudad solo cambia los sueldos y dónde está el estudio.' : 'Vendés por internet a todo el país: la ciudad solo cambia los sueldos y dónde está el estudio.')
+              : rubro === 'cargas'
+                ? 'Es tu base: importan los sueldos de los choferes y dónde guardás los camiones. Las rutas las elegís después, en todo el país.'
+              : rubro === 'paqueteria'
+                ? 'Repartís en esta ciudad: importan cuántos hogares compran online, los sueldos y el alquiler del centro de distribución.'
+              : rubro === 'aerolinea'
+                ? 'Es donde está tu base y tus oficinas: las rutas salen de los aeropuertos de todo el país.'
               : rubro === 'climatizacion'
               ? 'Importan el calor y cuántas casas tienen aire. Más calor, más trabajo (y más temporada).'
               : rubro === 'restaurante' || rubro === 'comidaRapida'

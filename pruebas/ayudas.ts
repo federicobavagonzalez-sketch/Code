@@ -10,8 +10,8 @@ import type { Empresa, EstadoInmobiliaria, EstadoPartida, PaisId, RubroId } from
 
 export const LOGO = { forma: 'circulo' as const, color: '#1d4ed8', colorFondo: '#dbeafe', inicial: 'P' };
 
-const MODELO_PRUEBA: Record<RubroId, string> = { saas: 'suscripcion', licencias: 'licencia', app: 'suscripcion', climatizacion: 'contratos', alarmas: 'comodato', restaurante: 'propio', comidaRapida: 'propio', supermercado: 'autoservicio', ropa: 'local', marcaOnline: 'tienda', electrodomesticos: 'otrasMarcas', indumentaria: 'pedido', medicamentos: 'licencia', dispositivos: 'venta', consultora: 'abonos', agencia: 'campanas', aMedida: 'equipos', centroMedico: 'prestacion', laboratorio: 'convenios', financiera: 'personales', pagos: 'cobros', banco: 'digital', compraventa: 'nuevos', delivery: 'comision', computadoras: 'venta', electronica: 'venta', desarrolladora: 'venta', constructora: 'privada', hotel: 'alquilado', agenciaViajes: 'pedido', colegio: 'jardinPrimaria', cursosOnline: 'porCurso' };
-const CLIENTE_PRUEBA: Record<RubroId, string> = { saas: 'pymes', licencias: 'pymes', app: 'consumidores', climatizacion: 'hogares', alarmas: 'hogaresComercios', restaurante: 'consumidores', comidaRapida: 'consumidores', supermercado: 'hogares', ropa: 'consumidores', marcaOnline: 'consumidores', electrodomesticos: 'marcas', indumentaria: 'marcas', medicamentos: 'raras', dispositivos: 'hospitales', consultora: 'todos', agencia: 'todos', aMedida: 'todos', centroMedico: 'todos', laboratorio: 'todos', financiera: 'personas', pagos: 'chicos', banco: 'personas', compraventa: 'personas', delivery: 'personas', computadoras: 'personas', electronica: 'personas', desarrolladora: 'familias', constructora: 'particulares', hotel: 'turistas', agenciaViajes: 'familias', colegio: 'barrio', cursosOnline: 'personas' };
+const MODELO_PRUEBA: Record<RubroId, string> = { saas: 'suscripcion', licencias: 'licencia', app: 'suscripcion', climatizacion: 'contratos', alarmas: 'comodato', restaurante: 'propio', comidaRapida: 'propio', supermercado: 'autoservicio', ropa: 'local', marcaOnline: 'tienda', electrodomesticos: 'otrasMarcas', indumentaria: 'pedido', medicamentos: 'licencia', dispositivos: 'venta', consultora: 'abonos', agencia: 'campanas', aMedida: 'equipos', centroMedico: 'prestacion', laboratorio: 'convenios', financiera: 'personales', pagos: 'cobros', banco: 'digital', compraventa: 'nuevos', delivery: 'comision', computadoras: 'venta', electronica: 'venta', desarrolladora: 'venta', constructora: 'privada', hotel: 'alquilado', agenciaViajes: 'pedido', colegio: 'jardinPrimaria', cursosOnline: 'porCurso', cargas: 'viajes', paqueteria: 'estandar', aerolinea: 'tradicional' };
+const CLIENTE_PRUEBA: Record<RubroId, string> = { saas: 'pymes', licencias: 'pymes', app: 'consumidores', climatizacion: 'hogares', alarmas: 'hogaresComercios', restaurante: 'consumidores', comidaRapida: 'consumidores', supermercado: 'hogares', ropa: 'consumidores', marcaOnline: 'consumidores', electrodomesticos: 'marcas', indumentaria: 'marcas', medicamentos: 'raras', dispositivos: 'hospitales', consultora: 'todos', agencia: 'todos', aMedida: 'todos', centroMedico: 'todos', laboratorio: 'todos', financiera: 'personas', pagos: 'chicos', banco: 'personas', compraventa: 'personas', delivery: 'personas', computadoras: 'personas', electronica: 'personas', desarrolladora: 'familias', constructora: 'particulares', hotel: 'turistas', agenciaViajes: 'familias', colegio: 'barrio', cursosOnline: 'personas', cargas: 'empresas', paqueteria: 'pymes', aerolinea: 'turistas' };
 
 export function configEmpresa(p: EstadoPartida, rubro: RubroId, aporteFraccion = 0.9, extra: Partial<ConfigEmpresa> = {}): ConfigEmpresa {
   const pais = p.fundador.pais;
@@ -29,7 +29,7 @@ export function configEmpresa(p: EstadoPartida, rubro: RubroId, aporteFraccion =
     sociedad: pais === 'AR' ? 'sas' : 'llc',
     aporte: Math.floor(p.fundador.caja * aporteFraccion),
     // Una fábrica no se arma con los ahorros solos: se suman amigos y familia.
-    ...(rubro === 'electrodomesticos' || rubro === 'indumentaria' || rubro === 'centroMedico' || rubro === 'laboratorio' || rubro === 'banco' || rubro === 'financiera' || rubro === 'pagos' || rubro === 'electronica' || rubro === 'hotel' || rubro === 'colegio' ? { amigos: { monto: Math.floor(Math.min(p.fundador.amigosFamiliaDisponible * p.mundo.paises[pais].indicePrecios * (rubro === 'laboratorio' || rubro === 'centroMedico' ? 0.95 : 0.6), rubro === 'laboratorio' || rubro === 'centroMedico' ? p.fundador.caja * aporteFraccion * 0.6 : Infinity)), fraccion: 0.4 } } : {}),
+    ...(rubro === 'electrodomesticos' || rubro === 'indumentaria' || rubro === 'centroMedico' || rubro === 'laboratorio' || rubro === 'banco' || rubro === 'financiera' || rubro === 'pagos' || rubro === 'electronica' || rubro === 'hotel' || rubro === 'colegio' || rubro === 'aerolinea' ? { amigos: { monto: Math.floor(Math.min(p.fundador.amigosFamiliaDisponible * p.mundo.paises[pais].indicePrecios * (rubro === 'laboratorio' || rubro === 'centroMedico' ? 0.95 : 0.6), rubro === 'laboratorio' || rubro === 'centroMedico' ? p.fundador.caja * aporteFraccion * 0.6 : Infinity)), fraccion: 0.4 } } : {}),
   };
   return { ...base, ...extra };
 }
@@ -198,6 +198,19 @@ export function decisionesIniciales(p: EstadoPartida): Accion[] {
         { tipo: 'presupuestoMarketing', empresaId: id, canal: 'anuncios', monto: sueldo(800) },
         { tipo: 'presupuestoMarketing', empresaId: id, canal: 'contenido', monto: sueldo(300) },
       ];
+    case 'cargas':
+      // Los choferes vienen con los camiones; se busca carga en las bolsas y algún contrato.
+      return [
+        { tipo: 'familia', empresaId: id, accion: { tipo: 'contratos', activo: true } },
+        { tipo: 'familia', empresaId: id, accion: { tipo: 'fleteros', activo: true } },
+      ];
+    case 'paqueteria':
+      return [
+        { tipo: 'area', empresaId: id, area: 'comercial', objetivo: 1 },
+        { tipo: 'familia', empresaId: id, accion: { tipo: 'fleteros', activo: true } },
+      ];
+    case 'aerolinea':
+      return [{ tipo: 'area', empresaId: id, area: 'comercial', objetivo: 1 }];
   }
   return [];
 }

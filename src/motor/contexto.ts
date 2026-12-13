@@ -33,6 +33,9 @@ import { RUBRO_HOTEL } from '../datos/rubros/hotel';
 import { RUBRO_AGENCIA_VIAJES } from '../datos/rubros/agencia-viajes';
 import { RUBRO_COLEGIO } from '../datos/rubros/colegio';
 import { RUBRO_CURSOS_ONLINE } from '../datos/rubros/cursos-online';
+import { RUBRO_CARGAS } from '../datos/rubros/cargas';
+import { RUBRO_PAQUETERIA } from '../datos/rubros/paqueteria';
+import { RUBRO_AEROLINEA } from '../datos/rubros/aerolinea';
 import type { DatosCiudad, DatosPais, DatosRubroBase, PuestoId, RubroId } from '../datos/tipos';
 import { elegir, type EstadoAzar } from './nucleo/azar';
 import { fecha, type Fecha } from './nucleo/calendario';
@@ -73,6 +76,9 @@ export const RUBROS: Record<RubroId, DatosRubroBase> = {
   agenciaViajes: RUBRO_AGENCIA_VIAJES,
   colegio: RUBRO_COLEGIO,
   cursosOnline: RUBRO_CURSOS_ONLINE,
+  cargas: RUBRO_CARGAS,
+  paqueteria: RUBRO_PAQUETERIA,
+  aerolinea: RUBRO_AEROLINEA,
 };
 
 export function datosPais(id: PaisId): DatosPais {
@@ -112,7 +118,7 @@ export function centavosHoy(p: EstadoPartida, pais: PaisId, centavosBase: Centav
   return Math.round(centavosBase * p.mundo.paises[pais].indicePrecios);
 }
 
-export type TipoPrecio = 'servicios' | 'gastronomia' | 'software' | 'alquileres' | 'obras' | 'indumentaria' | 'consumo' | 'salud' | 'turismo' | 'educacion';
+export type TipoPrecio = 'servicios' | 'gastronomia' | 'software' | 'alquileres' | 'obras' | 'indumentaria' | 'consumo' | 'salud' | 'turismo' | 'educacion' | 'logistica';
 
 /**
  * Convierte un valor de referencia en dólares de EE. UU. (año base) a moneda local de hoy.

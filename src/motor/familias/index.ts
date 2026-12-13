@@ -25,6 +25,7 @@ import { FAMILIA_HARDWARE } from './hardware';
 import { FAMILIA_INMOBILIARIA } from './inmobiliaria';
 import { FAMILIA_TURISMO } from './turismo';
 import { FAMILIA_EDUCACION } from './educacion';
+import { FAMILIA_LOGISTICA } from './logistica';
 
 export const FAMILIAS: Record<FamiliaId, ModuloFamilia> = {
   software: FAMILIA_SOFTWARE,
@@ -42,6 +43,7 @@ export const FAMILIAS: Record<FamiliaId, ModuloFamilia> = {
   inmobiliaria: FAMILIA_INMOBILIARIA,
   turismo: FAMILIA_TURISMO,
   educacion: FAMILIA_EDUCACION,
+  logistica: FAMILIA_LOGISTICA,
 };
 
 /** Rubros con un módulo propio dentro de su familia. */

@@ -38,9 +38,19 @@ const COLOR_ROL: Record<string, string> = {
   noDocentes: '#8a9aa9',
   produccion: '#c2577a',
   tutores: '#2f9e85',
+  choferes: '#455a64',
+  trafico: '#d9822b',
+  deposito: '#3f8f6b',
+  repartidores: '#e0a030',
+  tripulacion: '#1e3a5f',
+  aeropuertos: '#c2577a',
 };
 
 const TEXTO_ALERTA: Record<string, string> = {
+  paroLogistica: '⛔ Paro: no sale nada',
+  caeDemanda: '⚠ Cae la demanda',
+  taller: '🔧 Muchos vehículos en el taller',
+  demoras: '⚠ Paquetes demorados',
   pocaOferta: '⚠ Pocos vendedores: el que busca no encuentra',
   pocosRestaurantes: '⚠ Pocos restaurantes: no hay qué pedir',
   faltanRepartidores: '⚠ Faltan repartidores: pedidos perdidos',
@@ -2196,6 +2206,200 @@ function Educacion({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nomb
   );
 }
 
+// ---------------- Logística ----------------
+
+function Camion({ x, y, color, mueve, delay = 0, esc = 1, rumbo = 1 }: { x: number; y: number; color: string; mueve?: boolean; delay?: number; esc?: number; rumbo?: 1 | -1 }) {
+  return (
+    <g transform={`translate(${x},${y}) scale(${esc * rumbo},${esc})`}>
+      <g style={mueve ? { animation: `andar 3s ease-in-out ${delay}s infinite alternate` } : undefined}>
+        {/* El semirremolque y el tractor */}
+        <rect x={0} y={-30} width={78} height={26} rx={2} fill="#eceff1" stroke="#90a4ae" strokeWidth={0.8} />
+        <rect x={4} y={-24} width={70} height={7} rx={2} fill={color} />
+        <rect x={80} y={-26} width={22} height={22} rx={3} fill={color} />
+        <rect x={92} y={-22} width={9} height={8} rx={1} fill="#b3e5fc" />
+        <rect x={0} y={-4} width={104} height={3} fill="#455a64" />
+        {[10, 22, 64, 94].map((cx) => <circle key={cx} cx={cx} cy={0} r={5} fill="#263238" />)}
+      </g>
+    </g>
+  );
+}
+
+function Avion({ x, y, color, jet, esc = 1, volando, delay = 0 }: { x: number; y: number; color: string; jet: boolean; esc?: number; volando?: boolean; delay?: number }) {
+  const largo = jet ? 96 : 76;
+  return (
+    <g transform={`translate(${x},${y}) scale(${esc})`}>
+      <g style={volando ? { animation: `andar 4s ease-in-out ${delay}s infinite alternate` } : undefined}>
+        {/* Fuselaje, cola, ala y ventanillas */}
+        <path d={`M0 -8 Q4 -16 16 -16 H${largo - 14} Q${largo} -16 ${largo + 4} -9 Q${largo} -3 ${largo - 14} -2 H10 Q0 -2 0 -8 Z`} fill="#fafafa" stroke="#b0bec5" strokeWidth={0.8} />
+        <path d="M4 -14 L0 -32 H10 L20 -16 Z" fill={color} />
+        <path d={`M${largo * 0.42} -8 L${largo * 0.3} 4 H${largo * 0.48} L${largo * 0.6} -8 Z`} fill="#cfd8dc" />
+        <rect x={16} y={-12} width={largo - 34} height={2.2} fill={color} opacity={0.85} />
+        {Array.from({ length: jet ? 12 : 8 }).map((_, i) => <circle key={i} cx={22 + i * ((largo - 40) / (jet ? 12 : 8))} cy={-6.5} r={1.1} fill="#78909c" />)}
+        {jet ? <rect x={largo * 0.38} y={-1} width={14} height={6} rx={3} fill="#90a4ae" /> : <circle cx={largo * 0.47} cy={-9} r={4} fill="#90a4ae" />}
+        {!volando && [largo * 0.2, largo * 0.5].map((cx) => <circle key={cx} cx={cx} cy={0} r={2.5} fill="#37474f" />)}
+      </g>
+    </g>
+  );
+}
+
+function Logistica({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nombre: string }) {
+  const rubro = d.extras.rubro ?? 1;
+  const base = 222;
+  const gente = figuras(d, 10);
+  const total = d.personas.reduce((s, p) => s + p.cantidad, 0);
+  const cartel = d.alerta && TEXTO_ALERTA[d.alerta] ? <Cartel x={250} y={52} texto={TEXTO_ALERTA[d.alerta]} /> : null;
+  const masGente = total > 10 ? (
+    <g transform="translate(24,236)">
+      <rect width={110} height={18} rx={6} fill="rgba(0,0,0,0.55)" />
+      <text x={55} y={13} textAnchor="middle" fontSize={10.5} fill="#fff" fontWeight={700} fontFamily="system-ui, sans-serif">+{Math.max(0, total - 10)} personas más</text>
+    </g>
+  ) : null;
+
+  if (rubro === 3) {
+    // Aerolínea: la terminal con tu logo, la plataforma con los aviones en tierra y los que están volando.
+    const aviones = Math.max(0, Math.round(d.extras.aviones ?? 0));
+    const jets = Math.max(0, Math.round(d.extras.jets ?? 0));
+    const volando = Math.min(aviones, Math.max(0, Math.round(d.extras.volando ?? 0)));
+    const enTierra = Math.min(4, aviones - volando);
+    const enAire = Math.min(3, volando);
+    const tw = [150, 190, 230, 260, 290][d.etapa];
+    return (
+      <g>
+        <rect width={ANCHO} height={ALTO} fill="#cfe8fb" />
+        {[0, 1, 2].map((i) => <ellipse key={i} cx={90 + i * 210} cy={40 + (i % 2) * 18} rx={42} ry={10} fill="#fff" opacity={0.8} />)}
+        <rect y={base - 30} width={ANCHO} height={ALTO - base + 30} fill="#9ccc65" />
+        <rect y={base} width={ANCHO} height={26} fill="#607d8b" />
+        {Array.from({ length: 12 }).map((_, i) => <rect key={i} x={10 + i * 54} y={base + 12} width={26} height={2.5} fill="#eceff1" />)}
+        {/* La terminal */}
+        <rect x={20} y={base - 90} width={tw} height={60} fill="#eceff1" stroke="#b0bec5" />
+        <rect x={20} y={base - 98} width={tw} height={10} fill={logo.color} />
+        <rect x={28} y={base - 80} width={tw - 16} height={18} fill="#81d4fa" opacity={0.8} />
+        <text x={20 + tw / 2} y={base - 44} textAnchor="middle" fontSize={11} fontWeight={800} fill={logo.color} fontFamily="system-ui, sans-serif">✈ {nombre.slice(0, 22)}</text>
+        <rect x={tw + 26} y={base - 120} width={10} height={90} fill="#cfd8dc" />
+        <rect x={tw + 18} y={base - 132} width={26} height={14} rx={2} fill="#4fc3f7" stroke="#90a4ae" />
+        {(d.extras.propio ?? 0) === 1 && (
+          <g>
+            <path d={`M${ANCHO - 170} ${base - 30} V${base - 80} Q${ANCHO - 95} ${base - 120} ${ANCHO - 20} ${base - 80} V${base - 30} Z`} fill="#b0bec5" stroke="#78909c" />
+            <text x={ANCHO - 95} y={base - 50} textAnchor="middle" fontSize={10} fontWeight={700} fill="#37474f" fontFamily="system-ui, sans-serif">Hangar</text>
+          </g>
+        )}
+        {gente.map((g, i) => (
+          <Persona key={i} x={32 + i * 14} y={base - 32} esc={0.6} color={COLOR_ROL[g.rol] ?? '#777'} activa={g.ocupacion > 0.4} delay={i * 0.2} />
+        ))}
+        {Array.from({ length: enTierra }).map((_, i) => (
+          <Avion key={i} x={tw + 60 + i * 105} y={base - 6} color={logo.color} jet={i < jets - Math.min(jets, volando)} esc={0.95} />
+        ))}
+        {Array.from({ length: enAire }).map((_, i) => (
+          <Avion key={i} x={200 + i * 150} y={92 + (i % 2) * 22} color={logo.color} jet={i < Math.min(jets, volando)} esc={0.6} volando delay={i * 0.7} />
+        ))}
+        {(d.extras.taller ?? 0) > 0 && <Cartel x={ANCHO - 120} y={base - 20} texto={`🔧 ${d.extras.taller} en mantenimiento`} fondo="#f2c200" tinta="#1a1a1a" />}
+        {masGente}
+        <Tablero x={ANCHO - 206} y={6} items={d.tablero} />
+        {cartel}
+      </g>
+    );
+  }
+
+  if (rubro === 2) {
+    // Paquetería: el centro de distribución con sus cajas (y la cinta si es grande), y las camionetas que salen.
+    const camionetas = Math.max(0, Math.round(d.extras.camionetas ?? 0));
+    const afuera = Math.min(camionetas, Math.max(0, Math.round(d.extras.afuera ?? 0)));
+    const paradas = Math.min(6, camionetas - afuera);
+    const saliendo = Math.min(4, afuera);
+    const cajas = Math.min(40, Math.round((d.extras.paquetes ?? 0) / 40) + (d.temporada === 'alta' ? 8 : 0));
+    const cw = [260, 300, 340, 360, 380][d.etapa];
+    const cinta = (d.extras.cinta ?? 0) === 1;
+    return (
+      <g>
+        <rect width={ANCHO} height={ALTO} fill="#e7ecf1" />
+        <rect y={base} width={ANCHO} height={ALTO - base} fill="#8d969e" />
+        <rect x={20} y={base - 140} width={cw} height={140} fill="#cfd6dc" stroke="#9aa5ae" />
+        <path d={`M14 ${base - 140} L${20 + cw / 2} ${base - 168} L${26 + cw} ${base - 140} Z`} fill="#9aa5ae" />
+        <rect x={20 + cw / 2 - 80} y={base - 162} width={160} height={18} rx={4} fill={logo.color} />
+        <text x={20 + cw / 2} y={base - 149} textAnchor="middle" fontSize={10.5} fontWeight={800} fill="#fff" fontFamily="system-ui, sans-serif">📦 {nombre.slice(0, 24)}</text>
+        {/* Adentro: estanterías con cajas y la cinta clasificadora */}
+        <rect x={30} y={base - 128} width={cw - 20} height={112} fill="#f1f3f5" />
+        {Array.from({ length: cajas }).map((_, i) => (
+          <rect key={i} x={36 + (i % 14) * ((cw - 40) / 14)} y={base - 120 + Math.floor(i / 14) * 16} width={12} height={11} rx={1} fill={['#c8a26b', '#b98d55', '#d7b680'][i % 3]} />
+        ))}
+        {cinta && (
+          <g>
+            <rect x={36} y={base - 52} width={cw - 32} height={8} fill="#546e7a" />
+            <g style={{ animation: 'cinta 2s linear infinite' }}>
+              {Array.from({ length: Math.floor((cw - 60) / 30) }).map((_, i) => <rect key={i} x={40 + i * 30} y={base - 60} width={10} height={8} fill="#c8a26b" />)}
+            </g>
+          </g>
+        )}
+        {gente.map((g, i) => (
+          <Persona key={i} x={44 + i * ((cw - 40) / 10)} y={base - 18} esc={0.75} color={COLOR_ROL[g.rol] ?? '#777'} activa={g.ocupacion > 0.6} delay={i * 0.25} />
+        ))}
+        {(d.extras.obra ?? 0) === 1 && <rect x={20 + cw} y={base - 120} width={50} height={120} fill="none" stroke="#ff8f00" strokeDasharray="4 3" strokeWidth={2} />}
+        {/* Las camionetas: estacionadas en el andén y saliendo a repartir */}
+        {Array.from({ length: paradas }).map((_, i) => (
+          <Camioneta key={i} x={cw + 40 + (i % 3) * 66} y={base - 60 + Math.floor(i / 3) * 30} color={logo.color} />
+        ))}
+        {Array.from({ length: saliendo }).map((_, i) => (
+          <Camioneta key={i} x={30 + i * 140} y={base + 6} color={logo.color} mueve delay={i * 0.6} />
+        ))}
+        {masGente}
+        <Tablero x={ANCHO - 206} y={6} items={d.tablero} />
+        {cartel}
+      </g>
+    );
+  }
+
+  // Cargas: la playa con los camiones que están y la ruta con los que viajan.
+  const camiones = Math.max(0, Math.round(d.extras.camiones ?? 0));
+  const enRuta = Math.min(camiones, Math.max(0, Math.round(d.extras.enRuta ?? 0)));
+  const taller = Math.min(camiones - enRuta, Math.max(0, Math.round(d.extras.taller ?? 0)));
+  const enPlaya = Math.min(3, camiones - enRuta - taller);
+  const viajando = Math.min(3, enRuta);
+  return (
+    <g>
+      <rect width={ANCHO} height={ALTO} fill="#dfe9d8" />
+      <path d={`M0 ${base - 70} Q160 ${base - 110} 320 ${base - 80} T640 ${base - 90} V${base} H0 Z`} fill="#b7cf9c" />
+      <rect y={base - 64} width={ANCHO} height={64} fill="#b9b2a6" />
+      <rect y={base} width={ANCHO} height={ALTO - base} fill="#4f5b62" />
+      {Array.from({ length: 12 }).map((_, i) => <rect key={i} x={10 + i * 54} y={base + 18} width={26} height={2.5} fill="#f5f5f5" />)}
+      {/* La oficina de tráfico y el galpón-taller */}
+      <rect x={18} y={base - 110} width={110} height={56} fill="#eceff1" stroke="#b0bec5" />
+      <rect x={14} y={base - 118} width={118} height={10} fill={logo.color} />
+      <text x={73} y={base - 84} textAnchor="middle" fontSize={10.5} fontWeight={800} fill={logo.color} fontFamily="system-ui, sans-serif">🚚 {nombre.slice(0, 16)}</text>
+      <rect x={30} y={base - 74} width={22} height={14} fill="#90caf9" />
+      <rect x={60} y={base - 74} width={22} height={14} fill="#90caf9" />
+      {d.etapa >= 2 && (
+        <g>
+          <rect x={ANCHO - 230} y={base - 120} width={150} height={56} fill="#b0bec5" stroke="#78909c" />
+          <text x={ANCHO - 155} y={base - 100} textAnchor="middle" fontSize={10} fontWeight={700} fill="#37474f" fontFamily="system-ui, sans-serif">Taller</text>
+        </g>
+      )}
+      {gente.map((g, i) => (
+        <Persona key={i} x={140 + i * 14} y={base - 64} esc={0.65} color={COLOR_ROL[g.rol] ?? '#777'} activa={g.ocupacion > 0.4} delay={i * 0.25} />
+      ))}
+      {Array.from({ length: enPlaya }).map((_, i) => (
+        <Camion key={i} x={150 + i * 120} y={base - 8} color={logo.color} esc={0.9} />
+      ))}
+      {Array.from({ length: Math.min(2, taller) }).map((_, i) => (
+        <g key={i}>
+          <Camion x={ANCHO - 220 + i * 60} y={base - 66} color="#9e9e9e" esc={0.5} />
+        </g>
+      ))}
+      {Array.from({ length: viajando }).map((_, i) => (
+        <Camion key={i} x={i % 2 === 0 ? 20 + i * 200 : 140 + i * 200} y={base + (i % 2 === 0 ? 14 : 30)} color={logo.color} esc={0.8} mueve delay={i * 0.8} rumbo={i % 2 === 0 ? 1 : -1} />
+      ))}
+      {camiones > enPlaya + viajando + Math.min(2, taller) && (
+        <g transform={`translate(${ANCHO - 160},${base - 40})`}>
+          <rect width={130} height={18} rx={6} fill="rgba(0,0,0,0.55)" />
+          <text x={65} y={13} textAnchor="middle" fontSize={10.5} fill="#fff" fontWeight={700} fontFamily="system-ui, sans-serif">{camiones} camiones en total</text>
+        </g>
+      )}
+      {masGente}
+      <Tablero x={ANCHO - 206} y={6} items={d.tablero} />
+      {cartel}
+    </g>
+  );
+}
+
 export function Escena({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nombre: string }) {
   const total = d.personas.reduce((s, p) => s + p.cantidad, 0);
   const desc = `${d.lugar}. ${total} personas trabajando${d.vehiculos > 0 ? `, ${d.vehiculos} vehículos` : ''}${d.alerta ? `. Alerta: ${TEXTO_ALERTA[d.alerta] ?? d.alerta}` : ''}.`;
@@ -2217,6 +2421,7 @@ export function Escena({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; 
         {d.familia === 'inmobiliaria' && <Inmobiliaria d={d} logo={logo} nombre={nombre} />}
         {d.familia === 'turismo' && <Turismo d={d} logo={logo} nombre={nombre} />}
         {d.familia === 'educacion' && <Educacion d={d} logo={logo} nombre={nombre} />}
+        {d.familia === 'logistica' && <Logistica d={d} logo={logo} nombre={nombre} />}
       </svg>
       <div className="pie-escena">{d.lugar} · {total} {total === 1 ? 'persona' : 'personas'}</div>
       {/* En pantallas chicas el tablero del dibujo queda ilegible: se muestra con texto normal. */}

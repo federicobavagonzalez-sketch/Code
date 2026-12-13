@@ -225,6 +225,8 @@ export function preverFundacion(p0: EstadoPartida, c: ConfigEmpresa): PrevisionF
     let n = 0;
     let gastoPrevio = 0;
     let semanasPrevias = 0;
+    let gastoResto = 0;
+    let nResto = 0;
     let semanaVenta = -1;
     let semanaSinCaja = -1;
     let cajaMinima = e.libro.saldos.caja;
@@ -252,14 +254,20 @@ export function preverFundacion(p0: EstadoPartida, c: ConfigEmpresa): PrevisionF
         gastoPrevio += g;
         semanasPrevias++;
       }
+      if (i >= 4 && g >= 0 && e.estado === 'operando') {
+        gastoResto += g;
+        nResto++;
+      }
       // (Con una previsión más corta, las últimas 4 semanas.)
       const desde = Math.min(12, horizonte - 4);
       if (i < desde || i >= desde + 4) continue;
       if (g < 0) continue; // semana con cierre de ejercicio: no sirve para medir
+      if (e.estado !== 'operando') continue; // (si en la copia quebró, la liquidación no es gasto de una semana normal)
       gasto += g;
       n++;
     }
-    gastoSemanal = n > 0 ? redondear(gasto / n) : 0;
+    // (Si en la copia la empresa no llegó a esas semanas, el promedio desde la quinta semana.)
+    gastoSemanal = n >= 4 ? redondear(gasto / n) : nResto > 0 ? redondear(gastoResto / nResto) : n > 0 ? redondear(gasto / n) : 0;
     semanasDeCaja = gastoSemanal > 0 ? (caja - compromisos) / gastoSemanal : 999;
     if (semanaSinCaja >= 0) semanasDeCaja = Math.min(semanasDeCaja, semanaSinCaja);
     if (gastoSemanal > 0) {

@@ -1,7 +1,7 @@
 // Tipos de los archivos de datos. Solo describen la forma de los datos: no hay lógica acá.
 
 export type PaisId = 'AR' | 'US';
-export type FamiliaId = 'software' | 'hogar' | 'gastronomia' | 'comercio' | 'online' | 'industria' | 'biotec' | 'servicios' | 'salud' | 'fintech' | 'plataformas' | 'hardware' | 'inmobiliaria' | 'turismo' | 'educacion';
+export type FamiliaId = 'software' | 'hogar' | 'gastronomia' | 'comercio' | 'online' | 'industria' | 'biotec' | 'servicios' | 'salud' | 'fintech' | 'plataformas' | 'hardware' | 'inmobiliaria' | 'turismo' | 'educacion' | 'logistica';
 export type RubroId =
   | 'saas'
   | 'licencias'
@@ -35,7 +35,10 @@ export type RubroId =
   | 'hotel'
   | 'agenciaViajes'
   | 'colegio'
-  | 'cursosOnline';
+  | 'cursosOnline'
+  | 'cargas'
+  | 'paqueteria'
+  | 'aerolinea';
 export type Segmento = 'barato' | 'intermedio' | 'premium';
 export type Habilidad = 'tecnica' | 'ventas' | 'gestion' | 'finanzas' | 'liderazgo';
 export type MonedaId = 'ARS' | 'USD';
@@ -116,7 +119,13 @@ export type PuestoId =
   | 'preceptor'
   | 'directorAcademico'
   | 'editorContenidos'
-  | 'tutorOnline';
+  | 'tutorOnline'
+  | 'chofer'
+  | 'operadorTrafico'
+  | 'choferReparto'
+  | 'tripulante'
+  | 'tecnicoAeronautico'
+  | 'agenteAeropuerto';
 
 export interface DatosCiudad {
   id: string;
@@ -157,7 +166,7 @@ export interface DatosPais {
   /** Volatilidad de la economía (1 = normal; más alto = crisis más frecuentes y fuertes). */
   volatilidad: number;
   /** Precios locales relativos a EE. UU., en dólares (servicios, comida, software, alquileres, obras y ropa). */
-  nivelPrecios: { servicios: number; gastronomia: number; software: number; alquileres: number; obras: number; indumentaria: number; consumo: number; salud: number; turismo: number; educacion: number };
+  nivelPrecios: { servicios: number; gastronomia: number; software: number; alquileres: number; obras: number; indumentaria: number; consumo: number; salud: number; turismo: number; educacion: number; logistica: number };
   /** Cuánto más caro (en dólares) sale un bien importado por impuestos y fletes. */
   recargoImportados: number;
   impuestos: {
@@ -1510,7 +1519,7 @@ export interface DatosRubroGastronomia extends DatosRubroBase {
 
 // ---------- Eventos ----------
 
-export type TipoPrecioDato = 'servicios' | 'gastronomia' | 'software' | 'alquileres' | 'obras' | 'salud' | 'turismo' | 'educacion';
+export type TipoPrecioDato = 'servicios' | 'gastronomia' | 'software' | 'alquileres' | 'obras' | 'salud' | 'turismo' | 'educacion' | 'logistica';
 
 /** Un monto del evento: dólares de referencia convertidos al país, o una parte de las ventas del mes. */
 export interface DatoMonto {
@@ -2179,6 +2188,121 @@ export interface DatosRubroEducacion extends DatosRubroBase {
   licenciaAsientoAnioUSD?: number;
   /** Alumnos activos que atiende un tutor. */
   alumnosPorTutor?: number;
+  mercadoUSD: number;
+  calidadCompetidores: [number, number];
+}
+
+// ---------- Logística (cargas, paquetería y aerolínea) ----------
+
+/** Un vehículo: camión, camioneta de reparto o avión. */
+export interface DatosVehiculoLogistica {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  /** Lo que lleva: toneladas (camión), paquetes por jornada (camioneta) o asientos (avión). */
+  capacidad: number;
+  /** Precio nuevo y usado (con su edad en años), en dólares: se pagan al dólar del día. */
+  precioNuevoUSD: number;
+  precioUsadoUSD: number;
+  edadUsado: number;
+  /** Leasing por mes de uno nuevo (dólares). En la aerolínea, el avión solo, sin tripulación. */
+  leasingMesUSD: number;
+  /** Aerolínea: alquiler por hora de vuelo con tripulación, mantenimiento y seguro (ACMI). */
+  acmiHoraUSD?: number;
+  /** Combustible: litros por km (camión, camioneta) o por hora de vuelo (avión). */
+  consumo: number;
+  /** Mantenimiento y cubiertas por km (o reservas de mantenimiento por hora de vuelo), en dólares, con el vehículo nuevo. */
+  mantenimientoUSD: number;
+  seguroMesUSD: number;
+  /** Km por semana con un chofer (horas de manejo), jornadas por semana (camioneta) u horas de vuelo por semana. */
+  usoSemanaMax: number;
+  vidaUtilAnios: number;
+  /** Gente por vehículo: choferes o tripulantes (y técnicos, en los aviones). */
+  personal: number;
+  tecnicos?: number;
+}
+
+/** Una ruta de cargas entre dos ciudades. */
+export interface DatosRutaCarga {
+  id: string;
+  nombre: string;
+  km: number;
+  /** Viajes por semana que salen en la ruta y puede pelear una empresa chica (la ida). */
+  cargasSemana: number;
+  /** Cuánta carga hay para la vuelta (0,4 = 40% de los viajes vuelve cargado si cobrás lo del mercado). */
+  vuelta: number;
+  /** Peajes de ida y vuelta (dólares). */
+  peajesUSD: number;
+  /** Ruta del campo: picos en la cosecha. */
+  agro: boolean;
+  descripcion: string;
+}
+
+/** Una zona de reparto de paquetes. */
+export interface DatosZonaReparto {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  /** Paquetes por día de las tiendas online de la zona. */
+  paquetesDia: number;
+  /** Paradas por hora que hace un repartidor y km entre paradas. */
+  paradasHora: number;
+  kmParada: number;
+  /** Cuánto más se cobra por entregar ahí (las zonas lejanas pagan más). */
+  recargo: number;
+}
+
+/** Una ruta aérea. */
+export interface DatosRutaAerea {
+  id: string;
+  nombre: string;
+  km: number;
+  /** Horas de vuelo por tramo (de calzas a calzas). */
+  horas: number;
+  /** Pasajeros por semana en cada sentido (todas las aerolíneas). */
+  pasajerosSemana: number;
+  /** Tarifa promedio por tramo (dólares). */
+  tarifaUSD: number;
+  /** Cuánta oferta tienen los rivales (1 = una aerolínea con buena frecuencia) y si ya hay una low cost. */
+  rivales: number;
+  lowCost: boolean;
+  temporada: 'verano' | 'invierno' | 'pareja';
+  /** Gente de negocios (0..1): paga más y quiere frecuencias. */
+  negocios: number;
+  /** Tasas de aeropuerto, navegación aérea y atención en tierra por salida, para un avión de 100 asientos (en dólares). */
+  tasasSalidaUSD: number;
+}
+
+export interface DatosRubroLogistica extends DatosRubroBase {
+  tipo: 'cargas' | 'paqueteria' | 'aerolinea';
+  /** Por segmento: precio y costos respecto del intermedio y el servicio que esperan los clientes. */
+  ajusteSegmento: Record<Segmento, { precio: number; costo: number; calidadEsperada: number }>;
+  vehiculos: DatosVehiculoLogistica[];
+  /** Combustible: litro en dólares por país (sigue al dólar), cuánto se mueve por semana y lo que cuesta fijarlo. */
+  combustibleLitroUSD: Record<PaisId, number>;
+  volatilidadCombustible: number;
+  primaCobertura: number;
+  /** Cargas. */
+  rutasCarga?: Record<PaisId, DatosRutaCarga[]>;
+  /** Tarifa del mercado por km con carga (dólares). */
+  tarifaKmUSD?: Record<PaisId, number>;
+  /** Paquetería. */
+  zonas?: Record<PaisId, DatosZonaReparto[]>;
+  /** Precio de referencia por paquete (entrega estándar) y recargo por entregar en el día. */
+  precioPaqueteUSD?: Record<PaisId, number>;
+  recargoMismoDia?: number;
+  /** Repartidores por paquete (apps de reparto): lo que cobran por paquete. */
+  flexPaqueteUSD?: Record<PaisId, number>;
+  /** Centro de distribución: paquetes por día del primero según el segmento, alquiler por mes cada 1.000 paquetes, obra por cada 1.000 más. */
+  centro?: { capacidadInicial: Record<Segmento, number>; alquilerMilMesUSD: number; ampliacionMilUSD: number; semanasAmpliacion: number; paquetesPorOperario: number };
+  /** Aerolínea. */
+  rutasAereas?: Record<PaisId, DatosRutaAerea[]>;
+  /** Costos por pasajero: reservas, cobro con tarjeta, seguridad y atención (dólares). */
+  costoPasajeroUSD?: Record<PaisId, number>;
+  /** Certificado de explotación propio: costo y semanas de trámite. */
+  certificado?: { costoUSD: Record<PaisId, number>; semanas: Record<PaisId, number> };
+  /** Horas por mes que se pagan de cada avión alquilado con tripulación aunque no vuele. */
+  acmiHorasMinimasMes?: number;
   mercadoUSD: number;
   calidadCompetidores: [number, number];
 }

@@ -21,8 +21,8 @@ Lo central: **cada rubro se siente distinto de verdad** (pantallas, precios, cos
 - **Fase 3 — más rubros: tanda A terminada el 2026-12-11** (14 rubros) y **tanda B terminada el 2026-12-13**
   (consultora, agencia, software a medida, centro médico, laboratorio, financiera, pagos, banco, compraventa,
   delivery, computadoras, electrónica, desarrolladora y constructora). **Tanda C en curso**: parte 1 (turismo: hotel
-  y agencia de viajes) y parte 2 (educación: colegio y cursos online) hechas, **32 rubros jugables**; siguen
-  logística, medios y energía. Plan y avance en `docs/PROGRESO.md`.
+  y agencia de viajes), parte 2 (educación: colegio y cursos online) y parte 3 (logística: cargas, paquetería y
+  aerolínea) hechas, **35 rubros jugables**; siguen medios y energía. Plan y avance en `docs/PROGRESO.md`.
 - Países: Argentina y Estados Unidos. Época: solo el presente (2026). Una empresa a la vez que manejás
   (si el directorio te echa, seguís de accionista y podés fundar otra).
 
@@ -104,7 +104,7 @@ Lo central: **cada rubro se siente distinto de verdad** (pantallas, precios, cos
 
 - `npm install` (una vez) · `npm run dev` (juego en http://localhost:5173) · `npm run build` (versión publicable en `dist/`).
 - `npm test`: tests del motor, humo, rendimiento y guardado (segundos).
-- `npm run bots`: bots jugando 30 años en los 32 rubros, 2 países, 9 estrategias (una, "inversores", levanta rondas) (repartido en 4 terminales con `RUBROS=`, unos 15 minutos; `-- --silent=false` muestra quién terminó más rico). Ajustes: `SEMILLAS=10 ANIOS=40`; `RUBROS=saas,alarmas` para correr solo algunos (o repartirlos en varias terminales).
+- `npm run bots`: bots jugando 30 años en los 35 rubros, 2 países, 9 estrategias (una, "inversores", levanta rondas) (repartido en 4 terminales con `RUBROS=`, unos 15 minutos; `-- --silent=false` muestra quién terminó más rico). Ajustes: `SEMILLAS=10 ANIOS=40`; `RUBROS=saas,alarmas` para correr solo algunos (o repartirlos en varias terminales).
 - Calibración (tabla para mirar a ojo): `CALIBRAR=1 npx vitest run --config vitest.bots.config.ts pruebas/bots/calibracion.test.ts --reporter=verbose`, con filtros `RUBRO`, `PAIS`, `PERFIL` (separados por coma), `ANIOS`, `SEMILLAS`, `TRASFONDO`, `DETALLE=1`.
 - Diagnóstico de resultados por año: `DIAG=1 RUBRO=… PAIS=… PERFIL=… npx vitest run --config vitest.bots.config.ts pruebas/bots/diagnostico.test.ts --reporter=verbose`.
 - Startups con inversores año por año (ARR, rondas, parte del fundador): `DIAG_STARTUP=1 PAIS=US,AR ANIOS=10 SEMILLAS=6 npx vitest run --config vitest.bots.config.ts pruebas/bots/startups.test.ts --reporter=verbose` (`SAAS=1` detalle de clientes y equipo, `DETALLE=1` rechazos).
