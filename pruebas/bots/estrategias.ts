@@ -27,6 +27,7 @@ import {
   costoObraM2 as inmoCostoM2, datosInmo, disponibles as inmoDisponibles, esDesarrolladora, maxOfertas, precioTerreno, puedeOfertar,
 } from '../../src/motor/familias/inmobiliaria';
 import { demandaPaquetesExplicada, destinosDe } from '../../src/motor/familias/turismo';
+import { costoProduccion as eduCostoCurso, cuotaReferencia, demandaTemasExplicada, esColegio, necesidadesColegio, tema as eduTema } from '../../src/motor/familias/educacion';
 import { costoApertura, costoExclusiva, datosPlataforma, envioMercado, esDelivery, nodosAbiertos, pagoRepartidorMercado, servicioActivo, sumaMeses } from '../../src/motor/familias/plataformas';
 import { datosRubro as datosBiotec, etapaDe, gruposDe, MAX_CANDIDATOS, precioReferencia, propio, valorCandidato, velocidades } from '../../src/motor/familias/biotec';
 import { costoDeVidaHoy, costoDeVidaPleno, sueldoBrutoParaVivir } from '../../src/motor/fundador';
@@ -192,6 +193,9 @@ export function fundar(p: EstadoPartida, bot: Bot, pais: PaisId): boolean {
               { ubicacion: d, habitaciones: 12, segmento: 'barato', aporte: -1 },
             ];
           })()
+        : bot.rubro === 'colegio'
+        ? // Jardín y primaria (casi siempre); el azaroso a veces arranca con el colegio completo. Si no alcanza, más barato.
+          [...(pf.azar && bot.az.sig() < 0.3 ? [{ modelo: 'completo' }] : []), {}, { segmento: 'barato' }, { segmento: 'barato', aporte: -1 }]
         : [{}];
   let motivo = '';
   for (const v of variantes) {
@@ -207,7 +211,7 @@ export function fundar(p: EstadoPartida, bot: Bot, pais: PaisId): boolean {
       // (un centro de salud o un laboratorio se arma con socios: amigos, familia, otros médicos)
       // (una financiera, una empresa de pagos o un banco también: se presta o se pierde plata antes de ganar)
       // (un hotel también: alquiler, depósito y sueldos de recepción las 24 horas antes de llenarse)
-      const salud = bot.rubro === 'centroMedico' || bot.rubro === 'laboratorio' || bot.rubro === 'financiera' || bot.rubro === 'pagos' || bot.rubro === 'banco' || bot.rubro === 'hotel';
+      const salud = bot.rubro === 'centroMedico' || bot.rubro === 'laboratorio' || bot.rubro === 'financiera' || bot.rubro === 'pagos' || bot.rubro === 'banco' || bot.rubro === 'hotel' || bot.rubro === 'colegio';
       if (disp > 0) cfg.amigos = { monto: salud ? Math.floor(disp * 1.55) : disp, fraccion: salud ? 0.4 : 0.2 };
     }
     // (las ayudas de prueba suman amigos y familia a toda fábrica: acá solo si el perfil acepta socios)
@@ -237,7 +241,9 @@ export function fundar(p: EstadoPartida, bot: Bot, pais: PaisId): boolean {
     // Si falta plata (o el colchón es muy chico), un préstamo con tu garantía (salvo quien nunca se endeuda).
     // En un comercio hay que comprar la mercadería antes de venderla: se pide el colchón que aconseja el juego.
     // (una fábrica también: insumos, sueldos de la planta y clientes que pagan a 60 o 90 días)
-    const conStock = bot.rubro === 'supermercado' || bot.rubro === 'ropa' || bot.rubro === 'marcaOnline' || bot.rubro === 'electrodomesticos' || bot.rubro === 'indumentaria';
+    const conStock = bot.rubro === 'supermercado' || bot.rubro === 'ropa' || bot.rubro === 'marcaOnline' || bot.rubro === 'electrodomesticos' || bot.rubro === 'indumentaria'
+      // (un colegio también: alquiler y sueldos meses antes de cobrar la primera cuota)
+      || bot.rubro === 'colegio';
     // (en una fábrica el gasto semanal incluye la tela y los kits que se pagan a 60 días o más: con 9 semanas alcanza
     // si la previsión de 44 semanas no avisa que la caja se acaba)
     const minimo = pf.nombre === 'agresivo' ? (conStock ? 6 : 2) : fabrica ? 9 : conStock ? 13 : 4;
@@ -428,6 +434,8 @@ function arrancar(p: EstadoPartida, bot: Bot, e: Empresa): void {
     }
   } else if (o.tipo === 'turismo') {
     turismoMensual(p, bot, e, 99, {}, true);
+  } else if (o.tipo === 'educacion') {
+    educacionMensual(p, bot, e, 99, {}, true);
   } else if (o.tipo === 'servicios') {
     // Tarifas según el perfil; el azaroso prueba otra forma de cobrar y a veces se especializa.
     const f = pf.azar ? bot.az.entre(0.8, 1.3) : pf.precio;
@@ -485,7 +493,7 @@ function marketing(p: EstadoPartida, bot: Bot, e: Empresa, inicio = false): void
   // Una fábrica que trabaja para otras marcas casi no hace publicidad (alguna feria); con marca propia, algo más.
   // (una biotecnológica vende sobre todo con su propia fuerza de ventas: la publicidad es la mitad de lo de otros rubros)
   // (una consultora o agencia consigue clientes con sus socios: publicidad, poca)
-  const pesoRubro = o.tipo === 'super' ? 0.2 : o.tipo === 'ropa' ? 0.4 : o.tipo === 'industria' ? (o.modo === 'stock' ? 0.3 : 0.08) : o.tipo === 'biotec' ? 0.5 : o.tipo === 'servicios' || o.tipo === 'salud' ? 0.35 : o.tipo === 'hardware' ? (esElectronica(e) ? 1.2 : 0.8) : o.tipo === 'inmobiliaria' ? (esDesarrolladora(e) ? 0.3 : 0.05) : o.tipo === 'turismo' ? (o.hoteles.length > 0 ? 0.4 : 0.15) : 1;
+  const pesoRubro = o.tipo === 'super' ? 0.2 : o.tipo === 'ropa' ? 0.4 : o.tipo === 'industria' ? (o.modo === 'stock' ? 0.3 : 0.08) : o.tipo === 'biotec' ? 0.5 : o.tipo === 'servicios' || o.tipo === 'salud' ? 0.35 : o.tipo === 'hardware' ? (esElectronica(e) ? 1.2 : 0.8) : o.tipo === 'inmobiliaria' ? (esDesarrolladora(e) ? 0.3 : 0.05) : o.tipo === 'turismo' ? (o.hoteles.length > 0 ? 0.4 : 0.15) : o.tipo === 'educacion' ? (esColegio(e) ? 0.15 : 0.6) : 1;
   // Piso para que te conozcan al arrancar: unos US$ 800 por mes (AR) o US$ 2.500 (EE.UU.), ajustado por perfil.
   const pisoUSD = (e.pais === 'AR' ? 800 : 2500) * (pf.marketing / 0.06) * pesoRubro;
   const piso = Math.round((pisoUSD / Math.max(1e-9, aUSD(p, e.pais, 100))) * 100);
@@ -733,6 +741,8 @@ export function mensual(p: EstadoPartida, bot: Bot): void {
     inmobiliariaMensual(p, bot, e, mesesCaja, carga);
   } else if (o.tipo === 'turismo') {
     turismoMensual(p, bot, e, mesesCaja, carga, false);
+  } else if (o.tipo === 'educacion') {
+    educacionMensual(p, bot, e, mesesCaja, carga, false);
   } else if (o.tipo === 'servicios') {
     // Gente de cada nivel según lo que piden los proyectos (con poca caja no se suma a nadie).
     // (sin despedir por un mes flojo: indemnizar y volver a buscar cuesta más que esperar el próximo proyecto)
@@ -1063,6 +1073,84 @@ function turismoMensual(p: EstadoPartida, bot: Bot, e: Empresa, mesesCaja: numbe
     if (dem) {
       const plazas = Math.round(dem.pedidos * 4.33 * (pf.nombre === 'agresivo' ? 0.9 : 0.6));
       if (plazas >= 5) fam(p, bot, e, { tipo: 'comprarCupo', paqueteId: dem.id, mesesAdelante: Math.max(1, Math.round((dem.semanaViaje - p.semana) / 4.33)), plazas });
+    }
+  }
+}
+
+function educacionMensual(p: EstadoPartida, bot: Bot, e: Empresa, mesesCaja: number, carga: Record<string, number>, inicio: boolean): void {
+  const pf = bot.perfil;
+  const o = e.operacion;
+  if (o.tipo !== 'educacion') return;
+  const u = ultimos(e, 3);
+  if (esColegio(e)) {
+    // La cuota se sigue cada mes contra la de la zona (con inflación, como hacen los colegios), según el perfil.
+    if (inicio) bot.precioBio = { cuota: pf.azar ? bot.az.entre(0.8, 1.3) : Math.min(1.5, Math.max(0.6, pf.precio)) };
+    const f = bot.precioBio?.cuota ?? 1;
+    const objetivo = cuotaReferencia(p, e, o.propuestas) * f;
+    if (Math.abs(objetivo / Math.max(1, o.cuota) - 1) > 0.02) {
+      if (!fam(p, bot, e, { tipo: 'cuota', cuota: objetivo })) fam(p, bot, e, { tipo: 'cuota', cuota: o.cuota * (1 + o.topeAumento / 12) });
+    }
+    if (inicio) {
+      if (pf.nombre === 'precioMinimo' || pf.nombre === 'ahorrador') fam(p, bot, e, { tipo: 'becas', becas: 0.02 });
+      return;
+    }
+    // Más divisiones cuando sobran familias sin vacante (si hay aulas); si faltan aulas y sobra caja, se amplía.
+    const sinLugar = o.grados.reduce((s, g) => s + g.sinLugar, 0);
+    const ultimo = o.ultimoCiclo?.sinLugar ?? 0;
+    if (pf.expandir && bot.meses % 4 === 0 && Math.max(sinLugar, ultimo) > o.alumnosPorAula * 1.5) {
+      for (const nivel of o.niveles) {
+        if (o.divisiones[nivel] < 3 && fam(p, bot, e, { tipo: 'divisiones', nivel, divisiones: o.divisiones[nivel] + 1 })) break;
+      }
+      if (o.aulasEnObra === 0 && u.ebitda > 0 && mesesCaja > (pf.nombre === 'agresivo' ? 4 : 8)) fam(p, bot, e, { tipo: 'ampliar', aulas: pf.nombre === 'agresivo' ? 8 : 4 });
+    }
+    // Con el colegio lleno y ganando, se abre la secundaria (el que expande).
+    if (pf.expandir && !o.niveles.includes('secundaria') && bot.meses >= 30 && u.ebitda > 0 && mesesCaja > 8) {
+      fam(p, bot, e, { tipo: 'abrirNivel', nivel: 'secundaria' });
+      const nec = necesidadesColegio(o);
+      if (nec.proximo > o.aulas + o.aulasEnObra && o.aulasEnObra === 0) fam(p, bot, e, { tipo: 'ampliar', aulas: Math.min(12, nec.proximo - o.aulas) });
+    }
+    // Propuestas: el agresivo suma deportes y tecnología cuando le va bien.
+    if ((pf.nombre === 'agresivo' || pf.azar) && bot.meses % 12 === 6 && u.ebitda > 0 && mesesCaja > 6) {
+      const nueva = ['deportes', 'tecnologia', 'jornada'].find((x) => !o.propuestas.includes(x));
+      if (nueva) fam(p, bot, e, { tipo: 'propuesta', propuesta: nueva, activa: true });
+    }
+    return;
+  }
+  // Cursos online: precios del perfil, equipo según la carga, cursos nuevos en los temas con más demanda.
+  if (inicio) {
+    fam(p, bot, e, { tipo: 'precios', factor: pf.azar ? bot.az.entre(0.7, 1.4) : Math.min(1.8, Math.max(0.5, pf.precio)) });
+    if (pf.nombre === 'agresivo' || pf.inversores) fam(p, bot, e, { tipo: 'empresas', activo: true });
+    hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'produccion', objetivo: 1 });
+    return;
+  }
+  const maxi = mesesCaja > 3 || u.ebitda > 0 ? 400 : Math.max(0, personas(area(e, 'tutores')));
+  ajustarArea(p, bot, e, 'tutores', carga.tutores ?? 0, 1, maxi);
+  if (o.empresas) ajustarArea(p, bot, e, 'ventas', carga.ventas ?? 0, 1, maxi);
+  const enProd = o.cursos.filter((c) => c.estado === 'produccion' || c.actualizando).length;
+  const activos = o.cursos.filter((c) => c.estado === 'activo');
+  const prodA = area(e, 'produccion');
+  if (enProd === 0 && prodA.objetivo > 1 && mesesCaja < 6) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'produccion', objetivo: prodA.objetivo - 1 });
+  else if (enProd >= 3 && mesesCaja > 8 && u.ebitda > 0 && prodA.objetivo < 6) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'produccion', objetivo: prodA.objetivo + 1 });
+  if (!o.empresas && pf.expandir && bot.meses >= 18 && u.ebitda > 0) fam(p, bot, e, { tipo: 'empresas', activo: true });
+  // Actualizar los cursos que envejecieron y retirar los que ya casi no venden.
+  for (const c of activos) {
+    if (!c.actualizando && c.calidad < c.calidadInicial - 15 && mesesCaja > 3 && pf.nombre !== 'ahorrador') fam(p, bot, e, { tipo: 'actualizarCurso', cursoId: c.id });
+    else if (c.ventasMes < 2 && p.semana - c.semanaLanzamiento > 104) fam(p, bot, e, { tipo: 'retirarCurso', cursoId: c.id });
+  }
+  // Un curso nuevo cuando la caja lo banca: el tema que más vende y donde menos cursos propios hay.
+  const tope = pf.nombre === 'ahorrador' ? 4 : pf.nombre === 'agresivo' || pf.inversores ? 25 : 12;
+  if (pf.expandir || activos.length < 3) {
+    if (enProd < Math.max(1, prodA.objetivo) && activos.length + enProd < tope && mesesCaja > (pf.nombre === 'agresivo' || activos.length < 4 ? 2.5 : 5) && bot.meses % 2 === 0) {
+      const dem = demandaTemasExplicada(p, e)
+        .map((d) => ({ ...d, n: o.cursos.filter((c) => c.temaId === d.temaId && c.estado !== 'retirado').length }))
+        .sort((a, b) => b.mercado / (1 + b.n * 2) - a.mercado / (1 + a.n * 2));
+      const d = pf.azar ? dem[Math.floor(bot.az.sig() * dem.length)] : dem[0];
+      if (d) {
+        const prof = pf.nombre === 'precioMaximo' || ((pf.azar || pf.nombre === 'precioAlto' || pf.nombre === 'sensato') && bot.az.sig() < 0.4);
+        const propio = !(pf.nombre === 'ahorrador' || (pf.azar && bot.az.sig() < 0.3));
+        const costo = eduCostoCurso(p, e, eduTema(d.temaId), propio, prof ? 'profesional' : 'basico');
+        if (caja(e.libro) > costo * 4) fam(p, bot, e, { tipo: 'producirCurso', temaId: d.temaId, propio, nivel: prof ? 'profesional' : 'basico' });
+      }
     }
   }
 }

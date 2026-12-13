@@ -1,7 +1,7 @@
 // Tipos de los archivos de datos. Solo describen la forma de los datos: no hay lógica acá.
 
 export type PaisId = 'AR' | 'US';
-export type FamiliaId = 'software' | 'hogar' | 'gastronomia' | 'comercio' | 'online' | 'industria' | 'biotec' | 'servicios' | 'salud' | 'fintech' | 'plataformas' | 'hardware' | 'inmobiliaria' | 'turismo';
+export type FamiliaId = 'software' | 'hogar' | 'gastronomia' | 'comercio' | 'online' | 'industria' | 'biotec' | 'servicios' | 'salud' | 'fintech' | 'plataformas' | 'hardware' | 'inmobiliaria' | 'turismo' | 'educacion';
 export type RubroId =
   | 'saas'
   | 'licencias'
@@ -33,7 +33,9 @@ export type RubroId =
   | 'desarrolladora'
   | 'constructora'
   | 'hotel'
-  | 'agenciaViajes';
+  | 'agenciaViajes'
+  | 'colegio'
+  | 'cursosOnline';
 export type Segmento = 'barato' | 'intermedio' | 'premium';
 export type Habilidad = 'tecnica' | 'ventas' | 'gestion' | 'finanzas' | 'liderazgo';
 export type MonedaId = 'ARS' | 'USD';
@@ -109,7 +111,12 @@ export type PuestoId =
   | 'mucama'
   | 'mantenimientoHotel'
   | 'gerenteRevenue'
-  | 'agenteViajes';
+  | 'agenteViajes'
+  | 'docente'
+  | 'preceptor'
+  | 'directorAcademico'
+  | 'editorContenidos'
+  | 'tutorOnline';
 
 export interface DatosCiudad {
   id: string;
@@ -150,7 +157,7 @@ export interface DatosPais {
   /** Volatilidad de la economía (1 = normal; más alto = crisis más frecuentes y fuertes). */
   volatilidad: number;
   /** Precios locales relativos a EE. UU., en dólares (servicios, comida, software, alquileres, obras y ropa). */
-  nivelPrecios: { servicios: number; gastronomia: number; software: number; alquileres: number; obras: number; indumentaria: number; consumo: number; salud: number; turismo: number };
+  nivelPrecios: { servicios: number; gastronomia: number; software: number; alquileres: number; obras: number; indumentaria: number; consumo: number; salud: number; turismo: number; educacion: number };
   /** Cuánto más caro (en dólares) sale un bien importado por impuestos y fletes. */
   recargoImportados: number;
   impuestos: {
@@ -1503,7 +1510,7 @@ export interface DatosRubroGastronomia extends DatosRubroBase {
 
 // ---------- Eventos ----------
 
-export type TipoPrecioDato = 'servicios' | 'gastronomia' | 'software' | 'alquileres' | 'obras' | 'salud' | 'turismo';
+export type TipoPrecioDato = 'servicios' | 'gastronomia' | 'software' | 'alquileres' | 'obras' | 'salud' | 'turismo' | 'educacion';
 
 /** Un monto del evento: dólares de referencia convertidos al país, o una parte de las ventas del mes. */
 export interface DatoMonto {
@@ -2074,6 +2081,104 @@ export interface DatosRubroTurismo extends DatosRubroBase {
   localMesUSD?: number;
   /** Ingresos por servicios a empresas (viajes corporativos): cargo por reserva. */
   cargoEmpresaUSD?: number;
+  mercadoUSD: number;
+  calidadCompetidores: [number, number];
+}
+
+// ---------- Educación (colegio y cursos online) ----------
+
+export type NivelEscolar = 'inicial' | 'primaria' | 'secundaria';
+
+export interface DatosGradoEscolar {
+  nivel: NivelEscolar;
+  nombre: string;
+}
+
+/** Una propuesta del colegio: cuesta docentes y equipos, y la valoran las familias. */
+export interface DatosPropuestaColegio {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  /** Docentes de más por división. */
+  docentesExtra: number;
+  /** Costo por alumno por mes (comedor, equipos) en dólares de 2026 (EE. UU.). */
+  costoAlumnoMesUSD: number;
+  /** Costo fijo por mes (campo de deportes, laboratorio) en dólares de 2026 (EE. UU.). */
+  fijoMesUSD: number;
+  /** Inversión para empezar (equipos, obra). */
+  inversionUSD: number;
+  /** Cuánto la valoran las familias: suma a la calidad que perciben. */
+  atractivo: number;
+  /** Cuánto más se puede cobrar de cuota (0,3 = 30% más) sin perder familias. */
+  precioExtra: number;
+}
+
+/** Un tema de cursos online: cuánta gente lo busca, a qué precio y qué tan rápido envejece. */
+export interface DatosTemaCurso {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  /** Gente por semana que compra un curso del tema. Desde la Argentina, los cursos en español se venden en toda Latinoamérica. */
+  demandaSemanal: Record<PaisId, number>;
+  /** Precio de referencia de un curso (dólares de EE. UU. de 2026; en la Argentina, con el nivel de precios de servicios). */
+  precioUSD: number;
+  /** Crecimiento anual de la demanda (0,15 = 15% por año). */
+  tendencia: number;
+  /** Cuánto pierde un curso de calidad por año porque se desactualiza (0,3 = 30%). */
+  vejez: number;
+  /** Parte de los alumnos que lo termina, en un curso promedio. */
+  finalizacionTipica: number;
+  /** Lo que cuesta grabarlo (experto, guion, edición) y las semanas de trabajo del equipo de contenidos. */
+  costoProduccionUSD: number;
+  semanasProduccion: number;
+  /** Lo valoran las empresas (para licencias). */
+  empresas: number;
+}
+
+export interface DatosRubroEducacion extends DatosRubroBase {
+  tipo: 'colegio' | 'online';
+  /** Por segmento: precio y costos respecto del intermedio y la calidad que esperan las familias o los alumnos. */
+  ajusteSegmento: Record<Segmento, { precio: number; costo: number; inversion: number; calidadEsperada: number }>;
+  /** Colegio: grados por país (en orden), calendario y vacantes. */
+  grados?: Record<PaisId, DatosGradoEscolar[]>;
+  /** Mes (0 = enero) en que empiezan las clases, cuotas que se cobran y meses en que se inscribe. */
+  calendario?: Record<PaisId, { inicioClases: number; cuotas: number; inscripcionDesde: number }>;
+  /** Cuota mensual del colegio intermedio (dólares de EE. UU.; en la Argentina, con el nivel de precios de educación). */
+  cuotaMesUSD?: number;
+  /** Matrícula anual, en cuotas. */
+  matriculaCuotas?: number;
+  /** Alumnos por aula típicos por país y máximo que entra en un aula. */
+  alumnosPorAula?: Record<PaisId, number>;
+  maxAlumnosAula?: number;
+  /** Docentes por división según el nivel (maestra de grado, especiales, profesores por hora). */
+  docentesPorDivision?: Record<NivelEscolar, number>;
+  /** Preceptores, secretaría y maestranza por división. */
+  noDocentesPorDivision?: number;
+  /** Chicos por grado en la zona que van a colegios privados (el mercado de cada grado). */
+  ninosPorGrado?: Record<PaisId, number>;
+  /** Edificio: alquiler, gastos fijos y adecuación por aula (dólares de 2026). */
+  alquilerAulaMesUSD?: number;
+  fijoAulaMesUSD?: number;
+  adecuacionAulaUSD?: number;
+  /** Útiles, fotocopias, seguros por alumno por mes. */
+  materialAlumnoMesUSD?: number;
+  /** Semanas de habilitación por país. */
+  semanasHabilitacion?: Record<PaisId, number>;
+  /** Aulas del primer edificio según el segmento. */
+  aulasIniciales?: Record<Segmento, number>;
+  propuestas?: DatosPropuestaColegio[];
+  /** Cursos online. */
+  temas?: DatosTemaCurso[];
+  /** Hosting y video por alumno activo por mes (dólares). */
+  plataformaAlumnoMesUSD?: number;
+  /** Parte de lo que cobra un curso que se lleva el instructor (si no es propio). */
+  repartoInstructor?: number;
+  /** Suscripción mensual a todo el catálogo (dólares de EE. UU., nivel servicios). */
+  suscripcionMesUSD?: number;
+  /** Licencia por empleado por año para empresas. */
+  licenciaAsientoAnioUSD?: number;
+  /** Alumnos activos que atiende un tutor. */
+  alumnosPorTutor?: number;
   mercadoUSD: number;
   calidadCompetidores: [number, number];
 }

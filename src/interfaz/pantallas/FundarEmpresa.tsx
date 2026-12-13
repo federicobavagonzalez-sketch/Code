@@ -48,6 +48,8 @@ const QUE_TIENE: Partial<Record<RubroId, string>> = {
   laboratorio: 'Un laboratorio de análisis: extracción, analizadores (comprados o prestados a cambio de reactivos) y bioquímicos que firman. Lo que no hacés en casa lo derivás y lo pagás. Cobrás a seguros y al Estado, a meses. Clave: volumen, reactivos y puntos de extracción.',
   hotel: 'Un hotel en un destino turístico: recepción las 24 horas, mucamas, mantenimiento y, si querés, desayuno y restaurante. Vendés noches: la que no vendiste hoy se perdió. Ponés una tarifa para cada temporada, elegís si vender por agencias online (te llenan pero se quedan con 15–20%) y a mayoristas. Clave: la tarifa justa en cada temporada, reseñas altas y habitaciones cuidadas.',
   agenciaViajes: 'Una agencia de viajes: agentes que venden paquetes (aéreo, hotel y traslados) con un margen chico sobre lo que cobran los proveedores. Cobrás al reservar y pagás cerca del viaje (esa plata te financia), podés comprar cupos más baratos que hay que vender, y el dólar decide si la gente viaja afuera. Clave: volumen, cupos justos y no quedar expuesto si sube el dólar.',
+  colegio: 'Un colegio privado: alquilás un edificio, lo habilitás (unos meses de trámites) y recién cobrás cuando empiezan las clases. Las familias se anotan meses antes y pagan la matrícula por adelantado; después pagan una cuota por mes (y algunas se atrasan). Cada división necesita su aula y sus docentes, con sueldos que fija el convenio. Clave: llenar las divisiones, que las familias se queden año tras año y subir la cuota sin espantarlas.',
+  cursosOnline: 'Cursos por internet: cada curso se graba una vez (semanas de trabajo del equipo) y se vende muchas veces, sin límite de lugar. Pero envejecen: lo que enseñás se desactualiza y hay que regrabarlo. Compiten las plataformas gigantes con descuentos enormes. Podés cobrar por curso o una suscripción mensual, y venderles licencias a empresas. Clave: elegir bien los temas, cursos buenos que la gente termine y no gastar de más en anuncios.',
   ropa: 'Un local a la calle con vidriera, vendedores y una colección que hay que encargar meses antes sin saber si va a gustar. Lo que no se vende se rebaja y lo que sobra se liquida. Clave: acertar con la moda, comprar la cantidad justa y rebajar a tiempo.',
 };
 
@@ -452,6 +454,10 @@ export function FundarEmpresa() {
               ? `Tu hotel está en ${destino(destinoHotel).nombre}, el destino que elegiste en el paso anterior: no hace falta elegir ciudad. Seguí al paso siguiente.`
               : rubro === 'agenciaViajes'
                 ? 'Le vendés a la gente de tu ciudad (y por internet): importan cuánta gente vive y los alquileres del local.'
+              : rubro === 'colegio'
+                ? 'Importan los alquileres del edificio y los sueldos docentes de la ciudad. Las familias que buscan colegio son las de tu barrio.'
+              : rubro === 'cursosOnline'
+                ? (f.pais === 'AR' ? 'Vendés por internet a toda Latinoamérica: la ciudad solo cambia los sueldos y dónde está el estudio.' : 'Vendés por internet a todo el país: la ciudad solo cambia los sueldos y dónde está el estudio.')
               : rubro === 'climatizacion'
               ? 'Importan el calor y cuántas casas tienen aire. Más calor, más trabajo (y más temporada).'
               : rubro === 'restaurante' || rubro === 'comidaRapida'

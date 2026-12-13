@@ -34,6 +34,10 @@ const COLOR_ROL: Record<string, string> = {
   recepcion: '#7b5ea7',
   limpieza: '#4f9fb8',
   agentes: '#d9822b',
+  docentes: '#3f7cc4',
+  noDocentes: '#8a9aa9',
+  produccion: '#c2577a',
+  tutores: '#2f9e85',
 };
 
 const TEXTO_ALERTA: Record<string, string> = {
@@ -78,6 +82,7 @@ const TEXTO_ALERTA: Record<string, string> = {
   crisis: '⚠ El turismo está frenado',
   reclamos: '⚠ Reclamos de pasajeros',
   huelgaObra: '⛔ Paro de la construcción',
+  paro: '⛔ Paro docente: no hay clases',
 };
 
 function Persona({ x, y, color, activa, esc = 1, gorro = false, delay = 0 }: { x: number; y: number; color: string; activa?: boolean; esc?: number; gorro?: boolean; delay?: number }) {
@@ -2055,6 +2060,142 @@ function Turismo({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nombre
   );
 }
 
+// ---------------- Educación: colegio o estudio de cursos ----------------
+
+function Educacion({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nombre: string }) {
+  const base = 222;
+  const total = d.personas.reduce((s, p) => s + p.cantidad, 0);
+  if ((d.extras.colegio ?? 0) === 1) {
+    const aulas = Math.max(4, Math.min(24, Math.round(d.extras.aulas ?? 8)));
+    const pisos = aulas <= 6 ? 1 : aulas <= 14 ? 2 : 3;
+    const porPiso = Math.ceil(aulas / pisos);
+    const bx = 150;
+    const ancho = Math.min(330, 44 * porPiso + 20);
+    const alto = pisos * 46;
+    const clases = (d.extras.enClases ?? 0) === 1;
+    const recreo = clases && (d.extras.recreo ?? 0) === 1;
+    const alumnos = Math.max(0, d.extras.alumnos ?? 0);
+    const ocupadas = Math.min(aulas, Math.round(d.extras.divisiones ?? 0));
+    const enPatio = recreo ? Math.min(18, Math.ceil(alumnos / 25)) : 0;
+    const docentes = figuras(d, 8);
+    return (
+      <g>
+        <rect width={ANCHO} height={ALTO} fill={clases ? '#d6ebf7' : '#e3e8ee'} />
+        {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+          <rect key={i} x={i * 96 - 10} y={130 - ((i * 37) % 50)} width={70} height={100 + ((i * 37) % 50)} fill="#c3cfdb" opacity={0.5} />
+        ))}
+        <rect y={base} width={ANCHO} height={ALTO - base} fill="#9e9e9e" />
+        {/* El patio con su arco y el mástil */}
+        <rect x={bx + ancho + 6} y={base - 46} width={ANCHO - bx - ancho - 14} height={46} fill="#a5d6a7" />
+        <rect x={ANCHO - 40} y={base - 34} width={4} height={30} fill="#eceff1" />
+        <rect x={ANCHO - 40} y={base - 34} width={22} height={4} fill="#eceff1" />
+        <rect x={bx + ancho + 20} y={base - 96} width={2} height={92} fill="#78909c" />
+        <rect x={bx + ancho + 22} y={base - 96} width={20} height={12} fill={logo.color} stroke="#fff" strokeWidth={1} />
+        {/* El edificio con sus aulas */}
+        <rect x={bx} y={base - alto - 30} width={ancho} height={alto + 30} fill="#f3e5d0" stroke="#bcaaa4" />
+        <rect x={bx - 6} y={base - alto - 36} width={ancho + 12} height={10} fill={logo.color} />
+        <g transform={`translate(${bx + ancho / 2},${base - alto - 52})`}>
+          <rect x={-90} y={-12} width={180} height={22} rx={5} fill={logo.color} />
+          <text x={0} y={4} textAnchor="middle" fontSize={11} fontWeight={800} fill="#fff" fontFamily="system-ui, sans-serif">🎓 {nombre.slice(0, 24)}</text>
+        </g>
+        {Array.from({ length: aulas }).map((_, i) => {
+          const f = Math.floor(i / porPiso);
+          const c = i % porPiso;
+          const x = bx + 10 + c * 44;
+          const y = base - 30 - (f + 1) * 46 + 6;
+          const llena = clases && !recreo && i < ocupadas;
+          return (
+            <g key={i}>
+              <rect x={x} y={y} width={36} height={32} rx={2} fill={llena ? '#fff8e1' : '#cfd8dc'} stroke="#a1887f" strokeWidth={0.8} />
+              {llena && <rect x={x + 4} y={y + 4} width={18} height={8} fill="#2e7d32" />}
+              {llena && [0, 1, 2].map((k) => <circle key={k} cx={x + 8 + k * 10} cy={y + 24} r={3} fill="#e9c4a0" />)}
+            </g>
+          );
+        })}
+        {(d.extras.obra ?? 0) === 1 && (
+          <g>
+            <rect x={bx + ancho - 2} y={base - alto - 10} width={40} height={alto + 10} fill="none" stroke="#ff8f00" strokeDasharray="4 3" strokeWidth={2} />
+            <rect x={bx + ancho + 4} y={base - 20} width={26} height={16} fill="#f2c200" />
+          </g>
+        )}
+        {/* La puerta, los docentes y, en el recreo, los chicos en el patio */}
+        <rect x={bx + ancho / 2 - 16} y={base - 28} width={32} height={28} fill="#6d4c41" />
+        {docentes.map((g, i) => (
+          <Persona key={i} x={bx + 18 + i * 22} y={base - 2} esc={0.75} color={COLOR_ROL[g.rol] ?? '#777'} activa={g.ocupacion > 0.3} delay={i * 0.3} />
+        ))}
+        {Array.from({ length: enPatio }).map((_, i) => (
+          <Persona key={i} x={bx + ancho + 30 + (i % 6) * 14} y={base - 30 + Math.floor(i / 6) * 12} esc={0.5} color={['#e57373', '#64b5f6', '#ffb74d', '#81c784'][i % 4]} activa delay={i * 0.15} />
+        ))}
+        {!clases && (d.extras.alumnos ?? 0) > 0 && (
+          <g transform={`translate(${bx + ancho / 2},${base - alto / 2 - 20})`}>
+            <rect x={-60} y={-11} width={120} height={20} rx={5} fill="rgba(0,0,0,0.55)" />
+            <text x={0} y={4} textAnchor="middle" fontSize={10.5} fill="#fff" fontWeight={700} fontFamily="system-ui, sans-serif">Vacaciones</text>
+          </g>
+        )}
+        {(d.vehiculos ?? 0) > 0 && <Camioneta x={40} y={base + 4} color="#f9a825" mueve={clases} />}
+        <Tablero x={ANCHO - 206} y={6} items={d.tablero} />
+        {d.alerta && TEXTO_ALERTA[d.alerta] && <Cartel x={250} y={64} texto={TEXTO_ALERTA[d.alerta]} fondo={d.alerta === 'obra' ? '#f2c200' : '#dc3c3d'} tinta={d.alerta === 'obra' ? '#1a1a1a' : '#fff'} />}
+      </g>
+    );
+  }
+  // Cursos online: un estudio de grabación con la cámara y las luces, y los tutores respondiendo consultas.
+  const grabando = (d.extras.grabando ?? 0) === 1;
+  const cursos = Math.max(0, Math.round(d.extras.cursos ?? 0));
+  const gente = figuras(d, 10);
+  const prod = gente.filter((g) => g.rol === 'produccion');
+  const tut = gente.filter((g) => g.rol !== 'produccion');
+  const sx = 40;
+  const sw = 300;
+  return (
+    <g>
+      <rect width={ANCHO} height={ALTO} fill="#2b2f3a" />
+      <rect y={base} width={ANCHO} height={ALTO - base} fill="#3a3f4b" />
+      {/* El estudio: fondo, cámara, luces y quien graba */}
+      <rect x={sx} y={70} width={sw} height={base - 70} fill="#394150" stroke="#4b5565" />
+      <rect x={sx + 90} y={86} width={150} height={90} fill={logo.color} opacity={0.85} />
+      <text x={sx + 165} y={136} textAnchor="middle" fontSize={12} fontWeight={800} fill="#fff" fontFamily="system-ui, sans-serif">{nombre.slice(0, 20)}</text>
+      {[sx + 30, sx + sw - 30].map((x, i) => (
+        <g key={i}>
+          <rect x={x - 2} y={110} width={4} height={base - 110} fill="#9aa5b1" />
+          <polygon points={`${x - 14},104 ${x + 14},104 ${x + 8},120 ${x - 8},120`} fill={grabando ? '#ffe082' : '#6b7280'} />
+          {grabando && <polygon points={`${x - 8},120 ${x + 8},120 ${x + (i ? -60 : 60)},200 ${x + (i ? -100 : 100)},200`} fill="#fff59d" opacity={0.12} />}
+        </g>
+      ))}
+      <g transform={`translate(${sx + 165},${base - 4})`}>
+        <rect x={-30} y={-40} width={20} height={14} rx={2} fill="#212121" />
+        <rect x={-22} y={-26} width={3} height={26} fill="#616161" />
+        {grabando && <circle cx={-12} cy={-37} r={2.5} fill="#e53935" />}
+      </g>
+      {prod.map((g, i) => (
+        <Persona key={i} x={sx + 190 + i * 18} y={base - 2} esc={0.85} color={COLOR_ROL.produccion} activa={g.ocupacion > 0.5} delay={i * 0.3} />
+      ))}
+      {/* La mesa de tutores con sus pantallas */}
+      <rect x={390} y={base - 40} width={210} height={8} fill="#8d6e63" />
+      {tut.slice(0, 6).map((g, i) => (
+        <g key={i}>
+          <rect x={398 + i * 34} y={base - 60} width={22} height={16} rx={2} fill="#90caf9" opacity={0.9} />
+          <Persona x={409 + i * 34} y={base - 22} esc={0.75} color={COLOR_ROL.tutores} activa={g.ocupacion > 0.6} delay={i * 0.25} />
+        </g>
+      ))}
+      {/* El catálogo: un estante con un lomo por curso publicado */}
+      <g transform="translate(392,92)">
+        <rect width={210} height={4} fill="#6d4c41" />
+        {Array.from({ length: Math.min(20, cursos) }).map((_, i) => (
+          <rect key={i} x={4 + i * 10} y={-26} width={8} height={26} fill={['#ef5350', '#42a5f5', '#66bb6a', '#ffa726', '#ab47bc'][i % 5]} />
+        ))}
+      </g>
+      {total > 10 && (
+        <g transform="translate(24,236)">
+          <rect width={110} height={18} rx={6} fill="rgba(0,0,0,0.55)" />
+          <text x={55} y={13} textAnchor="middle" fontSize={10.5} fill="#fff" fontWeight={700} fontFamily="system-ui, sans-serif">+{Math.max(0, total - 10)} personas más</text>
+        </g>
+      )}
+      <Tablero x={ANCHO - 206} y={6} items={d.tablero} />
+      {d.alerta && TEXTO_ALERTA[d.alerta] && <Cartel x={250} y={40} texto={TEXTO_ALERTA[d.alerta]} />}
+    </g>
+  );
+}
+
 export function Escena({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nombre: string }) {
   const total = d.personas.reduce((s, p) => s + p.cantidad, 0);
   const desc = `${d.lugar}. ${total} personas trabajando${d.vehiculos > 0 ? `, ${d.vehiculos} vehículos` : ''}${d.alerta ? `. Alerta: ${TEXTO_ALERTA[d.alerta] ?? d.alerta}` : ''}.`;
@@ -2075,6 +2216,7 @@ export function Escena({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; 
         {d.familia === 'hardware' && <Hardware d={d} logo={logo} nombre={nombre} />}
         {d.familia === 'inmobiliaria' && <Inmobiliaria d={d} logo={logo} nombre={nombre} />}
         {d.familia === 'turismo' && <Turismo d={d} logo={logo} nombre={nombre} />}
+        {d.familia === 'educacion' && <Educacion d={d} logo={logo} nombre={nombre} />}
       </svg>
       <div className="pie-escena">{d.lugar} · {total} {total === 1 ? 'persona' : 'personas'}</div>
       {/* En pantallas chicas el tablero del dibujo queda ilegible: se muestra con texto normal. */}

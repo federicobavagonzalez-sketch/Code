@@ -151,6 +151,11 @@ export function areaDelFundador(p: EstadoPartida, e: Empresa): { area: string; r
       // En el hotel, quien conoce el oficio está en la recepción; en la agencia, vendiendo viajes.
       if (e.rubro === 'hotel') return r('recepcion', 0.6 + Math.max(f.conocimiento.turismo, f.habilidades.gestion) / 250);
       return r('agentes', 0.5 + Math.max(f.conocimiento.turismo, f.habilidades.ventas) / 200);
+    case 'educacion':
+      // En el colegio, quien sabe de educación enseña y coordina; en los cursos online, arma contenidos.
+      if (e.rubro === 'colegio') return r('docentes', 0.5 + Math.max(f.conocimiento.educacion, f.habilidades.gestion) / 200);
+      if (f.conocimiento.educacion >= 40 || f.habilidades.tecnica >= 50) return r('produccion', 0.5 + Math.max(f.conocimiento.educacion, f.habilidades.tecnica) / 200);
+      return r('ventas', 0.4 + f.habilidades.ventas / 200);
   }
 }
 

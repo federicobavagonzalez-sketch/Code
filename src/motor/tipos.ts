@@ -8,7 +8,7 @@ import type { ClienteServicio, CobroServicio, EtapaRonda, FamiliaId, Habilidad, 
 
 export type { ClienteServicio, CobroServicio, EtapaRonda, FamiliaId, Habilidad, Instrumento, NivelServicio, PaisId, RubroId, Segmento };
 
-export const VERSION_FORMATO = 13;
+export const VERSION_FORMATO = 14;
 
 // ---------------- Mundo ----------------
 
@@ -2415,6 +2415,137 @@ export interface EstadoTurismo {
   siguienteNumero: number;
 }
 
+
+// ---------------- Educación (colegio y cursos online) ----------------
+
+export interface GradoColegio {
+  /** Grado abierto: recibe alumnos nuevos (se abre solo cuando llegan los que pasan de grado). */
+  abierto: boolean;
+  nivel: 'inicial' | 'primaria' | 'secundaria';
+  nombre: string;
+  alumnos: number;
+  divisiones: number;
+  /** Los que ya se reinscribieron (o pasan de grado) para el año que viene, y los nuevos anotados. */
+  continuan: number;
+  inscriptos: number;
+  /** Los que pidieron lugar este año y no había vacante. */
+  sinLugar: number;
+}
+
+export interface CursoOnline {
+  id: string;
+  temaId: string;
+  nombre: string;
+  /** Propio (grabado por tu equipo, pagado de entrada) o de un instructor (se lleva una parte de cada venta). */
+  propio: boolean;
+  nivel: 'basico' | 'profesional';
+  estado: 'produccion' | 'activo' | 'retirado';
+  /** Semanas-persona que faltan para terminarlo (en producción) o de actualización en curso. */
+  trabajoRestante: number;
+  calidad: number;
+  calidadInicial: number;
+  semanaLanzamiento: number;
+  alumnosActivos: number;
+  ventasSemana: number;
+  ventasMes: number;
+  ventasTotales: number;
+  ingresosTotales: Centavos;
+  costoProduccion: Centavos;
+  /** Parte de los alumnos que lo termina y calificación (1 a 5). */
+  finalizacion: number;
+  calificacion: number;
+  actualizando: boolean;
+}
+
+export interface ContratoEmpresaCursos {
+  id: string;
+  empresa: string;
+  asientos: number;
+  precioAnual: Centavos;
+  semanaInicio: number;
+  semanaFin: number;
+  /** Lo que falta reconocer como venta (se cobró por adelantado). */
+  pendiente: Centavos;
+}
+
+export interface MesEducacion {
+  ventas: Centavos;
+  /** Colegio: cuotas facturadas, lo que no se pudo cobrar, matrículas cobradas. Online: ventas de cursos. */
+  cuotas: Centavos;
+  impago: Centavos;
+  matriculas: Centavos;
+  alumnos: number;
+  nuevos: number;
+  bajas: number;
+  /** Online. */
+  cursosVendidos: number;
+  suscriptores: number;
+  reparto: Centavos;
+  empresas: Centavos;
+}
+
+export interface EstadoEducacion {
+  tipo: 'educacion';
+  // --- Colegio ---
+  grados: GradoColegio[];
+  niveles: ('inicial' | 'primaria' | 'secundaria')[];
+  aulas: number;
+  aulasEnObra: number;
+  semanasObra: number;
+  /** Semanas que faltan de habilitación (0 = habilitado). */
+  semanasHabilitacion: number;
+  /** Ya empezó al menos un año de clases. */
+  abierto: boolean;
+  /** Clases en curso (entre el inicio y el final del año lectivo). */
+  enClases: boolean;
+  /** Cuotas que faltan cobrar en este año lectivo. */
+  cuotasRestantes: number;
+  cuota: Centavos;
+  matricula: Centavos;
+  /** Cuota e índice de precios al empezar el año lectivo pasado (para medir el aumento real). */
+  cuotaAnioAnterior: Centavos;
+  indiceAnioAnterior: number;
+  /** Cómo terminó el último cambio de año: cuántos siguieron, cuántos entraron, cuántos egresaron. */
+  ultimoCiclo: { retencion: number; nuevos: number; egresados: number; sinLugar: number; aumentoReal: number } | null;
+  /** Parte de los alumnos con beca (descuento de la mitad de la cuota). */
+  becas: number;
+  /** Alumnos por aula que aceptás como máximo. */
+  alumnosPorAula: number;
+  /** Divisiones por grado que abrís el año que viene, por nivel. */
+  divisiones: Record<'inicial' | 'primaria' | 'secundaria', number>;
+  propuestas: string[];
+  /** Calidad de lo que se enseña hoy, resultados (lo que se ve) y reputación (lo que se dice). */
+  calidad: number;
+  resultados: number;
+  reputacion: number;
+  /** Parte de las cuotas que no se cobra. */
+  morosidad: number;
+  /** Deudas de familias de años anteriores (se cobran al reinscribir). */
+  deudaFamilias: Centavos;
+  /** Tope de aumento de cuotas por ley (0 = sin tope) y semanas que dura. */
+  topeAumento: number;
+  semanasTope: number;
+  /** Semanas de paro docente en curso. */
+  paro: number;
+  /** Matrícula cobrada por adelantado para el año que viene. */
+  matriculaDiferida: Centavos;
+  // --- Cursos online ---
+  cursos: CursoOnline[];
+  /** Precio de un curso (factor sobre el de referencia de cada tema) y de la suscripción. */
+  factorPrecio: number;
+  precioSuscripcion: Centavos;
+  suscriptores: number;
+  empresas: boolean;
+  contratos: ContratoEmpresaCursos[];
+  // --- Los dos ---
+  /** Golpe o empujón a la demanda por unas semanas (pandemia, boom, plataforma gratis). */
+  golpe: { factor: number; semanas: number; motivo: string };
+  semana: { nuevos: number; ventas: Centavos; sinLugar: number; bajas: number; cursosVendidos: number; altasSuscripcion: number; bajasSuscripcion: number };
+  mesActual: MesEducacion;
+  meses: MesEducacion[];
+  siguienteNumero: number;
+}
+
 export type EstadoOperacion =
   | EstadoSoftware
   | EstadoLicencias
@@ -2434,7 +2565,8 @@ export type EstadoOperacion =
   | EstadoPlataforma
   | EstadoHardware
   | EstadoInmobiliaria
-  | EstadoTurismo;
+  | EstadoTurismo
+  | EstadoEducacion;
 
 // ---------------- Empresa ----------------
 

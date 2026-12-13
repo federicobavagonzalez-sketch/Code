@@ -7,7 +7,7 @@
 | 0 | Plan, sin código | **Aprobada** (2026-12-09) |
 | 1 | Primer juego jugable (SaaS, aires, restaurante) | **Terminada** (2026-12-09); OK para seguir ("segui") |
 | 2 | Financiamiento completo | **Terminada** (2026-12-10) |
-| 3 | Más rubros (en 4 tandas: A, B, C, D) | **Tandas A y B terminadas** (2026-12-11 y 2026-12-13: 28 rubros jugables); tanda C en curso (30 rubros) |
+| 3 | Más rubros (en 4 tandas: A, B, C, D) | **Tandas A y B terminadas** (2026-12-11 y 2026-12-13: 28 rubros jugables); tanda C en curso (32 rubros) |
 | 4 | Bolsa | Pendiente |
 | 5 | Patrimonio y ranking | Pendiente |
 | 6 | Comprar y vender empresas | Pendiente |
@@ -652,6 +652,38 @@ Familia nueva `turismo` (`src/motor/familias/turismo.ts`), con dos rubros que so
   se subió cuánto compara entre agencias. Bots a 15 años en 4 semillas: ninguna estrategia gana siempre en los dos.
 - Pantalla: tarjeta por hotel con la temporada de su destino en barras, tarifas contra las de la zona y la demanda
   esperada; en la agencia, tabla de paquetes con el margen, cupos y los viajes vendidos que todavía no salieron.
+
+### Parte 2 — educación: colegio y cursos online (2026-12-13)
+
+Familia nueva `educacion` (`src/motor/familias/educacion.ts`), con dos rubros que son solo datos
+(`src/datos/rubros/colegio.ts`, `cursos-online.ts`) y 14 eventos propios (`src/datos/eventos/educacion.ts`).
+
+- **Colegio:** vive del calendario escolar de cada país (en la Argentina, clases de marzo a diciembre e inscripción
+  desde agosto; en EE. UU., de septiembre a junio e inscripción desde enero). Se alquila un edificio, se habilita
+  (meses de trámite) y recién se cobra cuando empiezan las clases. La matrícula se cobra al inscribir, pero es una
+  deuda con las familias (ingresos diferidos) hasta que arrancan las clases; si la habilitación no llega a tiempo, se
+  devuelve. Los chicos pasan de grado cada año, los últimos egresan y entran nuevos sobre todo en los grados de
+  entrada. Cada división necesita aula y docentes (contratados solos según las divisiones, con sueldo de convenio);
+  una división medio vacía cuesta casi lo mismo que una llena. Cuota que el jugador ajusta por inflación (subirla de
+  más espanta en la reinscripción), becas, morosidad, alumnos por aula (más margen, peores resultados), propuestas
+  (bilingüe, doble jornada, deportes, tecnología), ampliar el edificio y abrir la secundaria. Calidad → resultados →
+  reputación, que tarda años. Eventos: paro docente, paritaria, tope a las cuotas, inspección, escándalo, pandemia.
+- **Cursos online:** cada curso se graba una vez con el equipo de contenidos (o se edita el de un instructor, más
+  barato y con calidad incierta) y se vende sin límite, pero envejece (los de tecnología rápido) y hay que
+  actualizarlo. 7 temas con su demanda, tendencia y precio; compiten plataformas y las gigantes con descuentos
+  enormes. Venta por curso (con devoluciones y reparto con el instructor) o suscripción mensual (con bajas);
+  licencias para empresas cobradas por adelantado. Los tutores hacen que la gente termine el curso, y eso sube la
+  calificación. Desde la Argentina, los cursos en español se venden en toda Latinoamérica.
+- Trasfondo nuevo "Dirigiste un colegio" y conocimiento de educación (formato de guardado versión 14).
+- Calibración con bots: el colegio arrancaba con demasiados alumnos de golpe o con casi ninguno; se ajustó cómo
+  elige una familia (recorre los colegios del barrio, aunque no los conozca por publicidad) y cuánto le importa la
+  cuota (antes ganaba siempre el más caro). Los cursos arrancaban con un mercado que se multiplicaba sin techo y el
+  nivel "profesional" convenía siempre: la moda ahora como mucho duplica la demanda y el profesional suma menos
+  calidad. Bots a 15 años en 4 semillas: ninguna estrategia gana siempre en los dos rubros. Montar un colegio pide
+  bastante capital y casi dos años sin ganar: el juego lo avisa en la previsión de caja al fundar.
+- Pantalla: el colegio muestra el año lectivo en una tira de meses, los grados por nivel (con divisiones, quién
+  sigue, vacantes y familias sin lugar), la cuota contra la de la zona, propuesta y edificio; los cursos, el catálogo
+  con su calidad y calificación, el formulario para grabar uno nuevo, precios, empresas y la demanda por tema.
 
 ## Fase 3 — Más rubros, tanda B (terminada el 2026-12-13)
 

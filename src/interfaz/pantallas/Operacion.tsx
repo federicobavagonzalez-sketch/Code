@@ -20,6 +20,7 @@ import { OperacionPlataformas } from '../familias/OperacionPlataformas';
 import { OperacionSoftware } from '../familias/OperacionSoftware';
 import { OperacionSuper } from '../familias/OperacionSuper';
 import { OperacionTurismo } from '../familias/OperacionTurismo';
+import { OperacionEducacion } from '../familias/OperacionEducacion';
 import { useJuego } from '../juego';
 
 export function nombreOperacion(e: Empresa): string {
@@ -58,6 +59,8 @@ export function nombreOperacion(e: Empresa): string {
       return e.rubro === 'constructora' ? 'Licitaciones y obras' : 'Terrenos y proyectos';
     case 'turismo':
       return e.rubro === 'hotel' ? 'Hotel y temporada' : 'Paquetes y cupos';
+    case 'educacion':
+      return e.rubro === 'colegio' ? 'Colegio y año lectivo' : 'Catálogo de cursos';
   }
   return 'Operación';
 }
@@ -89,6 +92,8 @@ const BAJADA_RUBRO: Partial<Record<Empresa['rubro'], string>> = {
   electronica: 'Tus productos, sus diseños y certificaciones, las órdenes de miles de unidades que se pagan meses antes de vender, la preventa y la app. Un modelo dura poco: el que viene le come las ventas.',
   hotel: 'Tus tarifas en cada temporada, por dónde vendés las noches (directo, agencias online, mayoristas), el desayuno y el restaurante, y el estado de las habitaciones. La noche que no vendiste hoy se perdió para siempre.',
   agenciaViajes: 'Tus paquetes y tu margen, los cupos que comprás por adelantado y cuándo les pagás a los proveedores. Cobrás antes de pagar: esa plata te financia, pero el dólar puede comerse el margen.',
+  colegio: 'El año lectivo, los grados y sus divisiones, la cuota y las becas, la propuesta y el edificio. Las familias se anotan una vez por año y se quedan años: lo que hagas hoy se nota en la próxima inscripción.',
+  cursosOnline: 'Tu catálogo de cursos (propios o de instructores), cuánto cuestan grabarlos, cuánto se venden, cuántos los terminan, y las licencias para empresas. Los cursos envejecen: hay que renovarlos.',
   aMedida: 'Tus programadores, tus tarifas (en dólares si el cliente es de afuera), las propuestas y los proyectos que se pasan de horas.',
 };
 
@@ -107,6 +112,7 @@ const BAJADA: Record<Empresa['familia'], string> = {
   hardware: 'Tus modelos, las fábricas, el stock y los canales de venta.',
   inmobiliaria: 'Tus terrenos, tus obras, lo vendido y cómo se financia cada proyecto.',
   turismo: 'Tus temporadas, tus precios y por dónde vendés.',
+  educacion: 'Tus alumnos, tus docentes o tus cursos, y lo que cobrás.',
 };
 
 export function Operacion() {
@@ -139,6 +145,7 @@ export function Operacion() {
       {e.operacion.tipo === 'hardware' && <OperacionHardware e={e} />}
       {e.operacion.tipo === 'inmobiliaria' && <OperacionInmobiliaria e={e} />}
       {e.operacion.tipo === 'turismo' && <OperacionTurismo e={e} />}
+      {e.operacion.tipo === 'educacion' && <OperacionEducacion e={e} />}
     </div>
   );
 }
