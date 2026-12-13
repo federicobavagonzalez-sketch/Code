@@ -26,6 +26,7 @@ import {
 import {
   costoObraM2 as inmoCostoM2, datosInmo, disponibles as inmoDisponibles, esDesarrolladora, maxOfertas, precioTerreno, puedeOfertar,
 } from '../../src/motor/familias/inmobiliaria';
+import { demandaPaquetesExplicada, destinosDe } from '../../src/motor/familias/turismo';
 import { costoApertura, costoExclusiva, datosPlataforma, envioMercado, esDelivery, nodosAbiertos, pagoRepartidorMercado, servicioActivo, sumaMeses } from '../../src/motor/familias/plataformas';
 import { datosRubro as datosBiotec, etapaDe, gruposDe, MAX_CANDIDATOS, precioReferencia, propio, valorCandidato, velocidades } from '../../src/motor/familias/biotec';
 import { costoDeVidaHoy, costoDeVidaPleno, sueldoBrutoParaVivir } from '../../src/motor/fundador';
@@ -177,6 +178,20 @@ export function fundar(p: EstadoPartida, bot: Bot, pais: PaisId): boolean {
         ? pf.azar
           ? [{ ubicacion: ['calle', 'shopping', 'barrio'][Math.floor(bot.az.sig() * 3)] }, { ubicacion: 'barrio' }, { ubicacion: 'barrio', aporte: -1 }]
           : [{ ubicacion: 'calle' }, { ubicacion: 'barrio' }, { ubicacion: 'barrio', segmento: 'barato' }, { ubicacion: 'barrio', segmento: 'barato', aporte: -1 }]
+        : bot.rubro === 'hotel'
+        ? // Un destino (al azar entre los del país) y el tamaño que alcance; el que tiene mucha plata, a veces compra el edificio.
+          ((): Partial<ConfigEmpresa>[] => {
+            const ds = destinosDe(pais);
+            const d = ds[Math.floor(bot.az.sig() * ds.length)].id;
+            const grande = pf.nombre === 'agresivo' || pf.inversores ? 40 : 24;
+            return [
+              ...(pf.azar && bot.az.sig() < 0.3 ? [{ ubicacion: d, modelo: 'propio', habitaciones: 20 }] : []),
+              { ubicacion: d, habitaciones: grande },
+              { ubicacion: d, habitaciones: 18 },
+              { ubicacion: d, habitaciones: 14, segmento: 'barato' },
+              { ubicacion: d, habitaciones: 12, segmento: 'barato', aporte: -1 },
+            ];
+          })()
         : [{}];
   let motivo = '';
   for (const v of variantes) {
@@ -191,7 +206,8 @@ export function fundar(p: EstadoPartida, bot: Bot, pais: PaisId): boolean {
       const disp = Math.floor(p.fundador.amigosFamiliaDisponible * p.mundo.paises[pais].indicePrecios * 0.6);
       // (un centro de salud o un laboratorio se arma con socios: amigos, familia, otros médicos)
       // (una financiera, una empresa de pagos o un banco también: se presta o se pierde plata antes de ganar)
-      const salud = bot.rubro === 'centroMedico' || bot.rubro === 'laboratorio' || bot.rubro === 'financiera' || bot.rubro === 'pagos' || bot.rubro === 'banco';
+      // (un hotel también: alquiler, depósito y sueldos de recepción las 24 horas antes de llenarse)
+      const salud = bot.rubro === 'centroMedico' || bot.rubro === 'laboratorio' || bot.rubro === 'financiera' || bot.rubro === 'pagos' || bot.rubro === 'banco' || bot.rubro === 'hotel';
       if (disp > 0) cfg.amigos = { monto: salud ? Math.floor(disp * 1.55) : disp, fraccion: salud ? 0.4 : 0.2 };
     }
     // (las ayudas de prueba suman amigos y familia a toda fábrica: acá solo si el perfil acepta socios)
@@ -410,6 +426,8 @@ function arrancar(p: EstadoPartida, bot: Bot, e: Empresa): void {
       // (los capataces se toman cuando se gana una obra: sin obras, son sueldos sin trabajo)
       inmobiliariaMensual(p, bot, e, 99, {});
     }
+  } else if (o.tipo === 'turismo') {
+    turismoMensual(p, bot, e, 99, {}, true);
   } else if (o.tipo === 'servicios') {
     // Tarifas según el perfil; el azaroso prueba otra forma de cobrar y a veces se especializa.
     const f = pf.azar ? bot.az.entre(0.8, 1.3) : pf.precio;
@@ -467,7 +485,7 @@ function marketing(p: EstadoPartida, bot: Bot, e: Empresa, inicio = false): void
   // Una fábrica que trabaja para otras marcas casi no hace publicidad (alguna feria); con marca propia, algo más.
   // (una biotecnológica vende sobre todo con su propia fuerza de ventas: la publicidad es la mitad de lo de otros rubros)
   // (una consultora o agencia consigue clientes con sus socios: publicidad, poca)
-  const pesoRubro = o.tipo === 'super' ? 0.2 : o.tipo === 'ropa' ? 0.4 : o.tipo === 'industria' ? (o.modo === 'stock' ? 0.3 : 0.08) : o.tipo === 'biotec' ? 0.5 : o.tipo === 'servicios' || o.tipo === 'salud' ? 0.35 : o.tipo === 'hardware' ? (esElectronica(e) ? 1.2 : 0.8) : o.tipo === 'inmobiliaria' ? (esDesarrolladora(e) ? 0.3 : 0.05) : 1;
+  const pesoRubro = o.tipo === 'super' ? 0.2 : o.tipo === 'ropa' ? 0.4 : o.tipo === 'industria' ? (o.modo === 'stock' ? 0.3 : 0.08) : o.tipo === 'biotec' ? 0.5 : o.tipo === 'servicios' || o.tipo === 'salud' ? 0.35 : o.tipo === 'hardware' ? (esElectronica(e) ? 1.2 : 0.8) : o.tipo === 'inmobiliaria' ? (esDesarrolladora(e) ? 0.3 : 0.05) : o.tipo === 'turismo' ? (o.hoteles.length > 0 ? 0.4 : 0.15) : 1;
   // Piso para que te conozcan al arrancar: unos US$ 800 por mes (AR) o US$ 2.500 (EE.UU.), ajustado por perfil.
   const pisoUSD = (e.pais === 'AR' ? 800 : 2500) * (pf.marketing / 0.06) * pesoRubro;
   const piso = Math.round((pisoUSD / Math.max(1e-9, aUSD(p, e.pais, 100))) * 100);
@@ -713,6 +731,8 @@ export function mensual(p: EstadoPartida, bot: Bot): void {
     hardwareMensual(p, bot, e, mesesCaja, carga);
   } else if (o.tipo === 'inmobiliaria') {
     inmobiliariaMensual(p, bot, e, mesesCaja, carga);
+  } else if (o.tipo === 'turismo') {
+    turismoMensual(p, bot, e, mesesCaja, carga, false);
   } else if (o.tipo === 'servicios') {
     // Gente de cada nivel según lo que piden los proyectos (con poca caja no se suma a nadie).
     // (sin despedir por un mes flojo: indemnizar y volver a buscar cuesta más que esperar el próximo proyecto)
@@ -988,6 +1008,62 @@ function inmobiliariaMensual(p: EstadoPartida, bot: Bot, e: Empresa, mesesCaja: 
     if (o.licitaciones.filter((x) => x.oferta != null).length >= maxOfertas(p, e)) break;
     if (l.costoEstimado > Math.max(c, 0) * veces) continue;
     fam(p, bot, e, { tipo: 'ofertar', licitacionId: l.id, margen: margenConstructora(p, bot, e, l.ajuste) });
+  }
+}
+
+function turismoMensual(p: EstadoPartida, bot: Bot, e: Empresa, mesesCaja: number, carga: Record<string, number>, inicio: boolean): void {
+  const pf = bot.perfil;
+  const o = e.operacion;
+  if (o.tipo !== 'turismo') return;
+  const u = ultimos(e, 3);
+  if (o.hoteles.length > 0) {
+    for (const h of o.hoteles) {
+      if (inicio) {
+        // Tarifas del perfil respecto de la zona; precio dinámico para casi todos (el ahorrador no paga a nadie que lo maneje).
+        const f = pf.azar ? bot.az.entre(0.8, 1.3) : Math.min(1.5, Math.max(0.6, pf.precio));
+        fam(p, bot, e, { tipo: 'tarifasFactor', hotelId: h.id, factor: f });
+        fam(p, bot, e, { tipo: 'hotel', hotelId: h.id, precioDinamico: pf.nombre !== 'ahorrador', cupoMayoristas: pf.nombre === 'ahorrador' ? 0.2 : pf.azar ? Math.round(bot.az.entre(0, 3)) / 10 : 0.1 });
+        if (pf.azar && bot.az.sig() < 0.2) fam(p, bot, e, { tipo: 'hotel', hotelId: h.id, ota: false });
+        continue;
+      }
+      if (h.estado !== 'abierto') continue;
+      // Si se llena y rechaza gente, sube un poco; si está muy vacío, baja (sin perforar lo que quiere el perfil).
+      const ocup = h.semana.ocupacion;
+      if (bot.meses % 2 === 0 && !pf.azar) {
+        if (ocup > 0.92 && h.semana.rechazadas > h.semana.vendidas * 0.1) fam(p, bot, e, { tipo: 'tarifasFactor', hotelId: h.id, factor: 1.04 });
+        else if (ocup < 0.45 && pf.nombre !== 'precioMaximo' && pf.nombre !== 'precioAlto') fam(p, bot, e, { tipo: 'tarifasFactor', hotelId: h.id, factor: 0.97 });
+      }
+      // Renovar cuando las habitaciones están gastadas (si hay caja).
+      if (h.estadoHabitaciones < (pf.nombre === 'ahorrador' ? 45 : 60) && h.enRenovacion === 0 && mesesCaja > 4) fam(p, bot, e, { tipo: 'renovar', hotelId: h.id, parte: 0.25 });
+    }
+    // Otro hotel cuando el primero anda bien y sobra caja.
+    const abiertos = o.hoteles.filter((h) => h.estado === 'abierto');
+    if (pf.expandir && !inicio && abiertos.length === o.hoteles.length && u.ebitda > 0 && mesesCaja > (pf.nombre === 'agresivo' ? 6 : 12) && bot.meses % 6 === 0 && o.hoteles.length < (pf.nombre === 'agresivo' ? 5 : 3)) {
+      const ds = destinosDe(e.pais).filter((d) => !o.hoteles.some((h) => h.destinoId === d.id));
+      const d = ds[Math.floor(bot.az.sig() * ds.length)];
+      if (d) fam(p, bot, e, { tipo: 'abrirHotel', destinoId: d.id, habitaciones: pf.nombre === 'agresivo' ? 60 : 40, propio: false });
+    }
+    return;
+  }
+  // Agencia: márgenes del perfil, agentes según la demanda que se pierde, cupos si es operador.
+  if (inicio) {
+    const f = pf.azar ? bot.az.entre(0.7, 1.4) : Math.min(1.8, Math.max(0.5, pf.precio));
+    fam(p, bot, e, { tipo: 'margenes', factor: f });
+    if (pf.nombre === 'ahorrador') fam(p, bot, e, { tipo: 'agencia', pagoAlReservar: true });
+    if (pf.nombre === 'agresivo' || pf.inversores) fam(p, bot, e, { tipo: 'agencia', empresas: true });
+    return;
+  }
+  const maxi = mesesCaja > 3 || u.ebitda > 0 ? 400 : Math.max(0, personas(area(e, 'agentes')));
+  ajustarArea(p, bot, e, 'agentes', carga.agentes ?? 0, 1, maxi);
+  ajustarArea(p, bot, e, 'operaciones', carga.operaciones ?? 0, 1, maxi);
+  if (!o.empresas && pf.expandir && bot.meses >= 18 && u.ebitda > 0) fam(p, bot, e, { tipo: 'agencia', empresas: true });
+  // Operador: cupos para los paquetes en temporada alta, a 3 meses, del tamaño de lo que se vende.
+  if ((e.modelo === 'operador' || pf.nombre === 'agresivo') && mesesCaja > 4 && bot.meses % 3 === 0) {
+    const dem = demandaPaquetesExplicada(p, e).filter((x) => x.pico).sort((a, b) => b.pedidos - a.pedidos)[0];
+    if (dem) {
+      const plazas = Math.round(dem.pedidos * 4.33 * (pf.nombre === 'agresivo' ? 0.9 : 0.6));
+      if (plazas >= 5) fam(p, bot, e, { tipo: 'comprarCupo', paqueteId: dem.id, mesesAdelante: Math.max(1, Math.round((dem.semanaViaje - p.semana) / 4.33)), plazas });
+    }
   }
 }
 

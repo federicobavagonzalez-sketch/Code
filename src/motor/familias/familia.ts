@@ -13,6 +13,8 @@ export interface OpcionesCreacion {
   ubicacion?: string;
   /** Tamaño del primer local (restaurantes). */
   mesas?: number;
+  /** Habitaciones del primer hotel. */
+  habitaciones?: number;
   /** Formato del primer local (comida rápida: mostrador, autoservicio para autos o solo delivery). */
   formato?: string;
 }

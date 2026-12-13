@@ -8,7 +8,7 @@ import type { ClienteServicio, CobroServicio, EtapaRonda, FamiliaId, Habilidad, 
 
 export type { ClienteServicio, CobroServicio, EtapaRonda, FamiliaId, Habilidad, Instrumento, NivelServicio, PaisId, RubroId, Segmento };
 
-export const VERSION_FORMATO = 12;
+export const VERSION_FORMATO = 13;
 
 // ---------------- Mundo ----------------
 
@@ -2274,6 +2274,147 @@ export interface EstadoInmobiliaria {
   siguienteNumero: number;
 }
 
+// ---------------- Familia 18 · Turismo y hotelería ----------------
+
+export interface TarifasHotel {
+  alta: Centavos;
+  media: Centavos;
+  baja: Centavos;
+}
+
+export interface SemanaHotel {
+  disponibles: number;
+  vendidas: number;
+  directas: number;
+  ota: number;
+  mayoristas: number;
+  /** Noches que se pidieron y no hubo lugar. */
+  rechazadas: number;
+  tarifa: Centavos;
+  ingresoHabitaciones: Centavos;
+  ocupacion: number;
+}
+
+export interface MesHotel {
+  disponibles: number;
+  vendidas: number;
+  ingresoHabitaciones: Centavos;
+  otros: Centavos;
+  comisiones: Centavos;
+  costos: Centavos;
+}
+
+export interface HotelTur {
+  id: string;
+  nombre: string;
+  destinoId: string;
+  estado: 'adecuacion' | 'abierto';
+  semanasRestantes: number;
+  /** Edificio propio (comprado) o alquilado. */
+  propio: boolean;
+  habitaciones: number;
+  /** Habitaciones fuera de servicio por renovación y semanas que faltan. */
+  enRenovacion: number;
+  semanasRenovacion: number;
+  /** Estado de las habitaciones (0..100): baja con el uso, sube con mantenimiento y renovación. */
+  estadoHabitaciones: number;
+  tarifas: TarifasHotel;
+  precioDinamico: boolean;
+  /** Vende por agencias online (comisión, pero te ven muchos más). */
+  ota: boolean;
+  /** Parte de las habitaciones que se dan a mayoristas a tarifa neta. */
+  cupoMayoristas: number;
+  desayuno: boolean;
+  restaurante: boolean;
+  resenas: { promedio: number; cantidad: number };
+  /** Huéspedes que reservan directo (te conocen, vuelven o te recomiendan): 0..1. */
+  directo: number;
+  alquilerMensual: Centavos;
+  /** Semanas cerrado (inspección, clausura). */
+  clausura: number;
+  /** Habitaciones ocupadas por día, suavizado (para decidir cuánta gente contratar). */
+  ocupadasSuavizado: number;
+  mercadoId: string;
+  semana: SemanaHotel;
+  mes: MesHotel;
+  ebitdaMeses: Centavos[];
+}
+
+export interface CupoViaje {
+  id: string;
+  paqueteId: string;
+  /** Primera semana del mes de viaje (los viajes de ese mes usan el cupo). */
+  semanaDesde: number;
+  semanaHasta: number;
+  plazas: number;
+  vendidas: number;
+  /** Lo pagado por plaza (ya está pagado: queda como stock hasta que viaja alguien). */
+  costoPlaza: Centavos;
+}
+
+export interface ReservaViaje {
+  paqueteId: string;
+  semanaViaje: number;
+  pasajeros: number;
+  /** Lo cobrado al pasajero, sin IVA (se reconoce como venta al viajar). */
+  cobrado: Centavos;
+  /** Costo ya pagado (cupo o pago al reservar); lo que falta se paga al viajar, al precio de ese día. */
+  costoPagado: Centavos;
+  plazasCupo: number;
+  /** Pasajeros que todavía no se le pagaron al proveedor: se pagan al viajar, al precio de ese día. */
+  pasajerosPendientes: number;
+  /** Empresa: viaje de trabajo (cobra un cargo por reserva). */
+  empresa?: boolean;
+}
+
+export interface PaqueteAgencia {
+  id: string;
+  activo: boolean;
+  /** Margen sobre el costo que cobrás. */
+  margen: number;
+}
+
+export interface MesTurismo {
+  /** Hotel. */
+  disponibles: number;
+  vendidas: number;
+  ingresoHabitaciones: Centavos;
+  otros: Centavos;
+  comisiones: Centavos;
+  /** Agencia: pasajeros vendidos, lo cobrado a pasajeros (bruto), lo que viajó y el margen. */
+  pasajeros: number;
+  vendido: Centavos;
+  viajaron: number;
+  margen: Centavos;
+  cupoPerdido: Centavos;
+  /** Ventas reconocidas en el mes (los dos). */
+  ventas: Centavos;
+}
+
+export interface EstadoTurismo {
+  tipo: 'turismo';
+  hoteles: HotelTur[];
+  paquetes: PaqueteAgencia[];
+  cupos: CupoViaje[];
+  reservas: ReservaViaje[];
+  /** Agencia: pagar a los proveedores al reservar (sin riesgo de cambio) o al viajar (la plata trabaja para vos). */
+  pagoAlReservar: boolean;
+  /** Agencia: cuentas de empresas (viajes de trabajo con cargo por reserva). */
+  empresas: boolean;
+  /** Agencia: local a la calle (lo ve el que pasa) o solo oficina y web. */
+  localCalle: boolean;
+  /** Agencia: conocimiento de la marca y reputación (0..100). */
+  reputacion: number;
+  /** Golpes al turismo por unas semanas (pandemia, clima, huelga): multiplica la demanda. */
+  golpe: { factor: number; semanas: number; motivo: string };
+  /** Puntos extra que cobran las agencias online (si subieron la comisión). */
+  comisionOTAExtra: number;
+  semana: { noches: number; pasajeros: number; ventas: Centavos; perdidos: number; sinLugar: number; reclamos: number };
+  mesActual: MesTurismo;
+  meses: MesTurismo[];
+  siguienteNumero: number;
+}
+
 export type EstadoOperacion =
   | EstadoSoftware
   | EstadoLicencias
@@ -2292,7 +2433,8 @@ export type EstadoOperacion =
   | EstadoFintech
   | EstadoPlataforma
   | EstadoHardware
-  | EstadoInmobiliaria;
+  | EstadoInmobiliaria
+  | EstadoTurismo;
 
 // ---------------- Empresa ----------------
 

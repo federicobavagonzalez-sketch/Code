@@ -92,6 +92,8 @@ export interface OpcionesVenta {
   exportacion?: boolean;
   /** Exento de IVA (prestaciones de salud). Sí paga ingresos brutos. */
   exento?: boolean;
+  /** Los ingresos brutos se pagan aparte, sobre otra base (las agencias de viajes, sobre su margen). */
+  sinBrutos?: boolean;
 }
 
 export function vender(p: EstadoPartida, e: Empresa, montoNeto: Centavos, concepto: string, op: OpcionesVenta = {}): void {
@@ -119,7 +121,7 @@ export function vender(p: EstadoPartida, e: Empresa, montoNeto: Centavos, concep
   }
   if (e.primeraVenta === null) e.primeraVenta = p.semana;
   // Impuestos sobre lo facturado (ingresos brutos y tasas municipales, donde existen).
-  const brutos = op.exportacion ? 0 : redondear(montoNeto * PAISES[e.pais].impuestos.brutos);
+  const brutos = op.exportacion || op.sinBrutos ? 0 : redondear(montoNeto * PAISES[e.pais].impuestos.brutos);
   if (brutos > 0) mover(e.libro, p.semana, 'Ingresos brutos y tasas', 'impuestosVentas', 'impuestosAPagar', brutos);
 }
 

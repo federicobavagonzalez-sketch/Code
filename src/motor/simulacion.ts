@@ -108,6 +108,8 @@ export interface ConfigEmpresa {
   ubicacion?: string;
   /** Mesas del primer local (solo restaurantes). */
   mesas?: number;
+  /** Habitaciones del primer hotel. */
+  habitaciones?: number;
   /** Formato del primer local (comida rápida). */
   formato?: string;
   sociedad: string;
@@ -361,7 +363,7 @@ export function fundarEmpresa(p: EstadoPartida, c: ConfigEmpresa): { empresa: Em
     operacion: undefined as unknown as EstadoOperacion,
   };
   const fam = familiaDe(e);
-  e.operacion = fam.crearOperacion(p, e, p.azar.operacion, { ciudadId: c.ciudad, nicho: c.nicho, ubicacion: c.ubicacion, mesas: c.mesas, formato: c.formato });
+  e.operacion = fam.crearOperacion(p, e, p.azar.operacion, { ciudadId: c.ciudad, nicho: c.nicho, ubicacion: c.ubicacion, mesas: c.mesas, habitaciones: c.habitaciones, formato: c.formato });
   p.empresas.push(e);
   // Capital.
   const aporte = redondear(c.aporte);

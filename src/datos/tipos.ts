@@ -1,7 +1,7 @@
 // Tipos de los archivos de datos. Solo describen la forma de los datos: no hay lógica acá.
 
 export type PaisId = 'AR' | 'US';
-export type FamiliaId = 'software' | 'hogar' | 'gastronomia' | 'comercio' | 'online' | 'industria' | 'biotec' | 'servicios' | 'salud' | 'fintech' | 'plataformas' | 'hardware' | 'inmobiliaria';
+export type FamiliaId = 'software' | 'hogar' | 'gastronomia' | 'comercio' | 'online' | 'industria' | 'biotec' | 'servicios' | 'salud' | 'fintech' | 'plataformas' | 'hardware' | 'inmobiliaria' | 'turismo';
 export type RubroId =
   | 'saas'
   | 'licencias'
@@ -31,7 +31,9 @@ export type RubroId =
   | 'computadoras'
   | 'electronica'
   | 'desarrolladora'
-  | 'constructora';
+  | 'constructora'
+  | 'hotel'
+  | 'agenciaViajes';
 export type Segmento = 'barato' | 'intermedio' | 'premium';
 export type Habilidad = 'tecnica' | 'ventas' | 'gestion' | 'finanzas' | 'liderazgo';
 export type MonedaId = 'ARS' | 'USD';
@@ -102,7 +104,12 @@ export type PuestoId =
   | 'jefeObra'
   | 'vendedorInmobiliario'
   | 'presupuestista'
-  | 'capataz';
+  | 'capataz'
+  | 'recepcionista'
+  | 'mucama'
+  | 'mantenimientoHotel'
+  | 'gerenteRevenue'
+  | 'agenteViajes';
 
 export interface DatosCiudad {
   id: string;
@@ -143,7 +150,7 @@ export interface DatosPais {
   /** Volatilidad de la economía (1 = normal; más alto = crisis más frecuentes y fuertes). */
   volatilidad: number;
   /** Precios locales relativos a EE. UU., en dólares (servicios, comida, software, alquileres, obras y ropa). */
-  nivelPrecios: { servicios: number; gastronomia: number; software: number; alquileres: number; obras: number; indumentaria: number; consumo: number; salud: number };
+  nivelPrecios: { servicios: number; gastronomia: number; software: number; alquileres: number; obras: number; indumentaria: number; consumo: number; salud: number; turismo: number };
   /** Cuánto más caro (en dólares) sale un bien importado por impuestos y fletes. */
   recargoImportados: number;
   impuestos: {
@@ -1496,7 +1503,7 @@ export interface DatosRubroGastronomia extends DatosRubroBase {
 
 // ---------- Eventos ----------
 
-export type TipoPrecioDato = 'servicios' | 'gastronomia' | 'software' | 'alquileres' | 'obras' | 'salud';
+export type TipoPrecioDato = 'servicios' | 'gastronomia' | 'software' | 'alquileres' | 'obras' | 'salud' | 'turismo';
 
 /** Un monto del evento: dólares de referencia convertidos al país, o una parte de las ventas del mes. */
 export interface DatoMonto {
@@ -1976,6 +1983,97 @@ export interface DatosRubroInmobiliaria extends DatosRubroBase {
   /** Oficina, obrador y seguros por mes (US$). */
   fijoMesUSD: number;
   inversionInicialUSD: number;
+  mercadoUSD: number;
+  calidadCompetidores: [number, number];
+}
+
+// ---------- Familia 18 · Turismo y hotelería ----------
+
+/** Un destino donde se puede abrir un hotel. */
+export interface DatosDestinoHotel {
+  id: string;
+  nombre: string;
+  pais: PaisId;
+  /** Ciudad (para el clima y el país); puede ser un destino que no es una de las ciudades grandes. */
+  ciudadId: string;
+  tipo: 'ciudad' | 'playa' | 'montana' | 'parques';
+  descripcion: string;
+  /** Ocupación de los hoteles parecidos a la tarifa de referencia, de enero a diciembre. */
+  ocupacion: number[];
+  /** Tarifa promedio por noche de un hotel intermedio, en dólares de 2026. */
+  tarifaUSD: number;
+  /** Parte de los huéspedes que viaja por trabajo (miran poco el precio; solo días de semana). */
+  negocios: number;
+  /** Parte de huéspedes extranjeros (vienen más cuando la moneda del país está barata). */
+  extranjeros: number;
+  /** Alquiler y precio de los edificios respecto del promedio del país (1 = promedio). */
+  inmueble: number;
+  /** Hoteles parecidos en el destino. */
+  competidores: number;
+}
+
+/** Un paquete que vende una agencia de viajes. */
+export interface DatosPaqueteViaje {
+  id: string;
+  nombre: string;
+  pais: PaisId;
+  /** Nacional (se paga en moneda local) o al exterior (se paga en dólares). */
+  tipo: 'nacional' | 'exterior';
+  /** Para quién: cambia la sensibilidad al precio y la anticipación. */
+  publico: 'familias' | 'jovenes' | 'lujo' | 'egresados';
+  descripcion: string;
+  /** Lo que cuestan el pasaje, el hotel y los traslados por pasajero (lo que se le paga a los proveedores), en dólares de 2026. */
+  costoUSD: number;
+  /** Margen sobre el costo que cobra una agencia típica. */
+  margenTipico: number;
+  /** Pasajeros por mes que se van a ese destino desde la ciudad con agencias chicas (de enero a diciembre). */
+  pasajerosMes: number[];
+  /** Semanas antes del viaje en que se compra. */
+  anticipacion: number;
+  /** Sensibilidad al precio. */
+  elasticidad: number;
+  /** Descuento del proveedor si comprás un cupo garantizado (y riesgo de que sobre). */
+  descuentoCupo: number;
+}
+
+export interface DatosRubroTurismo extends DatosRubroBase {
+  tipo: 'hotel' | 'agencia';
+  /** Hotel. */
+  destinos?: DatosDestinoHotel[];
+  /** Por segmento: tarifa y costos respecto del intermedio, estrellas y calidad que esperan los huéspedes. */
+  ajusteSegmento: Record<Segmento, { tarifa: number; costo: number; inversion: number; personal: number; estrellas: number }>;
+  /** Amenities, lavandería y energía por noche ocupada (dólares de 2026, hotel intermedio). */
+  costoNocheUSD: number;
+  /** Luz, gas, internet, seguros y mantenimiento por habitación por mes. */
+  fijoHabitacionMesUSD: number;
+  /** Alquiler del edificio por habitación por mes (hotel intermedio, destino promedio). */
+  alquilerHabitacionMesUSD: number;
+  /** Precio de comprar el edificio por habitación. */
+  compraHabitacionUSD: number;
+  /** Amoblar y equipar una habitación (camas, baño, televisor, aire). */
+  equipamientoHabitacionUSD: number;
+  /** Renovar una habitación (cada 6 a 8 años). */
+  renovacionHabitacionUSD: number;
+  /** Habitaciones ocupadas por día que limpia una mucama; habitaciones por persona de mantenimiento; recepción mínima (24 h). */
+  productividad: { mucama: number; mantenimiento: number; recepcionMinima: number; recepcionPorHabitaciones: number };
+  /** Comisión de las agencias online por país. */
+  comisionOTA: Record<PaisId, number>;
+  /** Tarifa neta que pagan los mayoristas (descuento sobre la tarifa) y a cuántas semanas. */
+  mayoristas: { descuento: number; plazoSemanas: number };
+  /** Desayuno: costo por huésped y cuánto más están dispuestos a pagar. */
+  desayuno: { costoUSD: number; valor: number };
+  /** Restaurante y eventos: gasto por huésped, costo de la comida y lo fijo por mes. */
+  restaurante: { gastoHuespedUSD: number; costo: number; fijoMesUSD: number };
+  /** Semanas para abrir (adecuación y habilitación) por país. */
+  semanasApertura: Record<PaisId, number>;
+  /** Agencia. */
+  paquetes?: DatosPaqueteViaje[];
+  /** Pasajeros por mes que atiende un agente con experiencia (en EE. UU. venden más: más herramientas y viajes más simples). */
+  pasajerosPorAgente?: Record<PaisId, number>;
+  /** Local a la calle por mes y equipamiento inicial. */
+  localMesUSD?: number;
+  /** Ingresos por servicios a empresas (viajes corporativos): cargo por reserva. */
+  cargoEmpresaUSD?: number;
   mercadoUSD: number;
   calidadCompetidores: [number, number];
 }

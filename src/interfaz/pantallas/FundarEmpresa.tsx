@@ -3,9 +3,10 @@
 
 import { useMemo, useState } from 'react';
 import { PAISES } from '../../datos/paises';
-import type { DatosRubroBiotec, DatosRubroGastronomia, DatosRubroIndustria, DatosRubroOnline, DatosRubroRapida, DatosRubroRopa, DatosRubroSuper, RubroId, Segmento } from '../../datos/tipos';
+import type { DatosRubroBiotec, DatosRubroGastronomia, DatosRubroIndustria, DatosRubroOnline, DatosRubroRapida, DatosRubroRopa, DatosRubroSuper, DatosRubroTurismo, RubroId, Segmento } from '../../datos/tipos';
 import { desdeUSD, importadoUSD, monedaDe, RUBROS } from '../../motor/contexto';
 import { costoDeVidaHoy } from '../../motor/fundador';
+import { destino, destinosDe } from '../../motor/familias/turismo';
 import { formatoMoneda, formatoPorcentaje } from '../../motor/nucleo/dinero';
 import { preverFundacion, type ConfigEmpresa } from '../../motor/simulacion';
 import type { Logo } from '../../motor/tipos';
@@ -45,6 +46,8 @@ const QUE_TIENE: Partial<Record<RubroId, string>> = {
   pagos: 'Cobros con tarjeta y QR para comercios. De cada venta, casi todo es de las tarjetas y te queda una parte chica, así que vive del volumen: miles de comercios. La plata de los comercios pasa por tu caja antes de acreditarse. Clave: conseguir comercios más rápido de lo que se van, sin que el fraude se coma el margen.',
   banco: 'Un banco digital: cuentas, depósitos y préstamos a tus clientes. Prestás la plata de los ahorristas, pero el regulador te exige capital propio por cada peso prestado y una parte de los depósitos quieta. Clave: crecer en clientes y depósitos, prestar bien y que nunca falte plata para devolverles.',
   laboratorio: 'Un laboratorio de análisis: extracción, analizadores (comprados o prestados a cambio de reactivos) y bioquímicos que firman. Lo que no hacés en casa lo derivás y lo pagás. Cobrás a seguros y al Estado, a meses. Clave: volumen, reactivos y puntos de extracción.',
+  hotel: 'Un hotel en un destino turístico: recepción las 24 horas, mucamas, mantenimiento y, si querés, desayuno y restaurante. Vendés noches: la que no vendiste hoy se perdió. Ponés una tarifa para cada temporada, elegís si vender por agencias online (te llenan pero se quedan con 15–20%) y a mayoristas. Clave: la tarifa justa en cada temporada, reseñas altas y habitaciones cuidadas.',
+  agenciaViajes: 'Una agencia de viajes: agentes que venden paquetes (aéreo, hotel y traslados) con un margen chico sobre lo que cobran los proveedores. Cobrás al reservar y pagás cerca del viaje (esa plata te financia), podés comprar cupos más baratos que hay que vender, y el dólar decide si la gente viaja afuera. Clave: volumen, cupos justos y no quedar expuesto si sube el dólar.',
   ropa: 'Un local a la calle con vidriera, vendedores y una colección que hay que encargar meses antes sin saber si va a gustar. Lo que no se vende se rebaja y lo que sobra se liquida. Clave: acertar con la moda, comprar la cantidad justa y rebajar a tiempo.',
 };
 
@@ -81,6 +84,11 @@ export function FundarEmpresa() {
   const [arranqueFabrica, setArranqueFabrica] = useState('taller');
   const [arranqueBio, setArranqueBio] = useState('incubadora');
   const [mesas, setMesas] = useState(56);
+  // De entrada, el destino más accesible y un hotel chico: lo caro se elige a sabiendas.
+  const [destinoHotel, setDestinoHotel] = useState(
+    [...destinosDe(f.pais)].sort((a, b) => a.tarifaUSD * a.inmueble - b.tarifaUSD * b.inmueble)[0]?.id ?? '',
+  );
+  const [habitaciones, setHabitaciones] = useState(18);
   const [nombre, setNombre] = useState('');
   const [logo, setLogo] = useState<Logo>({ forma: 'circulo', color: COLORES[0], colorFondo: FONDOS[0], inicial: 'A' });
   const [sociedad, setSociedad] = useState(dp.sociedades[0].id);
@@ -107,11 +115,12 @@ export function FundarEmpresa() {
     // En las fábricas, el cliente sale del modelo: las otras marcas o tus canales.
     cliente: fabrica ? (modelo === (r as DatosRubroIndustria).modeloStock ? (r.clientes.find((c) => c.id !== 'marcas') ?? r.clientes[0]).id : 'marcas') : cliente,
     segmento,
-    ciudad,
+    ciudad: rubro === 'hotel' ? destino(destinoHotel).ciudadId : ciudad,
     nicho: rubro === 'restaurante' ? nicho : undefined,
-    ubicacion: rubro === 'restaurante' ? ubicacion : rubro === 'comidaRapida' ? ubicacionRapida : rubro === 'supermercado' ? ubicacionSuper : rubro === 'ropa' ? ubicacionRopa : undefined,
+    ubicacion: rubro === 'hotel' ? destinoHotel : rubro === 'restaurante' ? ubicacion : rubro === 'comidaRapida' ? ubicacionRapida : rubro === 'supermercado' ? ubicacionSuper : rubro === 'ropa' ? ubicacionRopa : undefined,
     formato: rubro === 'comidaRapida' ? formatoRapido : rubro === 'supermercado' ? formatoSuper : rubro === 'marcaOnline' ? arranqueOnline : fabrica ? arranqueFabrica : bio ? arranqueBio : undefined,
     mesas: rubro === 'restaurante' ? mesas : undefined,
+    habitaciones: rubro === 'hotel' ? habitaciones : undefined,
     sociedad,
     aporte,
     sueldoFundador: sueldo,
@@ -245,6 +254,50 @@ export function FundarEmpresa() {
                       <span className="d">{t.descripcion}</span>
                     </button>
                   ))}
+                </div>
+              </div>
+            </>
+          )}
+          {rubro === 'hotel' && (
+            <>
+              <div>
+                <h2>¿Dónde?</h2>
+                <p className="secundario chico">Cada destino tiene su temporada, su tarifa y su competencia. Las barras muestran cuánto llenan los hoteles parecidos cada mes.</p>
+                <div className="opciones" style={{ marginTop: 8 }}>
+                  {destinosDe(f.pais).map((d) => (
+                    <button key={d.id} className={`opcion ${destinoHotel === d.id ? 'activo' : ''}`} onClick={() => setDestinoHotel(d.id)}>
+                      <span className="t">{d.nombre}</span>
+                      <span className="d">{d.descripcion}</span>
+                      <span style={{ display: 'flex', alignItems: 'flex-end', gap: 2, height: 22, marginTop: 4 }} aria-hidden>
+                        {d.ocupacion.map((o, i) => <span key={i} style={{ flex: 1, height: `${Math.round(o * 100)}%`, background: 'currentColor', opacity: 0.35, borderRadius: 1 }} />)}
+                      </span>
+                      <span className="d">Tarifa típica en temporada media: {formatoMoneda(desdeUSD(p, f.pais, d.tarifaUSD * (RUBROS.hotel as DatosRubroTurismo).ajusteSegmento[segmento].tarifa, 'turismo'), moneda)} la noche</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <h2>¿Cuántas habitaciones?</h2>
+                <p className="secundario chico">
+                  {modelo === 'propio'
+                    ? 'Comprás el edificio y lo equipás entero: mucha plata (o deuda), sin alquiler.'
+                    : 'Alquilás un hotel que ya funcionaba, amoblado: pagás la puesta a punto y el depósito. La recepción las 24 horas cuesta lo mismo con 12 habitaciones que con 40: los hoteles chicos ganan poco.'}
+                </p>
+                <div className="opciones" style={{ marginTop: 8 }}>
+                  {[12, 18, 30, 50].map((n) => {
+                    const D = RUBROS.hotel as DatosRubroTurismo;
+                    const dd = destino(destinoHotel);
+                    const aj = D.ajusteSegmento[segmento].inversion;
+                    const inversion = desdeUSD(p, f.pais, D.equipamientoHabitacionUSD * aj * n * (modelo === 'propio' ? 1 : 0.25), 'obras');
+                    const edificio = modelo === 'propio' ? desdeUSD(p, f.pais, D.compraHabitacionUSD * aj * dd.inmueble * n, 'obras') : 0;
+                    const alquiler = modelo === 'propio' ? 0 : desdeUSD(p, f.pais, D.alquilerHabitacionMesUSD * aj * dd.inmueble * n, 'alquileres');
+                    return (
+                      <button key={n} className={`opcion ${habitaciones === n ? 'activo' : ''}`} onClick={() => setHabitaciones(n)}>
+                        <span className="t">{n} habitaciones</span>
+                        <span className="d">{modelo === 'propio' ? `Edificio ${formatoMoneda(edificio, moneda)} y equipamiento ${formatoMoneda(inversion, moneda)}` : `Alquiler ${formatoMoneda(alquiler, moneda)} por mes y puesta a punto ${formatoMoneda(inversion, moneda)}`}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </>
@@ -395,7 +448,11 @@ export function FundarEmpresa() {
         <div className="tarjeta">
           <h2>¿En qué ciudad?</h2>
           <p className="secundario chico" style={{ marginBottom: 10 }}>
-            {rubro === 'climatizacion'
+            {rubro === 'hotel'
+              ? `Tu hotel está en ${destino(destinoHotel).nombre}, el destino que elegiste en el paso anterior: no hace falta elegir ciudad. Seguí al paso siguiente.`
+              : rubro === 'agenciaViajes'
+                ? 'Le vendés a la gente de tu ciudad (y por internet): importan cuánta gente vive y los alquileres del local.'
+              : rubro === 'climatizacion'
               ? 'Importan el calor y cuántas casas tienen aire. Más calor, más trabajo (y más temporada).'
               : rubro === 'restaurante' || rubro === 'comidaRapida'
                 ? 'Importan los alquileres y cuánto gasta la gente al salir a comer.'
@@ -421,7 +478,7 @@ export function FundarEmpresa() {
                   ? 'Le vendés a todo el país: la ciudad cambia los sueldos de la planta y lo que cuesta el galpón.'
                   : 'Para el software la ciudad pesa poco: vendés en todo el país. Cambian los sueldos y los alquileres.'}
           </p>
-          <div className="opciones">
+          {rubro !== 'hotel' && <div className="opciones">
             {dp.ciudades.map((c) => (
               <button key={c.id} className={`opcion ${ciudad === c.id ? 'activo' : ''}`} onClick={() => setCiudad(c.id)}>
                 <span className="t">{c.nombre}</span>
@@ -432,7 +489,7 @@ export function FundarEmpresa() {
                 </span>
               </button>
             ))}
-          </div>
+          </div>}
         </div>
       )}
 

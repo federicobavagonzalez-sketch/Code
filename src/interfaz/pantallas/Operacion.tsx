@@ -19,6 +19,7 @@ import { OperacionInmobiliaria } from '../familias/OperacionInmobiliaria';
 import { OperacionPlataformas } from '../familias/OperacionPlataformas';
 import { OperacionSoftware } from '../familias/OperacionSoftware';
 import { OperacionSuper } from '../familias/OperacionSuper';
+import { OperacionTurismo } from '../familias/OperacionTurismo';
 import { useJuego } from '../juego';
 
 export function nombreOperacion(e: Empresa): string {
@@ -55,6 +56,8 @@ export function nombreOperacion(e: Empresa): string {
       return 'Productos y fábricas';
     case 'inmobiliaria':
       return e.rubro === 'constructora' ? 'Licitaciones y obras' : 'Terrenos y proyectos';
+    case 'turismo':
+      return e.rubro === 'hotel' ? 'Hotel y temporada' : 'Paquetes y cupos';
   }
   return 'Operación';
 }
@@ -84,6 +87,8 @@ const BAJADA_RUBRO: Partial<Record<Empresa['rubro'], string>> = {
   desarrolladora: 'Comprás un terreno, sacás los permisos, vendés en pozo y construís durante uno o dos años. La plata de los compradores paga la obra, pero la ganancia recién se ve al entregar. Si las ventas se frenan a mitad de camino, la obra también.',
   constructora: 'Te presentás a licitaciones con un precio: si ofertás barato ganás y perdés plata; si ofertás caro, no ganás nada. Certificás el avance y cobrás semanas (o meses) después, mientras pagás jornales y materiales todas las semanas.',
   electronica: 'Tus productos, sus diseños y certificaciones, las órdenes de miles de unidades que se pagan meses antes de vender, la preventa y la app. Un modelo dura poco: el que viene le come las ventas.',
+  hotel: 'Tus tarifas en cada temporada, por dónde vendés las noches (directo, agencias online, mayoristas), el desayuno y el restaurante, y el estado de las habitaciones. La noche que no vendiste hoy se perdió para siempre.',
+  agenciaViajes: 'Tus paquetes y tu margen, los cupos que comprás por adelantado y cuándo les pagás a los proveedores. Cobrás antes de pagar: esa plata te financia, pero el dólar puede comerse el margen.',
   aMedida: 'Tus programadores, tus tarifas (en dólares si el cliente es de afuera), las propuestas y los proyectos que se pasan de horas.',
 };
 
@@ -101,6 +106,7 @@ const BAJADA: Record<Empresa['familia'], string> = {
   plataformas: 'Los dos lados de tu plataforma: los que venden y los que compran.',
   hardware: 'Tus modelos, las fábricas, el stock y los canales de venta.',
   inmobiliaria: 'Tus terrenos, tus obras, lo vendido y cómo se financia cada proyecto.',
+  turismo: 'Tus temporadas, tus precios y por dónde vendés.',
 };
 
 export function Operacion() {
@@ -132,6 +138,7 @@ export function Operacion() {
       {e.operacion.tipo === 'plataforma' && <OperacionPlataformas e={e} />}
       {e.operacion.tipo === 'hardware' && <OperacionHardware e={e} />}
       {e.operacion.tipo === 'inmobiliaria' && <OperacionInmobiliaria e={e} />}
+      {e.operacion.tipo === 'turismo' && <OperacionTurismo e={e} />}
     </div>
   );
 }

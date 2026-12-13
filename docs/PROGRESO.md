@@ -7,7 +7,7 @@
 | 0 | Plan, sin código | **Aprobada** (2026-12-09) |
 | 1 | Primer juego jugable (SaaS, aires, restaurante) | **Terminada** (2026-12-09); OK para seguir ("segui") |
 | 2 | Financiamiento completo | **Terminada** (2026-12-10) |
-| 3 | Más rubros (en 4 tandas: A, B, C, D) | **Tandas A y B terminadas** (2026-12-11 y 2026-12-13: 28 rubros jugables); sigue la tanda C |
+| 3 | Más rubros (en 4 tandas: A, B, C, D) | **Tandas A y B terminadas** (2026-12-11 y 2026-12-13: 28 rubros jugables); tanda C en curso (30 rubros) |
 | 4 | Bolsa | Pendiente |
 | 5 | Patrimonio y ranking | Pendiente |
 | 6 | Comprar y vender empresas | Pendiente |
@@ -623,6 +623,35 @@ publicidad), ahorrador 16, precio máximo 8, precio mínimo 3. Ninguna gana siem
   fondos); hoy el camino es licenciar a una farmacéutica antes de la fase III. Un socio local, más adelante.
 - **Ropa en Argentina** con hiperinflación casi nadie sobrevive; marcas chicas online en Argentina, lo mismo.
 - **Trasfondo gastronómico** con poca plata: no alcanza para abrir sin préstamo o socios (como en la realidad).
+
+## Fase 3 — Más rubros, tanda C (en curso)
+
+Plan (un commit por parte): 1) turismo (hotel y agencia de viajes); 2) educación (colegio y cursos online);
+3) logística (cargas, paquetería, aerolínea); 4) medios (videojuegos, cine y series, noticias); 5) energía
+(petróleo y gas, parque solar, baterías); 6) escenas, bots de 30 años con los 41 rubros, calibración, pulido y cierre.
+
+### Parte 1 — turismo: hotel y agencia de viajes (2026-12-13)
+
+Familia nueva `turismo` (`src/motor/familias/turismo.ts`), con dos rubros que son solo datos
+(`src/datos/rubros/hotel.ts`, `agencia-viajes.ts`) y 12 eventos propios (`src/datos/eventos/turismo.ts`).
+
+- **Hotel:** se elige un destino (playa, montaña, ciudad, parques; 5 por país), cada uno con su curva de ocupación
+  mes a mes, tarifa y competencia. La noche que no se vende se pierde. Tres tarifas (alta, media, baja), precio
+  dinámico, canales con comisiones distintas (directo, agencias online, mayoristas que pagan 30% menos pero a 6
+  semanas), desayuno y restaurante, reseñas, desgaste de las habitaciones que obliga a renovar. Edificio alquilado
+  (amoblado: poca inversión y alquiler fijo) o comprado (mucha plata o deuda, sin alquiler). Se pueden abrir más
+  hoteles en otros destinos para repartir la temporada. Recepción 24 horas: los hoteles chicos ganan poco.
+- **Agencia de viajes:** paquetes con su temporada y anticipación (egresados: un año antes). Cobra al reservar y
+  le paga a los proveedores cerca del viaje: esa plata (ingresos diferidos) financia, pero si el dólar sube antes el
+  margen se achica (en la Argentina, el dólar caro frena los viajes afuera y llena los nacionales). Cupos
+  garantizados más baratos que se pierden si no se venden. Ingresos brutos sobre el margen, no sobre el total.
+  Viajes de empresas por un fee. La gente compara el mismo paquete entre agencias y contra las online: subir el
+  margen cuesta muchos pasajeros.
+- Trasfondo nuevo "Gerenciaste un hotel" y conocimiento de turismo (formato de guardado versión 13).
+- Calibración: la agencia al principio dejaba ganar siempre al que cobraba más caro (la gente casi no comparaba);
+  se subió cuánto compara entre agencias. Bots a 15 años en 4 semillas: ninguna estrategia gana siempre en los dos.
+- Pantalla: tarjeta por hotel con la temporada de su destino en barras, tarifas contra las de la zona y la demanda
+  esperada; en la agencia, tabla de paquetes con el margen, cupos y los viajes vendidos que todavía no salieron.
 
 ## Fase 3 — Más rubros, tanda B (terminada el 2026-12-13)
 

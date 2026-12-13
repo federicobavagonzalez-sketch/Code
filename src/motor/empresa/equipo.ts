@@ -147,6 +147,10 @@ export function areaDelFundador(p: EstadoPartida, e: Empresa): { area: string; r
       if (f.conocimiento.inmobiliaria >= 50 || f.habilidades.tecnica >= 60) return r('direccionObra', 0.5 + Math.max(f.conocimiento.inmobiliaria, f.habilidades.tecnica) / 200);
       if (f.habilidades.ventas >= 50) return r('ventas', 0.5 + f.habilidades.ventas / 200);
       return r('arquitectura', 0.4 + f.habilidades.gestion / 300);
+    case 'turismo':
+      // En el hotel, quien conoce el oficio está en la recepción; en la agencia, vendiendo viajes.
+      if (e.rubro === 'hotel') return r('recepcion', 0.6 + Math.max(f.conocimiento.turismo, f.habilidades.gestion) / 250);
+      return r('agentes', 0.5 + Math.max(f.conocimiento.turismo, f.habilidades.ventas) / 200);
   }
 }
 

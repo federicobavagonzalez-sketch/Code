@@ -31,6 +31,9 @@ const COLOR_ROL: Record<string, string> = {
   extraccionistas: '#7cc4e8',
   analistas: '#3f6e9e',
   cobranzas: '#b5654a',
+  recepcion: '#7b5ea7',
+  limpieza: '#4f9fb8',
+  agentes: '#d9822b',
 };
 
 const TEXTO_ALERTA: Record<string, string> = {
@@ -71,6 +74,9 @@ const TEXTO_ALERTA: Record<string, string> = {
   obraFrenada: '⚠ Obra frenada: no alcanza la caja',
   ventasFrenadas: '⚠ Las ventas se frenaron',
   obraAtrasada: '⚠ Una obra va atrasada',
+  desgaste: '⚠ Habitaciones gastadas: hay que renovar',
+  crisis: '⚠ El turismo está frenado',
+  reclamos: '⚠ Reclamos de pasajeros',
   huelgaObra: '⛔ Paro de la construcción',
 };
 
@@ -1894,6 +1900,161 @@ function Inmobiliaria({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; n
   );
 }
 
+function Turismo({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nombre: string }) {
+  const hotel = (d.extras.hotel ?? 0) === 1;
+  const gente = figuras(d, 10);
+  const total = d.personas.reduce((s, p) => s + p.cantidad, 0);
+  const base = 222;
+  const ocup = Math.max(0, Math.min(1, d.extras.ocupacion ?? d.actividad));
+  if (hotel) {
+    const playa = (d.extras.playa ?? 0) === 1;
+    const montana = (d.extras.montana ?? 0) === 1;
+    const hab = Math.max(10, d.extras.habitaciones ?? 20);
+    const pisos = Math.max(2, Math.min(9, Math.round(hab / 8)));
+    const porPiso = 6;
+    const piso = Math.min(20, 150 / pisos);
+    const bx = 250;
+    const ancho = 200;
+    const ventanas = pisos * porPiso;
+    const prendidas = Math.round(ocup * ventanas);
+    const estrellas = Math.max(1, Math.min(5, Math.round(d.extras.estrellas ?? 3)));
+    const cerrado = !d.luces;
+    const cielo = d.temporada === 'baja' ? '#dfe6ee' : playa ? '#bfe3f5' : '#d6ebf7';
+    return (
+      <g>
+        <rect width={ANCHO} height={ALTO} fill={cielo} />
+        {/* El paisaje del destino */}
+        {montana && (
+          <g>
+            <polygon points="-20,200 110,70 240,200" fill="#9fb3c8" />
+            <polygon points="80,105 110,70 140,105 125,98 110,108 95,98" fill="#fff" />
+            <polygon points="380,200 540,60 700,200" fill="#8ea6bd" />
+            <polygon points="505,92 540,60 575,92 558,86 540,96 522,86" fill="#fff" />
+          </g>
+        )}
+        {playa && (
+          <g>
+            <circle cx={560} cy={52} r={22} fill="#ffd54f" opacity={0.9} />
+            <rect y={176} width={ANCHO} height={30} fill="#4fc3f7" opacity={0.8} />
+            <rect y={200} width={ANCHO} height={22} fill="#ffe0a3" />
+            <g transform="translate(120,150)"><rect x={-2} y={0} width={4} height={52} fill="#8d6e63" /><path d="M0 0 q-24 -6 -34 10 M0 0 q24 -6 34 10 M0 0 q-10 -20 -26 -18 M0 0 q10 -20 26 -18" stroke="#2e7d32" strokeWidth={5} fill="none" /></g>
+          </g>
+        )}
+        {!playa && !montana && [0, 1, 2, 3, 4, 5, 6].map((i) => (
+          <rect key={i} x={i * 96 - 10} y={120 - ((i * 37) % 60)} width={70} height={110 + ((i * 37) % 60)} fill="#c3cfdb" opacity={0.7} />
+        ))}
+        <rect y={base} width={ANCHO} height={ALTO - base} fill="#9e9e9e" />
+        <rect y={base} width={ANCHO} height={4} fill="#bdbdbd" />
+        {/* El hotel */}
+        <rect x={bx} y={base - pisos * piso - 26} width={ancho} height={pisos * piso + 26} fill="#f5efe6" stroke="#bcaaa4" />
+        <rect x={bx - 6} y={base - pisos * piso - 30} width={ancho + 12} height={8} fill={logo.color} />
+        <g transform={`translate(${bx + ancho / 2},${base - pisos * piso - 44})`}>
+          <rect x={-80} y={-14} width={160} height={24} rx={5} fill={logo.color} />
+          <text x={0} y={3} textAnchor="middle" fontSize={11} fontWeight={800} fill="#fff" fontFamily="system-ui, sans-serif">{nombre.slice(0, 22)}</text>
+          <text x={0} y={22} textAnchor="middle" fontSize={10} fill="#f9a825" fontFamily="system-ui, sans-serif">{'★'.repeat(estrellas)}</text>
+        </g>
+        {Array.from({ length: ventanas }).map((_, i) => {
+          const f = Math.floor(i / porPiso);
+          const c = i % porPiso;
+          // Se prenden de abajo hacia arriba, salteadas, como se llena un hotel.
+          const orden = (i * 7) % ventanas;
+          const luz = !cerrado && orden < prendidas;
+          return <rect key={i} x={bx + 10 + c * 31} y={base - 26 - (f + 1) * piso + 3} width={22} height={Math.max(4, piso - 6)} fill={luz ? '#ffd54f' : '#90a4ae'} opacity={0.9} />;
+        })}
+        {(d.extras.renovacion ?? 0) === 1 && <rect x={bx + ancho - 40} y={base - pisos * piso - 26} width={8} height={pisos * piso} fill="#ff8f00" opacity={0.6} />}
+        {/* La entrada con su toldo */}
+        <rect x={bx + ancho / 2 - 30} y={base - 24} width={60} height={24} fill="#8d6e63" />
+        <rect x={bx + ancho / 2 - 40} y={base - 30} width={80} height={8} fill={logo.color} />
+        {gente.map((g, i) => (
+          <Persona key={i} x={bx + 20 + (i % 8) * 22} y={base - 2} esc={0.75} color={COLOR_ROL[g.rol] ?? '#777'} activa={g.ocupacion > 0.4 && !cerrado} delay={i * 0.3} />
+        ))}
+        {Array.from({ length: Math.max(0, Math.min(4, d.vehiculos)) }).map((_, i) => (
+          <Camioneta key={i} x={40 + i * 50} y={base + 4} color={i % 2 ? '#f9a825' : '#607d8b'} mueve={i === 0} delay={i * 0.6} />
+        ))}
+        {(d.extras.hoteles ?? 1) > 1 && (
+          <g transform="translate(500,150)" opacity={0.8}>
+            {Array.from({ length: Math.min(3, (d.extras.hoteles ?? 1) - 1) }).map((_, k) => (
+              <g key={k} transform={`translate(${k * 40},0)`}>
+                <rect width={32} height={72} fill="#efe6da" stroke="#bcaaa4" />
+                <rect y={-4} width={32} height={5} fill={logo.color} />
+              </g>
+            ))}
+          </g>
+        )}
+        {total > 10 && (
+          <g transform="translate(24,236)">
+            <rect width={110} height={18} rx={6} fill="rgba(0,0,0,0.55)" />
+            <text x={55} y={13} textAnchor="middle" fontSize={10.5} fill="#fff" fontWeight={700} fontFamily="system-ui, sans-serif">+{Math.max(0, total - 10)} personas más</text>
+          </g>
+        )}
+        <Tablero x={ANCHO - 206} y={6} items={d.tablero} />
+        {d.alerta && TEXTO_ALERTA[d.alerta] && <Cartel x={250} y={64} texto={TEXTO_ALERTA[d.alerta]} />}
+      </g>
+    );
+  }
+  // Agencia de viajes: el local con la vidriera de destinos y los agentes en sus escritorios.
+  const agentes = Math.max(0, Math.round(d.extras.agentes ?? 0));
+  const escritorios = Math.max(1, Math.min(6, agentes));
+  const calle = (d.extras.localCalle ?? 1) === 1;
+  const lx = 150;
+  const lw = 340;
+  const destinosVidriera = [
+    { c: '#4fc3f7', t: '🏖' },
+    { c: '#90caf9', t: '🏔' },
+    { c: '#ffb74d', t: '🗼' },
+    { c: '#81c784', t: '🌴' },
+  ];
+  return (
+    <g>
+      <rect width={ANCHO} height={ALTO} fill="#d6ebf7" />
+      {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+        <rect key={i} x={i * 96 - 10} y={110 - ((i * 37) % 50)} width={70} height={120 + ((i * 37) % 50)} fill="#c3cfdb" opacity={0.6} />
+      ))}
+      {/* Un avión que pasa */}
+      <g style={{ animation: 'andar 9s linear infinite' }} opacity={0.8}>
+        <path d="M60 46 l40 0 l10 -8 l4 0 l-4 8 l14 0 l4 4 l-14 0 l4 8 l-4 0 l-10 -8 l-40 0 z" fill="#607d8b" />
+      </g>
+      <rect y={base} width={ANCHO} height={ALTO - base} fill="#9e9e9e" />
+      <rect x={lx} y={base - 150} width={lw} height={150} fill="#fafafa" stroke="#b0bec5" />
+      <rect x={lx - 6} y={base - 158} width={lw + 12} height={28} rx={4} fill={logo.color} />
+      <text x={lx + lw / 2} y={base - 139} textAnchor="middle" fontSize={13} fontWeight={800} fill="#fff" fontFamily="system-ui, sans-serif">✈ {nombre.slice(0, 26)}</text>
+      {/* La vidriera con afiches de destinos (si tiene local a la calle) */}
+      {calle && destinosVidriera.map((x, i) => (
+        <g key={i} transform={`translate(${lx + 14 + i * 40},${base - 118})`}>
+          <rect width={34} height={44} rx={2} fill={x.c} stroke="#fff" strokeWidth={2} />
+          <text x={17} y={28} textAnchor="middle" fontSize={16}>{x.t}</text>
+        </g>
+      ))}
+      {/* Escritorios con sus agentes y clientes */}
+      {Array.from({ length: escritorios }).map((_, i) => {
+        const x = lx + 20 + i * (lw - 40) / escritorios;
+        const ocupado = i < Math.ceil(escritorios * Math.min(1, d.actividad + 0.1));
+        return (
+          <g key={i}>
+            <rect x={x} y={base - 34} width={40} height={6} fill="#8d6e63" />
+            <rect x={x + 4} y={base - 28} width={4} height={28} fill="#8d6e63" />
+            <rect x={x + 32} y={base - 28} width={4} height={28} fill="#8d6e63" />
+            <rect x={x + 12} y={base - 48} width={16} height={12} fill="#37474f" />
+            <Persona x={x + 20} y={base - 30} esc={0.7} color={COLOR_ROL.agentes} activa={ocupado} delay={i * 0.4} />
+            {ocupado && <Persona x={x + 46} y={base - 2} esc={0.7} color="#9e9e9e" activa={false} delay={i * 0.3} />}
+          </g>
+        );
+      })}
+      {gente.filter((g) => g.rol === 'operaciones').slice(0, 3).map((g, i) => (
+        <Persona key={i} x={lx + lw - 30 - i * 20} y={base - 80} esc={0.6} color={COLOR_ROL.soporte} activa={g.ocupacion > 0.4} delay={i * 0.5} />
+      ))}
+      {total > 10 && (
+        <g transform="translate(24,236)">
+          <rect width={110} height={18} rx={6} fill="rgba(0,0,0,0.55)" />
+          <text x={55} y={13} textAnchor="middle" fontSize={10.5} fill="#fff" fontWeight={700} fontFamily="system-ui, sans-serif">+{Math.max(0, total - 10)} personas más</text>
+        </g>
+      )}
+      <Tablero x={ANCHO - 206} y={6} items={d.tablero} />
+      {d.alerta && TEXTO_ALERTA[d.alerta] && <Cartel x={250} y={64} texto={TEXTO_ALERTA[d.alerta]} />}
+    </g>
+  );
+}
+
 export function Escena({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nombre: string }) {
   const total = d.personas.reduce((s, p) => s + p.cantidad, 0);
   const desc = `${d.lugar}. ${total} personas trabajando${d.vehiculos > 0 ? `, ${d.vehiculos} vehículos` : ''}${d.alerta ? `. Alerta: ${TEXTO_ALERTA[d.alerta] ?? d.alerta}` : ''}.`;
@@ -1913,6 +2074,7 @@ export function Escena({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; 
         {d.familia === 'plataformas' && <Plataforma d={d} logo={logo} nombre={nombre} />}
         {d.familia === 'hardware' && <Hardware d={d} logo={logo} nombre={nombre} />}
         {d.familia === 'inmobiliaria' && <Inmobiliaria d={d} logo={logo} nombre={nombre} />}
+        {d.familia === 'turismo' && <Turismo d={d} logo={logo} nombre={nombre} />}
       </svg>
       <div className="pie-escena">{d.lugar} · {total} {total === 1 ? 'persona' : 'personas'}</div>
       {/* En pantallas chicas el tablero del dibujo queda ilegible: se muestra con texto normal. */}
