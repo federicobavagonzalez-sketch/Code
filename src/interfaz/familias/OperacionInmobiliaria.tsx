@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { monedaDe } from '../../motor/contexto';
 import { familiaDe } from '../../motor/familias';
 import {
-  RITMOS, capacidadCaucion, caucionUsada, costoObraM2, datosInmo, datosProducto, datosTipoObra, deudaProyecto, disponibles, esDesarrolladora,
+  RITMOS, capacidadCaucion, capacidadCuadrillas, caucionUsada, costoObraM2, datosInmo, datosProducto, datosTipoObra, deudaProyecto, disponibles, esDesarrolladora,
   margenProyecto, maxOfertas, obraRestante, precioActual, precioM2Mercado, precioTerreno, precioUnidad, puedeOfertar, semanasRestantes,
   unidadesTerreno, vendibles,
 } from '../../motor/familias/inmobiliaria';
@@ -444,6 +444,9 @@ function Constructora({ e }: { e: Empresa }) {
 
       <div className="tarjeta">
         <h2>Obras en curso</h2>
+        {activas.length > 0 && capacidadCuadrillas(p, e) <= 0 && (
+          <p className="nota peligro">No tenés capataces: sin cuadrillas las obras no avanzan y se atrasan (con multa). Contratalos en Equipo.</p>
+        )}
         {activas.length === 0 ? (
           <p className="secundario">No tenés obras. Presentate a licitaciones: las chicas (refacciones, casas) piden menos antecedentes.</p>
         ) : (

@@ -647,7 +647,7 @@ function semanaConstructora(p: EstadoPartida, e: Empresa, az: EstadoAzar, suceso
         ob.anticipoPendiente = ant;
       }
       const margen = l.oferta / Math.max(1, l.costoEstimado) - 1;
-      sucesos.push({ tipo: 'empresa', titulo: `¡Ganaste la licitación! ${t.nombre} de ${l.cliente}`, texto: `${formatoNumero(l.m2)} m² en ${formatoNumero(l.semanasPlazo)} semanas por ${formatoMoneda(l.oferta, moneda)} (${formatoPorcentaje(margen, 0)} sobre lo que estimaste que cuesta). La segunda oferta fue ${formatoMoneda(redondear(mejorRival), moneda)}. ${l.ajuste === 'indice' ? 'Tiene ajuste por inflación.' : 'Es a precio fijo: si los costos suben, perdés vos.'}`, frena: true });
+      sucesos.push({ tipo: 'empresa', titulo: `¡Ganaste la licitación! ${t.nombre} de ${l.cliente}`, texto: `${formatoNumero(l.m2)} m² en ${formatoNumero(l.semanasPlazo)} semanas por ${formatoMoneda(l.oferta, moneda)} (${formatoPorcentaje(margen, 0)} sobre lo que estimaste que cuesta). La segunda oferta fue ${formatoMoneda(redondear(mejorRival), moneda)}. ${l.ajuste === 'indice' ? 'Tiene ajuste por inflación.' : 'Es a precio fijo: si los costos suben, perdés vos.'}${capacidadCuadrillas(p, e) <= 0 ? ' Ojo: no tenés capataces. Sin cuadrillas la obra no avanza: contratalos en Equipo.' : ''}`, frena: true });
     } else {
       sucesos.push({ tipo: 'empresa', titulo: `Licitación perdida: ${t.nombre.toLowerCase()} de ${l.cliente}`, texto: `Ganó una oferta de ${formatoMoneda(redondear(mejorRival), moneda)}; la tuya era ${formatoMoneda(l.oferta, moneda)}.`, frena: false });
     }
