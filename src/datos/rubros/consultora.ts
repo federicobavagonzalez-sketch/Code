@@ -90,6 +90,6 @@ export const RUBRO_CONSULTORA: DatosRubroServicios = {
   calidadCompetidores: [45, 75],
   vuelveAnual: 0.45,
   bajaRenovacion: 0.25,
-  bonoExito: 0.6,
+  bonoExito: 0.4,
   mercadoUSD: 300_000_000_000,
 };

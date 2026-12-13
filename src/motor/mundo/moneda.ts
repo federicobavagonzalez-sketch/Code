@@ -216,6 +216,11 @@ function cambiarEmpresa(p: EstadoPartida, e: Empresa, factor: number): void {
     x.ventasAnuales = r(x.ventasAnuales, factor);
     x.caja = r(x.caja, factor);
     x.valor = r(x.valor, factor);
+    // (una biotecnológica sin vos: lo que valen sus candidatos y lo que gasta por mes)
+    if (x.biotec) {
+      x.biotec.pipeline = r(x.biotec.pipeline, factor);
+      x.biotec.gastoMensual = r(x.biotec.gastoMensual, factor);
+    }
     for (const h of x.historial) {
       h.valor = r(h.valor, factor);
       h.ventasAnuales = r(h.ventasAnuales, factor);

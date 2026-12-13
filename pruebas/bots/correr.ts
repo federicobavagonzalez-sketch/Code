@@ -1,3 +1,4 @@
+import { familiaDe } from '../../src/motor/familias';
 // Corre un bot durante N años y junta lo que pasó (y cualquier regla rota).
 
 import { descuadre, estadoResultados, sumarMovimientos } from '../../src/motor/contabilidad/libro';
@@ -81,6 +82,8 @@ export function jugarBot(perfil: Perfil, rubro: RubroId, pais: PaisId, semilla: 
       const usd = (x: number) => Math.round(x).toLocaleString('es-AR');
       const linea = p.empresas.length ? resumenAnual(p) : 'sin empresa';
       detalle.push(linea + ' · patrimonio US$' + usd(patrimonioUSD(p)) + ' · trabajo ' + (f.trabajo ? 'si' : 'no') + ' · deuda personal US$' + usd(aUSD(p, f.pais, f.deuda)));
+      // (DETALLE=op: también los indicadores de la operación)
+      if (process.env.DETALLE === 'op' && e) { const op = e.operacion as unknown as Record<string, unknown>; detalle.push('      ' + JSON.stringify(familiaDe(e).indicadores(p, e)) + ' ' + JSON.stringify({ tarifas: op.tarifas, usd: op.tarifasUSD, cobro: op.cobro, ia: op.automatizacion, desc: op.descuento, esp: op.especialidad, areas: e.equipo.areas.map((a) => a.id + ':' + a.personas.length) })); const ms = ((op.meses as Record<string, number>[] | undefined) ?? []).slice(-12); const suma = (k: string) => Math.round(ms.reduce((t, m) => t + (m[k] ?? 0), 0)); const prs = (op.proyectos as Record<string, unknown>[] | undefined) ?? []; detalle.push('      12m ' + JSON.stringify({ ingresosUSD: Math.round(aUSD(p, e.pais, suma('ingresosPropios'))), horasFact: suma('horasFacturables'), horasDisp: suma('horasDisponibles'), proyectos: prs.length, montoUSD: Math.round(prs.reduce((t, x) => t + aUSD(p, e.pais, Number(x.monto ?? 0)), 0)), horasPres: Math.round(prs.reduce((t, x) => t + Number(x.horasPresupuestadas ?? 0), 0)), horasNec: Math.round(prs.reduce((t, x) => t + Number(x.horasNecesarias ?? 0), 0)) })); }
     }
     if (problemas.length > 20) break;
   }

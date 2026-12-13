@@ -20,7 +20,7 @@ it.runIf(process.env.CALIBRAR === '1')('tabla de calibración', () => {
       for (const perfil of perfiles) {
         for (let i = 0; i < semillas; i++) {
           const detalle: string[] | undefined = process.env.DETALLE ? [] : undefined;
-          const r = jugarBot(perfil, rubro, pais, `s${i}`, anios, process.env.TRASFONDO ?? TRASFONDO_POR_RUBRO[rubro], detalle);
+          const r = jugarBot(perfil, rubro, pais, `${process.env.PREFIJO ?? 's'}${i}`, anios, process.env.TRASFONDO ?? TRASFONDO_POR_RUBRO[rubro], detalle);
           lineas.push(fila(r) + (r.problemas.length ? `  ⚠ ${r.problemas[0]}` : ''));
           if (detalle) lineas.push(...detalle.map((x) => '    ' + x), ...r.primerosRechazos.map((x) => '    X ' + x));
         }

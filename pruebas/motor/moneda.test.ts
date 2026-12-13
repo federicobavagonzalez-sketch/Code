@@ -105,4 +105,23 @@ describe('Cambio de moneda', () => {
     expect(invariantes(p)).toEqual([]);
     expect(e.libro.saldos.caja).toBeGreaterThanOrEqual(0);
   });
+  it('una empresa que sigue sin vos (también una biotecnológica) convierte todos sus montos', () => {
+    const { p } = jugada('climatizacion', 'moneda-externa', 30, 'sensato');
+    const e = empresasActivas(p)[0];
+    e.estado = 'sinVos';
+    e.externa = {
+      biotec: { pipeline: 5_000_000_000, gastoMensual: 30_000_000 },
+      desde: p.semana,
+      ventasAnuales: 900_000_000,
+      crecimiento: 0.1,
+      margen: 0.1,
+      caja: 200_000_000,
+      valor: 7_000_000_000,
+      recurrente: false,
+      historial: [{ semana: p.semana, valor: 7_000_000_000, ventasAnuales: 900_000_000 }],
+    };
+    cambiarMoneda(p, 'AR', 1000);
+    const x = e.externa;
+    expect([x.biotec!.pipeline, x.biotec!.gastoMensual, x.ventasAnuales, x.caja, x.valor, x.historial[0].valor]).toEqual([5_000_000, 30_000, 900_000, 200_000, 7_000_000, 7_000_000]);
+  });
 });

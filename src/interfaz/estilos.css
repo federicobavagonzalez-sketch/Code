@@ -344,7 +344,12 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
   .modal { border-radius: 14px 14px 0 0; max-height: 92vh; }
 }
 .avisos { position: fixed; right: 16px; bottom: 16px; z-index: 120; display: flex; flex-direction: column; gap: 8px; max-width: 380px; }
-@media (max-width: 820px) { .avisos { left: 10px; right: 10px; bottom: 74px; max-width: none; } }
+@media (max-width: 820px) {
+  .avisos { left: 10px; right: 10px; bottom: 74px; max-width: none; gap: 6px; }
+  /* En el celular, solo las dos últimas y más compactas: el resto queda en Noticias. */
+  .avisos .aviso-flot:nth-last-child(n+3) { display: none; }
+  .avisos .aviso-flot { font-size: 0.84rem; padding: 8px 10px; }
+}
 .aviso-flot {
   background: var(--superficie); border: 1px solid var(--borde-fuerte); border-left: 4px solid var(--c, var(--acento));
   border-radius: 10px; padding: 10px 12px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18); font-size: 0.9rem;

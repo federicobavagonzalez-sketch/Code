@@ -235,7 +235,8 @@ export function probabilidadCierre(p: EstadoPartida, e: Empresa, o: EstadoServic
   const rivales = t.concurso ? 3 : 1.5;
   const share = atrUs / (atrUs + atrProm * rivales + 0.4);
   // El presupuesto: aunque el trabajo les guste, cuanto más caro que lo habitual, más dicen que no.
-  const presupuesto = limitar(Math.pow(Math.max(0.3, precio), elasticidad * 1.5), 0.05, 3);
+  // (y si cobrás mucho más que las firmas más caras del mercado, casi nadie lo aprueba)
+  const presupuesto = limitar(Math.pow(Math.max(0.3, precio), elasticidad * 1.5) * Math.exp(-4 * Math.max(0, precio - 1.4)), 0.01, 3);
   const fCobro = cobro === 'fijo' ? 1.3 : 1;
   const fVuelve = vuelve ? 1.5 : 1;
   // A las marcas les gusta que la agencia les compre los anuncios (una sola factura, mejores precios).
@@ -675,6 +676,10 @@ function semana(p: EstadoPartida, e: Empresa, az: EstadoAzar): Suceso[] {
   for (const n of NIVELES) sueldosProf += personas(area(e, AREA_NIVEL[n])) * sueldoArea(p, e, area(e, AREA_NIVEL[n]));
   if (sueldosProf > 0) gastar(p, e, 'gastosGenerales', redondear(sueldosProf * 0.12 * MESES_POR_SEMANA), 'Búsquedas, capacitación y beneficios del equipo', { iva: true });
   if (oficina > 0) gastar(p, e, 'alquileres', redondear(oficina * MESES_POR_SEMANA), 'Alquiler de oficina', { iva: true });
+  // Una firma grande necesita estructura que no factura: socios por área, oficinas en varias ciudades, reclutamiento
+  // masivo, sistemas, calidad y legales. Con decenas de personas casi no pesa; con miles, se come buena parte del margen.
+  const estructura = limitar(0.4 * Math.log10(Math.max(1, gente / 30)), 0, 0.9);
+  if (sueldosProf > 0 && estructura > 0) gastar(p, e, 'gastosGenerales', redondear(sueldosProf * estructura * MESES_POR_SEMANA), 'Estructura de firma grande: socios, oficinas regionales y sistemas', { iva: true });
   const herramientas = 120 + 70 * gente + (o.automatizacion > 0 ? (o.automatizacion / 0.1) * 60 * (personas(area(e, 'juniors')) + personas(area(e, 'seniors'))) : 0);
   gastar(p, e, 'gastosGenerales', redondear(desdeUSD(p, e.pais, herramientas, 'software') * MESES_POR_SEMANA), o.automatizacion > 0 ? 'Herramientas, licencias de IA y gastos varios' : 'Herramientas, licencias y gastos varios', { iva: true });
   if (e.rubro === 'consultora' && totalHecho > 0) gastar(p, e, 'gastosGenerales', redondear((totalHecho / D.horasSemana) * desdeUSD(p, e.pais, 110, 'servicios')), 'Viáticos en los clientes', { iva: true });
