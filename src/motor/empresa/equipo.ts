@@ -138,6 +138,15 @@ export function areaDelFundador(p: EstadoPartida, e: Empresa): { area: string; r
       if (f.habilidades.tecnica >= 55 || f.conocimiento.hardware >= 45) return r('ingenieria', 0.5 + Math.max(f.habilidades.tecnica, f.conocimiento.hardware) / 200);
       if (f.habilidades.ventas >= 50) return r('comerciales', 0.5 + f.habilidades.ventas / 200);
       return r('soporte', 0.6 + f.habilidades.gestion / 400);
+    case 'inmobiliaria':
+      // Quien sabe de obra la dirige (o arma los presupuestos); si no, vende los departamentos o hace los trámites.
+      if (e.rubro === 'constructora') {
+        if (f.conocimiento.inmobiliaria >= 50 || f.habilidades.tecnica >= 60) return r('ingenieros', 0.5 + Math.max(f.conocimiento.inmobiliaria, f.habilidades.tecnica) / 200);
+        return r('presupuestos', 0.4 + Math.max(f.habilidades.gestion, f.habilidades.finanzas) / 250);
+      }
+      if (f.conocimiento.inmobiliaria >= 50 || f.habilidades.tecnica >= 60) return r('direccionObra', 0.5 + Math.max(f.conocimiento.inmobiliaria, f.habilidades.tecnica) / 200);
+      if (f.habilidades.ventas >= 50) return r('ventas', 0.5 + f.habilidades.ventas / 200);
+      return r('arquitectura', 0.4 + f.habilidades.gestion / 300);
   }
 }
 

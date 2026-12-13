@@ -14,6 +14,8 @@ import { RUBRO_COMPRAVENTA } from '../datos/rubros/compraventa';
 import { RUBRO_DELIVERY } from '../datos/rubros/delivery';
 import { RUBRO_COMPUTADORAS } from '../datos/rubros/computadoras';
 import { RUBRO_ELECTRONICA } from '../datos/rubros/electronica';
+import { RUBRO_DESARROLLADORA } from '../datos/rubros/desarrolladora';
+import { RUBRO_CONSTRUCTORA } from '../datos/rubros/constructora';
 import { RUBRO_APP } from '../datos/rubros/app';
 import { RUBRO_CLIMATIZACION } from '../datos/rubros/climatizacion';
 import { RUBRO_COMIDA_RAPIDA } from '../datos/rubros/comida-rapida';
@@ -61,6 +63,8 @@ export const RUBROS: Record<RubroId, DatosRubroBase> = {
   delivery: RUBRO_DELIVERY,
   computadoras: RUBRO_COMPUTADORAS,
   electronica: RUBRO_ELECTRONICA,
+  desarrolladora: RUBRO_DESARROLLADORA,
+  constructora: RUBRO_CONSTRUCTORA,
 };
 
 export function datosPais(id: PaisId): DatosPais {

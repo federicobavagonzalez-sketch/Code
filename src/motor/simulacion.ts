@@ -228,7 +228,7 @@ export function preverFundacion(p0: EstadoPartida, c: ConfigEmpresa): PrevisionF
     let cajaMinima = e.libro.saldos.caja;
     const fam = familiaDe(e);
     let textoPublicidad = '';
-    const horizonte = fam.semanasPrevision ?? 30;
+    const horizonte = (typeof fam.semanasPrevision === 'function' ? fam.semanasPrevision(e) : fam.semanasPrevision) ?? 30;
     for (let i = 0; i < horizonte && e.estado === 'operando'; i++) {
       const antes = { ...e.libro.saldos };
       const pub = fam.publicidadArranque?.(p, e);

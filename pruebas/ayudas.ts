@@ -6,12 +6,12 @@ import { totalPersonas } from '../src/motor/empresa/equipo';
 import { aplicarEnEstado, controlFundador, nuevaPartida, type Accion, type ConfigEmpresa } from '../src/motor/simulacion';
 import { claseDe, ORDINARIAS, votos } from '../src/motor/financiamiento/capital';
 import { waterfall } from '../src/motor/financiamiento/waterfall';
-import type { Empresa, EstadoPartida, PaisId, RubroId } from '../src/motor/tipos';
+import type { Empresa, EstadoInmobiliaria, EstadoPartida, PaisId, RubroId } from '../src/motor/tipos';
 
 export const LOGO = { forma: 'circulo' as const, color: '#1d4ed8', colorFondo: '#dbeafe', inicial: 'P' };
 
-const MODELO_PRUEBA: Record<RubroId, string> = { saas: 'suscripcion', licencias: 'licencia', app: 'suscripcion', climatizacion: 'contratos', alarmas: 'comodato', restaurante: 'propio', comidaRapida: 'propio', supermercado: 'autoservicio', ropa: 'local', marcaOnline: 'tienda', electrodomesticos: 'otrasMarcas', indumentaria: 'pedido', medicamentos: 'licencia', dispositivos: 'venta', consultora: 'abonos', agencia: 'campanas', aMedida: 'equipos', centroMedico: 'prestacion', laboratorio: 'convenios', financiera: 'personales', pagos: 'cobros', banco: 'digital', compraventa: 'nuevos', delivery: 'comision', computadoras: 'venta', electronica: 'venta' };
-const CLIENTE_PRUEBA: Record<RubroId, string> = { saas: 'pymes', licencias: 'pymes', app: 'consumidores', climatizacion: 'hogares', alarmas: 'hogaresComercios', restaurante: 'consumidores', comidaRapida: 'consumidores', supermercado: 'hogares', ropa: 'consumidores', marcaOnline: 'consumidores', electrodomesticos: 'marcas', indumentaria: 'marcas', medicamentos: 'raras', dispositivos: 'hospitales', consultora: 'todos', agencia: 'todos', aMedida: 'todos', centroMedico: 'todos', laboratorio: 'todos', financiera: 'personas', pagos: 'chicos', banco: 'personas', compraventa: 'personas', delivery: 'personas', computadoras: 'personas', electronica: 'personas' };
+const MODELO_PRUEBA: Record<RubroId, string> = { saas: 'suscripcion', licencias: 'licencia', app: 'suscripcion', climatizacion: 'contratos', alarmas: 'comodato', restaurante: 'propio', comidaRapida: 'propio', supermercado: 'autoservicio', ropa: 'local', marcaOnline: 'tienda', electrodomesticos: 'otrasMarcas', indumentaria: 'pedido', medicamentos: 'licencia', dispositivos: 'venta', consultora: 'abonos', agencia: 'campanas', aMedida: 'equipos', centroMedico: 'prestacion', laboratorio: 'convenios', financiera: 'personales', pagos: 'cobros', banco: 'digital', compraventa: 'nuevos', delivery: 'comision', computadoras: 'venta', electronica: 'venta', desarrolladora: 'venta', constructora: 'privada' };
+const CLIENTE_PRUEBA: Record<RubroId, string> = { saas: 'pymes', licencias: 'pymes', app: 'consumidores', climatizacion: 'hogares', alarmas: 'hogaresComercios', restaurante: 'consumidores', comidaRapida: 'consumidores', supermercado: 'hogares', ropa: 'consumidores', marcaOnline: 'consumidores', electrodomesticos: 'marcas', indumentaria: 'marcas', medicamentos: 'raras', dispositivos: 'hospitales', consultora: 'todos', agencia: 'todos', aMedida: 'todos', centroMedico: 'todos', laboratorio: 'todos', financiera: 'personas', pagos: 'chicos', banco: 'personas', compraventa: 'personas', delivery: 'personas', computadoras: 'personas', electronica: 'personas', desarrolladora: 'familias', constructora: 'particulares' };
 
 export function configEmpresa(p: EstadoPartida, rubro: RubroId, aporteFraccion = 0.9, extra: Partial<ConfigEmpresa> = {}): ConfigEmpresa {
   const pais = p.fundador.pais;
@@ -160,6 +160,21 @@ export function decisionesIniciales(p: EstadoPartida): Accion[] {
       return [
         { tipo: 'area', empresaId: id, area: 'ingenieria', objetivo: 2 },
         { tipo: 'presupuestoMarketing', empresaId: id, canal: 'redes', monto: sueldo(1500) },
+      ];
+    case 'desarrolladora': {
+      // El terreno más chico (por canje si el dueño acepta), un arquitecto para los permisos y avisos en portales.
+      const o = e.operacion as EstadoInmobiliaria;
+      const t = [...o.terrenos].sort((a, b) => a.m2 - b.m2)[0];
+      return [
+        ...(t ? [{ tipo: 'familia', empresaId: id, accion: { tipo: 'comprarTerreno', terrenoId: t.id, canje: t.aceptaCanje } } as Accion] : []),
+        { tipo: 'area', empresaId: id, area: 'arquitectura', objetivo: 1 },
+        { tipo: 'presupuestoMarketing', empresaId: id, canal: 'portales', monto: sueldo(600) },
+      ];
+    }
+    case 'constructora':
+      return [
+        { tipo: 'area', empresaId: id, area: 'capataces', objetivo: 2 },
+        { tipo: 'presupuestoMarketing', empresaId: id, canal: 'web', monto: sueldo(300) },
       ];
   }
   return [];

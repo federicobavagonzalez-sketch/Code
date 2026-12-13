@@ -839,6 +839,50 @@ Límites conocidos: computadoras en EE. UU. es muy difícil con el capital de un
 poca caja: la mayoría quiebra en uno o dos años; a los de precio alto les va mejor). El hardware no tiene etapas de
 capital de riesgo propias. Revisarlo en la parte 7.
 
+### Parte 6 — inmobiliaria y construcción: desarrolladora y constructora (2026-12-13)
+
+Familia nueva `inmobiliaria` (`src/motor/familias/inmobiliaria.ts`), con dos rubros que son solo datos
+(`src/datos/rubros/desarrolladora.ts` y `constructora.ts`). Formato de guardado 12 (con su migración y partidas en
+`pruebas/partidas/v11`).
+
+- **Desarrolladora: proyectos de dos o tres años.** Aparecen terrenos (el precio sale de lo que se puede construir
+  encima); se compran con plata o **por canje** (el dueño se queda con unidades). Después vienen los permisos (meses)
+  y la obra (se paga semana a semana: sin caja, la obra se frena). Se vende **en pozo** (anticipo, cuotas y saldo
+  al entregar, con descuento que se achica con el avance): lo cobrado es una deuda con los compradores hasta
+  entregar, y recién ahí se reconoce la venta y sale el costo de la mercadería. Precio, cuánto vender en pozo, ritmo
+  de obra (lento, normal, rápido), cuotas ajustadas o fijas, **fideicomiso** con inversores y **préstamo de obra**
+  (pide un edificio entregado). Lo que no se vende se puede alquilar.
+- **Constructora: licitaciones y certificados.** Aparecen obras (refacciones, casas, naves, edificios y obra
+  pública) con un costo que estiman tus presupuestistas (se equivocan: el real se sabe haciéndola). Ofertás un
+  margen y gana la más barata; los rivales ofertan con su margen. Hace falta **caución** (según el patrimonio) y
+  antecedentes. Si ganás, el cliente adelanta un **anticipo**; cada mes certificás el avance, con **retención**
+  hasta el final, y cobrás a semanas (el Estado, a meses). Capataces = cuadrillas; jefes de obra = que no se vaya el
+  costo. Atrasos con multa.
+- 12 sucesos propios (sube el cemento, bajan los materiales, paro, permisos demorados con la opción de pagarle a un
+  gestor, hallazgo en la excavación, accidente, compradores que dejan de pagar, suben las tasas, nota elogiosa, el
+  Estado atrasa los pagos, adicionales, código de edificación), 12 términos nuevos en el glosario, pantallas
+  "Terrenos y proyectos" y "Licitaciones y obras" y una escena propia (terreno, cartel de venta en pozo, grúa y el
+  edificio que sube piso a piso con las ventanas vendidas encendidas).
+- Cambio general: la previsión al fundar mira un horizonte que depende del rubro (una constructora, 16 semanas; una
+  desarrolladora, 40).
+
+Calibración (bots de 30 años, 6 semillas, 2 países, 9 estrategias). Lo que se encontró y se corrigió:
+- La constructora se quedaba sin caja en las primeras obras: ahora hay anticipo del cliente, materiales a 30 días y
+  los particulares pagan más rápido (como en la realidad); los bots adelantan cobros si les falta.
+- "La maldición del ganador": ganar siempre era perder plata. Los presupuestos tienen un error que baja con
+  presupuestistas y experiencia, y los rivales ofertan con ruido.
+- La desarrolladora quebraba a mitad del primer proyecto: el cupo de pozo se redondea hacia arriba, el primer
+  terreno chico puede ser por canje y, al entregar, no se usa toda la caja para devolver deuda (queda un colchón).
+- Un error contable (montos con decimales al devolverle al fideicomiso) se corrigió.
+
+Resultado: la desarrolladora en la Argentina premia la prudencia (los "sensatos" crecen a US$ 2-12 millones); en
+EE. UU. es más difícil (gastos fijos altos frente a la ganancia de un proyecto chico). La constructora es de alta
+varianza: varios quiebran en las primeras obras y otros llegan a decenas de millones. Ninguna estrategia gana siempre
+y todo pasó las invariantes.
+
+Límites conocidos: con el capital de un fundador normal, el ahorrador no llega a fundar una constructora en la
+Argentina; los terrenos grandes quedan fuera de alcance sin fideicomiso. Revisarlo en la parte 7.
+
 ## Lista "Cómo sé que está bien hecho" — estado al cerrar la Fase 3 (tanda A)
 
 | Punto | Estado | Cómo se verifica |

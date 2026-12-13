@@ -8,7 +8,7 @@ import type { ClienteServicio, CobroServicio, EtapaRonda, FamiliaId, Habilidad, 
 
 export type { ClienteServicio, CobroServicio, EtapaRonda, FamiliaId, Habilidad, Instrumento, NivelServicio, PaisId, RubroId, Segmento };
 
-export const VERSION_FORMATO = 11;
+export const VERSION_FORMATO = 12;
 
 // ---------------- Mundo ----------------
 
@@ -206,6 +206,8 @@ export interface Prestamo {
   semanaOtorgado: number;
   /** banco (Fase 1) o deuda para startups (venture debt, con warrants). */
   tipo?: 'banco' | 'venture';
+  /** Préstamo de obra de un proyecto inmobiliario: solo intereses por mes; el capital se devuelve con las ventas. */
+  proyectoId?: string;
 }
 
 export type TipoAccionista = 'fundador' | 'amigosFamilia' | 'pool' | 'empleado' | 'inversor';
@@ -2108,6 +2110,168 @@ export interface EstadoHardware {
   siguienteNumero: number;
 }
 
+// ---------------- Familia 11 · Inmobiliaria y construcción ----------------
+
+/** Un terreno que se ofrece en la ciudad (desarrolladora). */
+export interface TerrenoInmo {
+  id: string;
+  /** Barrio inventado, para reconocerlo. */
+  barrio: string;
+  /** Qué conviene construir ahí (la zona). */
+  productoId: string;
+  /** m² vendibles que permite el código de edificación. */
+  m2: number;
+  /** Precio en dólares (en la Argentina los terrenos se venden en dólares). */
+  precioUSD: number;
+  /** El dueño acepta que le pagues con departamentos del edificio terminado. */
+  aceptaCanje: boolean;
+  /** Semanas que le quedan publicado. */
+  semanasRestantes: number;
+}
+
+export interface ProyectoInmo {
+  id: string;
+  nombre: string;
+  barrio: string;
+  productoId: string;
+  estado: 'permisos' | 'obra' | 'terminado' | 'cerrado';
+  m2: number;
+  /** Unidades del edificio, las que son del dueño del terreno (canje) y las que alquilás. */
+  unidades: number;
+  unidadesCanje: number;
+  alquiladas: number;
+  /** Semanas de permisos que faltan; semanas de obra en total (a ritmo normal) y avance (0..1). */
+  semanasPermisos: number;
+  semanasObra: number;
+  avance: number;
+  /** 0 lento, 1 normal, 2 rápido. */
+  ritmo: number;
+  /** Obra frenada por falta de plata (semanas seguidas). */
+  semanasFrenada: number;
+  /** Presupuesto de obra al empezar (a precios de ese momento) y lo gastado en obra. */
+  presupuesto: Centavos;
+  gastadoObra: Centavos;
+  /** Lo que costó el proyecto (terreno, honorarios, obra) y todavía no se vendió: está en "mercadería". */
+  costoTotal: Centavos;
+  /** Lo que se pagó por el terreno (con los gastos) y si fue por canje. */
+  costoTerreno: Centavos;
+  canje: boolean;
+  /** Precio de lista de un m² terminado respecto del mercado (1 = lo que vale la zona). */
+  precioRelativo: number;
+  /** Hasta qué parte de las unidades se vende antes de terminar (el resto, terminado). */
+  cupoPreventa: number;
+  /** Cuotas de la preventa: fijas o ajustadas por el índice de la construcción. */
+  ajuste: 'fijo' | 'indice';
+  vendidas: number;
+  vendidasPozo: number;
+  /** Lo que firmaron los compradores en pozo (en total) y lo que todavía deben: cuotas durante la obra y saldo a la entrega. */
+  valorVendido: Centavos;
+  cuotasPendientes: Centavos;
+  saldoEntrega: Centavos;
+  /** Quedarse con lo que no se vendió al terminar y alquilarlo. */
+  alquilar: boolean;
+  /** Lo que cobraste hasta ahora de los compradores de este proyecto. */
+  cobrado: Centavos;
+  /** Ganancia reconocida al entregar y lo vendido después. */
+  ganancia: Centavos;
+  /** Fideicomiso: lo que pusieron los inversores y lo que se les debe (con lo que corre). */
+  fideicomiso: Centavos;
+  fideicomisoDeuda: Centavos;
+  /** Préstamo de obra del banco (id del préstamo en finanzas). */
+  prestamoId: string | null;
+  semanaInicio: number;
+  semanaEntrega: number | null;
+  avisoFrenada?: boolean;
+}
+
+/** Una licitación abierta (constructora). */
+export interface LicitacionInmo {
+  id: string;
+  tipoObraId: string;
+  cliente: string;
+  m2: number;
+  /** Plazo de obra que pide el cliente. */
+  semanasPlazo: number;
+  /** Lo que estiman tus presupuestistas que cuesta (el costo real se sabe haciéndola). */
+  costoEstimado: Centavos;
+  costoReal: Centavos;
+  /** Presupuesto oficial del cliente (lo que espera pagar). */
+  presupuestoOficial: Centavos;
+  rivales: number;
+  /** Semanas hasta que cierra la presentación de ofertas. */
+  semanasCierre: number;
+  /** Tu oferta (margen sobre tu costo estimado), si te presentaste. */
+  oferta: Centavos | null;
+  ajuste: 'indice' | 'fijo';
+}
+
+/** Una obra contratada (constructora). */
+export interface ObraInmo {
+  id: string;
+  nombre: string;
+  tipoObraId: string;
+  cliente: string;
+  m2: number;
+  /** Precio del contrato (a precios de la firma) e índice de precios al firmar (para ajustar). */
+  precio: Centavos;
+  indiceFirma: number;
+  ajuste: 'indice' | 'fijo';
+  /** Costo real por m² a precios de la firma (lo que se gasta depende de la inflación y del índice de costos). */
+  costoM2: Centavos;
+  semanasPlazo: number;
+  semanaInicio: number;
+  avance: number;
+  /** Avance ya certificado (cobrado o por cobrar). */
+  certificado: number;
+  gastado: Centavos;
+  facturado: Centavos;
+  retenido: Centavos;
+  /** Anticipo que pagó el cliente al firmar y lo que falta descontar de los certificados. */
+  anticipo: Centavos;
+  anticipoPendiente: Centavos;
+  multas: Centavos;
+  adicionales: Centavos;
+  terminada: boolean;
+}
+
+export interface MesInmobiliaria {
+  ventas: Centavos;
+  unidades: number;
+  costo: Centavos;
+  cobrado: Centavos;
+  m2Obra: number;
+  alquileres: Centavos;
+  certificados: Centavos;
+  ofertas: number;
+  ganadas: number;
+}
+
+export interface EstadoInmobiliaria {
+  tipo: 'inmobiliaria';
+  /** Costo de construir respecto de la inflación general (sube con el cemento y el hierro, con huelgas). */
+  indiceCosto: number;
+  terrenos: TerrenoInmo[];
+  proyectos: ProyectoInmo[];
+  licitaciones: LicitacionInmo[];
+  obras: ObraInmo[];
+  /** m² construidos y entregados (antecedentes) y proyectos entregados. */
+  m2Construidos: number;
+  entregados: number;
+  /** Lo que dicen de la empresa (entregas a tiempo, calidad). */
+  reputacion: number;
+  /** Desarrolladora: vende con inmobiliarias (comisión) o solo con sus vendedores. */
+  inmobiliarias: boolean;
+  /** Constructora: se presenta también a obra pública. */
+  obraPublica: boolean;
+  /** Golpes de unas semanas: ventas frenadas por las tasas, huelga. */
+  semanasFreno: number;
+  semanasHuelga: number;
+  semana: { unidades: number; m2: number; ventas: Centavos };
+  mesActual: MesInmobiliaria;
+  meses: MesInmobiliaria[];
+  siguienteNumero: number;
+}
+
 export type EstadoOperacion =
   | EstadoSoftware
   | EstadoLicencias
@@ -2125,7 +2289,8 @@ export type EstadoOperacion =
   | EstadoSalud
   | EstadoFintech
   | EstadoPlataforma
-  | EstadoHardware;
+  | EstadoHardware
+  | EstadoInmobiliaria;
 
 // ---------------- Empresa ----------------
 

@@ -68,6 +68,10 @@ const TEXTO_ALERTA: Record<string, string> = {
   sistemaCaido: '⚠ El sistema no da abasto',
   mora: '⚠ La mora se está disparando',
   capital: '⚠ Debajo del capital exigido',
+  obraFrenada: '⚠ Obra frenada: no alcanza la caja',
+  ventasFrenadas: '⚠ Las ventas se frenaron',
+  obraAtrasada: '⚠ Una obra va atrasada',
+  huelgaObra: '⛔ Paro de la construcción',
 };
 
 function Persona({ x, y, color, activa, esc = 1, gorro = false, delay = 0 }: { x: number; y: number; color: string; activa?: boolean; esc?: number; gorro?: boolean; delay?: number }) {
@@ -1771,6 +1775,125 @@ function Hardware({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nombr
   );
 }
 
+// ---------------- Inmobiliaria: el terreno, la grúa y el edificio que crece ----------------
+
+function Inmobiliaria({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nombre: string }) {
+  const constructora = (d.extras.tipo ?? 0) === 1;
+  const gente = figuras(d, 10);
+  const total = d.personas.reduce((s, p) => s + p.cantidad, 0);
+  const pisos = Math.max(0, Math.min(12, Math.max(3, Math.round(d.extras.pisos ?? 0))));
+  const avance = Math.max(0, Math.min(1, d.extras.avance ?? 0));
+  const estado = Math.round(d.extras.estado ?? 0); // 0 nada, 1 permisos, 2 obra, 3 terminado
+  const vendidas = Math.max(0, Math.min(1, d.extras.vendidas ?? 0));
+  const otros = Math.max(0, Math.min(2, (d.extras.proyectos ?? 0) - 1));
+  // (el avance se ve como la parte de los pisos hecha; las ventanas, en los pisos completos)
+  const altoObra = estado === 3 ? pisos : estado === 2 ? avance * pisos : 0;
+  const hechos = Math.floor(altoObra + 1e-9);
+  const piso = pisos > 0 ? Math.min(15, 150 / pisos) : 15;
+  const base = 222;
+  const bx = 262;
+  const ancho = 140;
+  const ventanas = 4;
+  const totalVentanas = hechos * ventanas;
+  const encendidas = Math.round(vendidas * pisos * ventanas);
+  const frenada = d.alerta === 'obraFrenada' || d.alerta === 'huelgaObra';
+  const alto = Math.max(estado === 2 ? 5 : 0, altoObra * piso);
+  return (
+    <g>
+      <rect width={ANCHO} height={ALTO} fill={d.temporada === 'baja' ? '#dfe6ee' : '#d6ebf7'} />
+      {/* La ciudad de fondo */}
+      {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+        <rect key={i} x={i * 96 - 10} y={130 - ((i * 37) % 60)} width={70} height={110 + ((i * 37) % 60)} fill="#c3cfdb" opacity={0.7} />
+      ))}
+      <rect y={base} width={ANCHO} height={ALTO - base} fill="#a1887f" />
+      <g transform="translate(24,14)">
+        <rect width={190} height={30} rx={6} fill={logo.color} />
+        <text x={14} y={21} fontSize={15} fontWeight={800} fill="#fff" fontFamily="system-ui, sans-serif">{constructora ? '🏗' : '🏢'}</text>
+        <text x={110} y={20} textAnchor="middle" fontSize={12} fontWeight={800} fill="#fff" fontFamily="system-ui, sans-serif">{nombre.slice(0, 20)}</text>
+      </g>
+      {/* El obrador (o la oficina de ventas) */}
+      <g transform="translate(24,168)">
+        <rect width={96} height={54} fill="#eceff1" stroke="#90a4ae" />
+        <rect x={0} y={-6} width={96} height={8} fill={logo.color} />
+        <rect x={10} y={14} width={24} height={16} fill="#90caf9" />
+        <rect x={60} y={22} width={22} height={32} fill="#8d6e63" />
+        <text x={48} y={-10} textAnchor="middle" fontSize={8.5} fill="#455a64" fontFamily="system-ui, sans-serif">{constructora ? 'Obrador' : 'Oficina de ventas'}</text>
+      </g>
+      {/* El cerco del terreno */}
+      <rect x={bx - 30} y={base - 26} width={ancho + 60} height={26} fill="#eceff1" opacity={estado === 3 ? 0 : 0.9} />
+      {estado !== 3 && <text x={bx + ancho / 2} y={base - 9} textAnchor="middle" fontSize={9} fill="#607d8b" fontFamily="system-ui, sans-serif">{estado === 0 ? (constructora ? 'Sin obras' : 'Buscando terreno') : estado === 1 ? 'Permisos en trámite' : `Obra ${Math.round(avance * 100)}%`}</text>}
+      {/* La estructura, piso a piso */}
+      {alto > 0 && (
+        <g>
+          <rect x={bx} y={base - alto} width={ancho} height={alto} fill={estado === 3 ? '#eceff1' : '#b0bec5'} stroke="#78909c" />
+          {Array.from({ length: hechos }).map((_, f) => (
+            <rect key={f} x={bx - 4} y={base - (f + 1) * piso} width={ancho + 8} height={2} fill="#78909c" />
+          ))}
+          {Array.from({ length: totalVentanas }).map((_, i) => {
+            const f = Math.floor(i / ventanas);
+            const c = i % ventanas;
+            const vendida = !constructora && i < encendidas;
+            return (
+              <rect key={i} x={bx + 12 + c * 32} y={base - (f + 1) * piso + 4} width={20} height={Math.max(3, piso - 7)}
+                fill={vendida ? '#ffd54f' : '#90a4ae'} opacity={estado === 3 ? 1 : 0.8} />
+            );
+          })}
+          {estado === 2 && (
+            <g opacity={0.6}>
+              {[0, 1, 2, 3].map((k) => <rect key={k} x={bx - 8 + k * ((ancho + 12) / 3)} y={base - alto - 6} width={2} height={alto + 6} fill="#ff8f00" />)}
+            </g>
+          )}
+        </g>
+      )}
+      {/* La grúa */}
+      {estado === 2 && (
+        <g transform={`translate(${bx + ancho + 22},${base})`}>
+          <rect x={-3} y={-Math.max(90, alto + 40)} width={6} height={Math.max(90, alto + 40)} fill="#fbc02d" stroke="#f57f17" />
+          <g transform={`translate(0,${-Math.max(90, alto + 40)})`}>
+            <rect x={-130} y={-4} width={170} height={5} fill="#fbc02d" stroke="#f57f17" />
+            <g style={frenada ? undefined : { animation: 'andar 4s ease-in-out infinite alternate' }}>
+              <line x1={-90} y1={1} x2={-90} y2={34} stroke="#455a64" />
+              <rect x={-100} y={34} width={20} height={8} fill="#8d6e63" />
+            </g>
+          </g>
+        </g>
+      )}
+      {/* El cartel de venta en pozo */}
+      {!constructora && (estado === 1 || estado === 2) && (
+        <g transform={`translate(${bx + ancho + 40},${base - 70})`}>
+          <rect x={44} y={40} width={4} height={30} fill="#5d4037" />
+          <rect width={92} height={42} rx={3} fill={logo.color} />
+          <text x={46} y={17} textAnchor="middle" fontSize={10} fontWeight={800} fill="#fff" fontFamily="system-ui, sans-serif">VENTA EN POZO</text>
+          <text x={46} y={32} textAnchor="middle" fontSize={9} fill="#fff" fontFamily="system-ui, sans-serif">{Math.round(vendidas * 100)}% vendido</text>
+        </g>
+      )}
+      {/* Otros proyectos u obras, chiquitos a la derecha */}
+      {Array.from({ length: otros }).map((_, i) => (
+        <g key={i} transform={`translate(${544 + i * 50},${base})`}>
+          <rect x={0} y={-30 - i * 12} width={36} height={30 + i * 12} fill="#b0bec5" stroke="#78909c" />
+          <rect x={40} y={-56} width={3} height={56} fill="#fbc02d" />
+          <rect x={14} y={-58} width={32} height={3} fill="#fbc02d" />
+        </g>
+      ))}
+      {/* La gente, con casco */}
+      {gente.slice(0, 10).map((g, i) => (
+        <Persona key={i} x={140 + (i % 5) * 22} y={204 + Math.floor(i / 5) * 4 - (i % 2) * 4} esc={0.8} color={COLOR_ROL[g.rol] ?? '#777'} activa={g.ocupacion > 0.5 && !frenada} gorro delay={i * 0.25} />
+      ))}
+      {total > 10 && (
+        <g transform="translate(24,236)">
+          <rect width={110} height={18} rx={6} fill="rgba(0,0,0,0.55)" />
+          <text x={55} y={13} textAnchor="middle" fontSize={10.5} fill="#fff" fontWeight={700} fontFamily="system-ui, sans-serif">+{Math.max(0, total - 10)} personas más</text>
+        </g>
+      )}
+      {Array.from({ length: Math.max(0, Math.min(2, d.vehiculosAfuera)) }).map((_, i) => (
+        <Camioneta key={i} x={440 + i * 90} y={base + 4} color={logo.color} mueve delay={i * 0.5} />
+      ))}
+      <Tablero x={ANCHO - 206} y={6} items={d.tablero} />
+      {d.alerta && TEXTO_ALERTA[d.alerta] && <Cartel x={250} y={64} texto={TEXTO_ALERTA[d.alerta]} />}
+    </g>
+  );
+}
+
 export function Escena({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nombre: string }) {
   const total = d.personas.reduce((s, p) => s + p.cantidad, 0);
   const desc = `${d.lugar}. ${total} personas trabajando${d.vehiculos > 0 ? `, ${d.vehiculos} vehículos` : ''}${d.alerta ? `. Alerta: ${TEXTO_ALERTA[d.alerta] ?? d.alerta}` : ''}.`;
@@ -1789,6 +1912,7 @@ export function Escena({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; 
         {d.familia === 'fintech' && <Fintech d={d} logo={logo} nombre={nombre} />}
         {d.familia === 'plataformas' && <Plataforma d={d} logo={logo} nombre={nombre} />}
         {d.familia === 'hardware' && <Hardware d={d} logo={logo} nombre={nombre} />}
+        {d.familia === 'inmobiliaria' && <Inmobiliaria d={d} logo={logo} nombre={nombre} />}
       </svg>
       <div className="pie-escena">{d.lugar} · {total} {total === 1 ? 'persona' : 'personas'}</div>
       {/* En pantallas chicas el tablero del dibujo queda ilegible: se muestra con texto normal. */}

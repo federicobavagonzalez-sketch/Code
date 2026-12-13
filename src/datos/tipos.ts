@@ -1,7 +1,7 @@
 // Tipos de los archivos de datos. Solo describen la forma de los datos: no hay lógica acá.
 
 export type PaisId = 'AR' | 'US';
-export type FamiliaId = 'software' | 'hogar' | 'gastronomia' | 'comercio' | 'online' | 'industria' | 'biotec' | 'servicios' | 'salud' | 'fintech' | 'plataformas' | 'hardware';
+export type FamiliaId = 'software' | 'hogar' | 'gastronomia' | 'comercio' | 'online' | 'industria' | 'biotec' | 'servicios' | 'salud' | 'fintech' | 'plataformas' | 'hardware' | 'inmobiliaria';
 export type RubroId =
   | 'saas'
   | 'licencias'
@@ -29,7 +29,9 @@ export type RubroId =
   | 'compraventa'
   | 'delivery'
   | 'computadoras'
-  | 'electronica';
+  | 'electronica'
+  | 'desarrolladora'
+  | 'constructora';
 export type Segmento = 'barato' | 'intermedio' | 'premium';
 export type Habilidad = 'tecnica' | 'ventas' | 'gestion' | 'finanzas' | 'liderazgo';
 export type MonedaId = 'ARS' | 'USD';
@@ -95,7 +97,12 @@ export type PuestoId =
   | 'gerenteCiudad'
   | 'ingenieroHardware'
   | 'tecnicoArmado'
-  | 'compradorComponentes';
+  | 'compradorComponentes'
+  | 'arquitecto'
+  | 'jefeObra'
+  | 'vendedorInmobiliario'
+  | 'presupuestista'
+  | 'capataz';
 
 export interface DatosCiudad {
   id: string;
@@ -1863,6 +1870,110 @@ export interface DatosRubroHardware extends DatosRubroBase {
   unidadesPorCalidad: number;
   reclamosPorSoporte: number;
   /** Oficina, depósito y herramientas por mes (US$), según el tamaño. */
+  fijoMesUSD: number;
+  inversionInicialUSD: number;
+  mercadoUSD: number;
+  calidadCompetidores: [number, number];
+}
+
+// ---------- Familia 11 · Inmobiliaria y construcción ----------
+
+/** Lo que construye una desarrolladora: cada proyecto es de un tipo (económico, medio, premium, oficinas). */
+export interface DatosProductoInmobiliario {
+  id: string;
+  nombre: string;
+  /** En minúscula, para los textos ("departamentos económicos"). */
+  corto: string;
+  descripcion: string;
+  /** Precio de venta de un m² terminado, en dólares de hoy, por país (en la Argentina se vende en dólares). */
+  precioM2USD: Record<PaisId, number>;
+  /** Costo de obra de un m² (materiales, mano de obra y la constructora), en dólares de hoy al cambio inicial. */
+  costoM2USD: Record<PaisId, number>;
+  /** m² de una unidad típica. */
+  m2Unidad: number;
+  /** Sensibilidad de las ventas al precio. */
+  elasticidad: number;
+  /** Unidades que vende por mes un proyecto típico, a precio de mercado y con la economía normal. */
+  absorcionMes: number;
+  /** Cuánto le pega la economía (las oficinas, más). */
+  economia: number;
+}
+
+/** Un tipo de obra a la que se presenta una constructora. */
+export interface DatosTipoObra {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  cliente: 'privado' | 'empresa' | 'gobierno';
+  /** Rango de m² de las obras de este tipo. */
+  m2: [number, number];
+  /** Costo real de un m² (materiales y jornales), en dólares de hoy al cambio inicial. */
+  costoM2USD: Record<PaisId, number>;
+  /** m² que hace por semana una cuadrilla con su capataz. */
+  m2PorCuadrilla: number;
+  /** Semanas de obra: base más una por cada tantos m². */
+  semanasBase: number;
+  m2PorSemanaPlazo: number;
+  /** m² que hay que haber construido antes para que te dejen presentarte. */
+  antecedentesM2: number;
+  /** Margen con el que suelen ofertar los competidores. */
+  margenRivales: number;
+  /** Cuántas constructoras se presentan. */
+  rivales: [number, number];
+  /** Cuántas aparecen por mes en una ciudad grande. */
+  porMes: number;
+  /** Contrato con ajuste por inflación (redeterminación de precios) o a precio fijo. */
+  ajuste: 'indice' | 'fijo';
+}
+
+export interface DatosRubroInmobiliaria extends DatosRubroBase {
+  tipo: 'desarrolladora' | 'constructora';
+  /** Desarrolladora: lo que se puede construir. */
+  productos?: DatosProductoInmobiliario[];
+  /** Constructora: las obras a las que se presenta. */
+  tiposObra?: DatosTipoObra[];
+  /** Semanas que tardan los permisos de obra, por país (mínimo y máximo). */
+  permisosSemanas: Record<PaisId, [number, number]>;
+  /** Obra de un proyecto propio: semanas base más una por cada tantos m². */
+  obraSemanasBase: number;
+  obraM2PorSemana: number;
+  /** Lo que vale un terreno: parte del precio de venta de lo que se puede construir encima (incidencia). */
+  incidenciaTerreno: [number, number];
+  /** Rango de m² construibles de los terrenos que aparecen. */
+  m2Terrenos: [number, number];
+  /** Preventa: lo que se paga al firmar, lo que se paga en cuotas durante la obra (el resto, al entregar) y el descuento "en pozo". */
+  preventa: { anticipo: number; cuotas: number; descuentoPozo: number };
+  /** Lo que cobra una inmobiliaria por vender (sobre el precio) y cuánto más se vende con ellas. */
+  inmobiliarias: { comision: number; alcance: number };
+  /** Escritura e impuestos al comprar un terreno; permisos, planos y honorarios sobre el costo de obra. */
+  gastosCompraTerreno: number;
+  honorarios: number;
+  /** Canje: parte de las unidades que se le dan al dueño del terreno en vez de pagarlo. */
+  canje: number;
+  /** Fideicomiso con inversores: hasta qué parte del costo ponen (el primero y con antecedentes) y lo que cobran por año sobre la inflación. */
+  fideicomiso: { maximoPrimero: number; maximo: number; tasaReal: number };
+  /** Préstamo de obra del banco: hasta qué parte del costo de obra y desde cuántos proyectos entregados. */
+  prestamoObra: { maximo: number; antecedentes: number };
+  /** Alquilar lo que no se vende: rendimiento por año sobre lo que vale, y expensas e impuestos. */
+  alquiler: { rendimiento: Record<PaisId, number>; gastos: number };
+  /** Constructora: certificados (retención y a cuántas semanas paga cada cliente), caución y multas. */
+  constructora?: {
+    retencion: number;
+    /** Anticipo financiero que paga el cliente al firmar (se descuenta de cada certificado). */
+    anticipo: Record<'privado' | 'empresa' | 'gobierno', number>;
+    plazoSemanas: Record<'privado' | 'empresa' | 'gobierno', Record<PaisId, number>>;
+    caucionAnual: number;
+    /** La aseguradora da caución hasta tantas veces el patrimonio de la empresa (o un mínimo, en dólares). */
+    caucionVeces: number;
+    caucionMinimaUSD: number;
+    multaSemanal: number;
+    /** Obras que supervisa bien un jefe de obra a la vez (en m² equivalentes). */
+    m2PorJefe: number;
+    /** Ofertas que prepara un presupuestista a la vez y cuánto se equivoca sin ellos. */
+    ofertasPorPresupuestista: number;
+    errorPresupuesto: number;
+  };
+  /** Oficina, obrador y seguros por mes (US$). */
   fijoMesUSD: number;
   inversionInicialUSD: number;
   mercadoUSD: number;

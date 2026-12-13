@@ -23,6 +23,9 @@ import { comisionReferencia, datosFintech, esBanco, esPagos, licenciaActual, liq
 import {
   canibalizado as hwCanibalizado, costoDesarrollo as hwCostoDesarrollo, costoUnidad as hwCostoUnidad, datosHardware, disponibleParaStock as hwDisponible, enCamino as hwEnCamino, enDesarrollo as hwEnDesarrollo, enVenta as hwEnVenta, esElectronica, fabricasPara, factorEdad as hwFactorEdad,
 } from '../../src/motor/familias/hardware';
+import {
+  costoObraM2 as inmoCostoM2, datosInmo, disponibles as inmoDisponibles, esDesarrolladora, maxOfertas, precioTerreno, puedeOfertar,
+} from '../../src/motor/familias/inmobiliaria';
 import { costoApertura, costoExclusiva, datosPlataforma, envioMercado, esDelivery, nodosAbiertos, pagoRepartidorMercado, servicioActivo, sumaMeses } from '../../src/motor/familias/plataformas';
 import { datosRubro as datosBiotec, etapaDe, gruposDe, MAX_CANDIDATOS, precioReferencia, propio, valorCandidato, velocidades } from '../../src/motor/familias/biotec';
 import { costoDeVidaHoy, costoDeVidaPleno, sueldoBrutoParaVivir } from '../../src/motor/fundador';
@@ -397,6 +400,16 @@ function arrancar(p: EstadoPartida, bot: Bot, e: Empresa): void {
     if (!fundadorDisena || pf.nombre === 'agresivo' || pf.inversores) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'ingenieria', objetivo: 1 });
     if (e.equipo.areas.some((a) => a.id === 'armado')) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'armado', objetivo: 1 });
     if (pf.nombre === 'ahorrador') fam(p, bot, e, { tipo: 'garantiaExtendida', valor: false });
+  } else if (o.tipo === 'inmobiliaria') {
+    if (esDesarrolladora(e)) {
+      // El primer terreno se elige el primer mes (con los números a la vista).
+      inmobiliariaMensual(p, bot, e, 99, {});
+    } else {
+      // (los certificados se cobran semanas después de pagar materiales y jornales: casi todas descuentan en el banco)
+      if (pf.nombre !== 'ahorrador') hacer(p, bot, { tipo: 'politicas', empresaId: e.id, adelantarCobros: true });
+      // (los capataces se toman cuando se gana una obra: sin obras, son sueldos sin trabajo)
+      inmobiliariaMensual(p, bot, e, 99, {});
+    }
   } else if (o.tipo === 'servicios') {
     // Tarifas según el perfil; el azaroso prueba otra forma de cobrar y a veces se especializa.
     const f = pf.azar ? bot.az.entre(0.8, 1.3) : pf.precio;
@@ -454,7 +467,7 @@ function marketing(p: EstadoPartida, bot: Bot, e: Empresa, inicio = false): void
   // Una fábrica que trabaja para otras marcas casi no hace publicidad (alguna feria); con marca propia, algo más.
   // (una biotecnológica vende sobre todo con su propia fuerza de ventas: la publicidad es la mitad de lo de otros rubros)
   // (una consultora o agencia consigue clientes con sus socios: publicidad, poca)
-  const pesoRubro = o.tipo === 'super' ? 0.2 : o.tipo === 'ropa' ? 0.4 : o.tipo === 'industria' ? (o.modo === 'stock' ? 0.3 : 0.08) : o.tipo === 'biotec' ? 0.5 : o.tipo === 'servicios' || o.tipo === 'salud' ? 0.35 : o.tipo === 'hardware' ? (esElectronica(e) ? 1.2 : 0.8) : 1;
+  const pesoRubro = o.tipo === 'super' ? 0.2 : o.tipo === 'ropa' ? 0.4 : o.tipo === 'industria' ? (o.modo === 'stock' ? 0.3 : 0.08) : o.tipo === 'biotec' ? 0.5 : o.tipo === 'servicios' || o.tipo === 'salud' ? 0.35 : o.tipo === 'hardware' ? (esElectronica(e) ? 1.2 : 0.8) : o.tipo === 'inmobiliaria' ? (esDesarrolladora(e) ? 0.3 : 0.05) : 1;
   // Piso para que te conozcan al arrancar: unos US$ 800 por mes (AR) o US$ 2.500 (EE.UU.), ajustado por perfil.
   const pisoUSD = (e.pais === 'AR' ? 800 : 2500) * (pf.marketing / 0.06) * pesoRubro;
   const piso = Math.round((pisoUSD / Math.max(1e-9, aUSD(p, e.pais, 100))) * 100);
@@ -698,6 +711,8 @@ export function mensual(p: EstadoPartida, bot: Bot): void {
     plataformasMensual(p, bot, e, mesesCaja, carga);
   } else if (o.tipo === 'hardware') {
     hardwareMensual(p, bot, e, mesesCaja, carga);
+  } else if (o.tipo === 'inmobiliaria') {
+    inmobiliariaMensual(p, bot, e, mesesCaja, carga);
   } else if (o.tipo === 'servicios') {
     // Gente de cada nivel según lo que piden los proyectos (con poca caja no se suma a nadie).
     // (sin despedir por un mes flojo: indemnizar y volver a buscar cuesta más que esperar el próximo proyecto)
@@ -878,6 +893,102 @@ function fintechMensual(p: EstadoPartida, bot: Bot, e: Empresa, mesesCaja: numbe
   if (pf.expandir && prop && !o.licencia.tramite && licenciaActual(e, o).id === 'socio' && patrimonioFintech(e) > deUSD(p, e.pais, prop.capitalMinimoUSD) * 1.2 && caja(e.libro) > desdeUSD(p, e.pais, prop.costoUSD[e.pais], 'servicios') * 4) fam(p, bot, e, { tipo: 'licencia', id: prop.id });
   // Un banco que gana abre sucursales.
   if (esBanco(e) && pf.expandir && anio.ebitda > 0 && mesesCaja > 12 && o.sucursales.length < 6 && bot.meses % 12 === 0) fam(p, bot, e, { tipo: 'sucursal', ciudadId: e.ciudad });
+}
+
+/** Margen sobre el costo estimado con el que cotiza una constructora según el perfil. */
+function margenConstructora(_p: EstadoPartida, bot: Bot, e: Empresa, ajuste: 'indice' | 'fijo'): number {
+  const pf = bot.perfil;
+  const base = pf.azar ? bot.az.entre(0.05, 0.45) : 0.27 + (Math.min(pf.precio, 1.8) - 1) * 0.4;
+  // (a precio fijo en la Argentina la inflación se come el margen: se cotiza más alto)
+  return Math.max(-0.1, Math.min(0.5, base + (ajuste === "fijo" && e.pais === "AR" ? 0.08 : 0)));
+}
+
+function inmobiliariaMensual(p: EstadoPartida, bot: Bot, e: Empresa, mesesCaja: number, carga: Record<string, number>): void {
+  const pf = bot.perfil;
+  const o = e.operacion;
+  if (o.tipo !== 'inmobiliaria') return;
+  const c = caja(e.libro);
+  const u = ultimos(e, 3);
+  const maxi = (id: string) => (mesesCaja > 3 || u.ebitda > 0 ? 400 : Math.max(0, personas(area(e, id))));
+  if (esDesarrolladora(e)) {
+    const D = datosInmo(e);
+    const activos = o.proyectos.filter((x) => x.estado !== 'cerrado');
+    const enMarcha = activos.filter((x) => x.estado !== 'terminado');
+    // Terreno nuevo: si no hay nada en marcha (o, quien se expande, cuando el anterior ya está en obra y sobra caja).
+    const quiere = enMarcha.length === 0 || (pf.expandir && enMarcha.length < (pf.nombre === 'agresivo' ? 3 : 2) && enMarcha.every((x) => x.estado === 'obra') && mesesCaja > 12);
+    if (quiere && bot.meses % (enMarcha.length === 0 ? 1 : 3) === 0) {
+      // (lo que hay que poner de la propia caja: el terreno si no es canje, y una parte de la obra; el resto, inversores y compradores)
+      const parte = pf.nombre === 'ahorrador' ? 0.18 : pf.nombre === 'agresivo' ? 0.04 : 0.08;
+      const reserva = u.gastos * 6;
+      const candidatos = o.terrenos
+        .map((t) => {
+          const canje = t.aceptaCanje && pf.nombre !== 'agresivo';
+          const terreno = (canje ? 0 : precioTerreno(p, e, t)) * (1 + D.gastosCompraTerreno);
+          const obra = t.m2 * inmoCostoM2(p, e, t.productoId);
+          return { t, canje, necesario: terreno + obra * (parte + D.honorarios) + reserva };
+        })
+        .filter((x) => x.necesario <= c)
+        .sort((a, b) => b.t.m2 - a.t.m2);
+      const elegido = pf.azar ? candidatos[Math.floor(bot.az.sig() * candidatos.length)] : candidatos[0];
+      if (elegido) fam(p, bot, e, { tipo: 'comprarTerreno', terrenoId: elegido.t.id, canje: elegido.canje });
+    }
+    for (const pr of o.proyectos) {
+      if (pr.estado === 'cerrado') continue;
+      if (pr.estado === 'permisos' && pr.fideicomiso === 0 && pf.nombre !== 'tramposo') {
+        // Precio del perfil; fideicomiso para la obra (el ahorrador pone menos de afuera: le cuesta intereses).
+        fam(p, bot, e, { tipo: 'precio', proyectoId: pr.id, valor: pf.azar ? bot.az.entre(0.75, 1.3) : Math.min(1.6, Math.max(0.6, pf.precio)) });
+        const max = o.entregados > 0 ? D.fideicomiso.maximo : D.fideicomiso.maximoPrimero;
+        fam(p, bot, e, { tipo: 'fideicomiso', proyectoId: pr.id, fraccion: pf.deuda === 'nunca' ? max * 0.6 : max });
+        if (pf.nombre === 'ahorrador') fam(p, bot, e, { tipo: 'cupoPreventa', proyectoId: pr.id, valor: 1 });
+      }
+      // Préstamo de obra si la caja no alcanza para terminar (quien no se endeuda, nunca).
+      if (pr.estado === 'obra' && !pr.prestamoId && pf.deuda !== 'nunca' && mesesCaja < 6 && o.entregados >= D.prestamoObra.antecedentes) fam(p, bot, e, { tipo: 'prestamoObra', proyectoId: pr.id, fraccion: D.prestamoObra.maximo * (pf.deuda === 'maxima' ? 1 : 0.6) });
+      // Con poca caja, la obra va más lenta (cuesta menos por semana); con caja, normal.
+      if (pr.estado === 'obra') {
+        const ritmo = mesesCaja < 2 ? 0 : pf.nombre === 'agresivo' && mesesCaja > 8 ? 2 : 1;
+        if (ritmo !== pr.ritmo) fam(p, bot, e, { tipo: 'ritmo', proyectoId: pr.id, valor: ritmo });
+      }
+      // Terminado y sin vender: se baja el precio de a poco (o se alquila, en el modelo de renta).
+      if (pr.estado === 'terminado' && inmoDisponibles(pr) > 0) {
+        if (e.modelo === 'renta' && !pf.azar) fam(p, bot, e, { tipo: 'alquilar', proyectoId: pr.id, valor: true });
+        else if (bot.meses % 3 === 0 && pr.precioRelativo > 0.75) fam(p, bot, e, { tipo: 'precio', proyectoId: pr.id, valor: pr.precioRelativo - 0.05 });
+      }
+    }
+    if (!o.inmobiliarias && pf.nombre !== 'ahorrador' && o.proyectos.some((x) => inmoDisponibles(x) > 0)) fam(p, bot, e, { tipo: 'inmobiliarias', valor: true });
+    if (o.proyectos.some((x) => x.estado === 'permisos')) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'arquitectura', objetivo: Math.max(area(e, 'arquitectura').objetivo, 1) });
+    else ajustarArea(p, bot, e, 'arquitectura', carga.arquitectura ?? 0, 0, maxi('arquitectura'));
+    // (un jefe de obra por edificio en obra, como mucho)
+    ajustarArea(p, bot, e, 'direccionObra', carga.direccionObra ?? 0, 0, Math.min(maxi('direccionObra'), o.proyectos.filter((x) => x.estado === 'obra').length));
+    // (un vendedor por proyecto con unidades a la venta, como mucho)
+    ajustarArea(p, bot, e, 'ventas', carga.ventas ?? 0, 0, Math.min(maxi('ventas'), o.proyectos.filter((x) => inmoDisponibles(x) >= 4 && x.estado !== 'cerrado').length));
+    return;
+  }
+  // Constructora: cuadrillas y jefes según las obras; presupuestistas cuando hay con qué.
+  // Una cuadrilla (un capataz) por cada lo que piden las obras para llegar a tiempo; sin obras, ninguna.
+  const cap = area(e, 'capataces');
+  const pide = o.obras.filter((x) => !x.terminada).reduce((s2, x) => {
+    const t = datosInmo(e).tiposObra!.find((y) => y.id === x.tipoObraId)!;
+    return s2 + ((1 - x.avance) * x.m2) / Math.max(1, x.semanaInicio + x.semanasPlazo - p.semana) / t.m2PorCuadrilla;
+  }, 0);
+  // (sin echar a nadie mientras haya obras u ofertas abiertas: echar y volver a tomar cuesta indemnizaciones)
+  const necesita = Math.min(maxi('capataces') + 2, Math.ceil(pide * pf.dotacion - 0.15));
+  const ocupado = o.obras.some((x) => !x.terminada) || o.licitaciones.some((x) => x.oferta != null);
+  const metaCap = necesita >= cap.objetivo ? necesita : ocupado ? cap.objetivo : Math.max(necesita, cap.objetivo - 1);
+  if (metaCap !== cap.objetivo) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'capataces', objetivo: Math.max(0, metaCap) });
+  ajustarArea(p, bot, e, 'ingenieros', carga.ingenieros ?? 0, 0, maxi('ingenieros'));
+  const pres = area(e, 'presupuestos');
+  const metaPres = mesesCaja > 6 && bot.meses >= 6 ? Math.max(1, Math.round(pf.dotacion * (o.m2Construidos > 5_000 ? 2 : 1))) : mesesCaja < 2 ? 0 : pres.objetivo;
+  if (metaPres !== pres.objetivo) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: 'presupuestos', objetivo: metaPres });
+  if (!o.obraPublica && pf.expandir && o.m2Construidos >= 1_500 && mesesCaja > 4) fam(p, bot, e, { tipo: 'obraPublica', valor: true });
+  // Se cotiza en lo que haya, de lo más grande que se pueda llevar (con la caja que hace falta para arrancar).
+  const veces = pf.nombre === 'agresivo' ? 12 : pf.nombre === 'ahorrador' ? 4 : 7;
+  const lleno = (carga.capataces ?? 0) > 2.5 * pf.dotacion;
+  for (const l of [...o.licitaciones].sort((a, b) => b.costoEstimado - a.costoEstimado)) {
+    if (l.oferta != null || lleno || puedeOfertar(p, e, l)) continue;
+    if (o.licitaciones.filter((x) => x.oferta != null).length >= maxOfertas(p, e)) break;
+    if (l.costoEstimado > Math.max(c, 0) * veces) continue;
+    fam(p, bot, e, { tipo: 'ofertar', licitacionId: l.id, margen: margenConstructora(p, bot, e, l.ajuste) });
+  }
 }
 
 function hardwareMensual(p: EstadoPartida, bot: Bot, e: Empresa, mesesCaja: number, carga: Record<string, number>): void {
