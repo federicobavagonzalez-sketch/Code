@@ -36,7 +36,7 @@ export function App() {
 
   const avisar = useCallback((texto: string, tono: Aviso['tono'] = 'info', pasos?: string[]) => {
     const id = ++contador.current;
-    setAvisos((a) => [...a.slice(-2), { id, texto, tono, pasos }]);
+    setAvisos((a) => [...a.filter((x) => x.texto.slice(0, 40) !== texto.slice(0, 40)).slice(-2), { id, texto, tono, pasos }]);
     setTimeout(() => setAvisos((a) => a.filter((x) => x.id !== id)), tono === "error" ? 8000 : 4500);
   }, []);
 
