@@ -196,6 +196,28 @@ export function cierreMesFundador(p: EstadoPartida, patrimonioEmpresas: Centavos
     f.caja += rendimiento;
     f.mes.intereses -= rendimiento;
   }
+  // Quiebra personal: si la deuda ya no se puede pagar ni con diez años del mejor sueldo que conseguirías,
+  // la ley te deja pedir tu propia quiebra: entregás lo que tenés, la deuda se cancela y por unos años
+  // ningún banco te presta con tu firma (Argentina: concurso o quiebra de persona; EE. UU.: el "Chapter 7").
+  if (f.deuda > limite) {
+    const netoAnual = centavosHoy(p, f.pais, trabajoPosible(p).sueldoBase) * (1 - d.impuestos.personal) * 12;
+    if (f.deuda > netoAnual * 10) {
+      const entregado = Math.max(0, f.caja);
+      const cancelada = f.deuda;
+      f.caja -= entregado;
+      f.mes.otros -= entregado;
+      f.deuda = 0;
+      f.quiebraPersonal = p.semana;
+      f.relacionAmigos = limitar(f.relacionAmigos - 10, 0, 100);
+      sucesos.push({
+        tipo: 'alerta',
+        titulo: 'Pediste tu quiebra personal',
+        texto: `Debías ${formatoMoneda(cancelada, moneda)}, más de lo que podrías pagar en diez años de trabajo. Pediste tu propia quiebra: entregaste lo que tenías (${formatoMoneda(entregado, moneda)}) y la deuda se canceló. Durante cinco años los bancos no te van a prestar con tu garantía, y los que te conocen lo saben.`,
+        frena: true,
+      });
+    }
+  }
+
   // Si sobra plata, se paga la deuda (dejando tres meses de colchón).
   if (f.deuda > 0) {
     const disponible = Math.max(0, f.caja - costo * 3);

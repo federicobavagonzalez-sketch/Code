@@ -61,6 +61,8 @@ export interface Fundador {
   costoDeVidaMensual: Centavos; // en moneda del año base; se ajusta por inflación
   /** Qué parte de ese costo de vida gastás hoy (1 = tu nivel de siempre; baja si te endeudás). */
   nivelDeVida?: number;
+  /** Semana en que pediste tu quiebra personal (si la pediste): por unos años los bancos no te prestan con tu firma. */
+  quiebraPersonal?: number;
   /** Lo que tu familia y amigos todavía estarían dispuestos a poner (moneda local, año base). */
   amigosFamiliaDisponible: Centavos;
   /** Relación con quienes te prestaron o invirtieron (0..100). */

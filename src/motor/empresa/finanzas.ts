@@ -528,9 +528,12 @@ export function evaluarPrestamo(p: EstadoPartida, e: Empresa, monto: Centavos, p
   const porBienes = redondear(bienesNetos * 0.5);
   pasos.push(`Con los bienes de la empresa como garantía: 50% de ${formatoMoneda(bienesNetos, moneda)} = ${formatoMoneda(porBienes, moneda)}`);
   const patrimonioPersonal = Math.max(0, p.fundador.caja - p.fundador.deuda);
-  const porGarantia = garantiaPersonal ? redondear(patrimonioPersonal * 0.8) : 0;
+  const conQuiebra = p.fundador.quiebraPersonal !== undefined && p.semana - p.fundador.quiebraPersonal < 52 * 5;
+  const porGarantia = garantiaPersonal && !conQuiebra ? redondear(patrimonioPersonal * 0.8) : 0;
   pasos.push(
-    garantiaPersonal
+    garantiaPersonal && conQuiebra
+      ? 'Tu garantía personal no cuenta: pediste tu quiebra personal hace menos de cinco años.'
+      : garantiaPersonal
       ? `Con tu garantía personal: 80% de tu plata personal neta (${formatoMoneda(patrimonioPersonal, moneda)}) = ${formatoMoneda(porGarantia, moneda)}. Si la empresa no paga, respondés hasta ese monto`
       : 'Sin tu garantía personal: tu plata no cuenta. (Si la ponés, y la empresa no paga, el banco te la cobra a vos.)',
   );
@@ -552,7 +555,10 @@ export function evaluarPrestamo(p: EstadoPartida, e: Empresa, monto: Centavos, p
     tasa += 0.02;
     pasos.push('+2 puntos: ya tiene mucha deuda para lo que gana');
   }
-  if (garantiaPersonal) {
+  if (conQuiebra) {
+    tasa += 0.04;
+    pasos.push('+4 puntos: quiebra personal del fundador hace menos de cinco años');
+  } else if (garantiaPersonal) {
     tasa -= 0.015;
     pasos.push('−1,5 puntos: con tu garantía personal');
   }
