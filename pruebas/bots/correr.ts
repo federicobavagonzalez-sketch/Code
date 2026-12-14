@@ -28,6 +28,9 @@ export interface ResultadoBot {
   primerosRechazos: string[];
   trampasProbadas: number;
   trampasAceptadas: string[];
+  /** Salidas a bolsa y ventas de acciones en la bolsa. */
+  salidasBolsa: number;
+  ventasBolsa: number;
   ms: number;
 }
 
@@ -104,6 +107,8 @@ export function jugarBot(perfil: Perfil, rubro: RubroId, pais: PaisId, semilla: 
     primerosRechazos: [...new Set(bot.rechazos)].slice(0, 8),
     trampasProbadas: bot.trampasProbadas ?? 0,
     trampasAceptadas: [...new Set(bot.trampasAceptadas ?? [])],
+    salidasBolsa: bot.salidasBolsa ?? 0,
+    ventasBolsa: bot.ventasBolsa ?? 0,
     ms: performance.now() - t0,
   };
 }
@@ -112,5 +117,5 @@ export const TRASFONDO_POR_RUBRO: Record<RubroId, string> = { saas: 'tecnologica
 
 export function fila(r: ResultadoBot): string {
   const k = (x: number) => `${Math.round(x / 1000).toLocaleString('es-AR')}k`;
-  return `${r.perfil.padEnd(13)} ${r.semilla.padEnd(6)} inicio ${k(r.patrimonioInicialUSD).padStart(7)} → fin ${k(r.patrimonioUSD).padStart(8)} (máx ${k(r.maximoUSD).padStart(7)}) · empresas ${r.empresas} · quiebras ${r.quiebras} · 1ª vivió ${r.aniosPrimera.toFixed(1)} años · ventas máx US$ ${k(r.ventasMaxUSD)}/año`;
+  return `${r.perfil.padEnd(13)} ${r.semilla.padEnd(6)} inicio ${k(r.patrimonioInicialUSD).padStart(7)} → fin ${k(r.patrimonioUSD).padStart(8)} (máx ${k(r.maximoUSD).padStart(7)}) · empresas ${r.empresas} · quiebras ${r.quiebras} · 1ª vivió ${r.aniosPrimera.toFixed(1)} años · ventas máx US$ ${k(r.ventasMaxUSD)}/año${r.salidasBolsa ? ` · salió a bolsa${r.ventasBolsa ? ` y vendió ${r.ventasBolsa} veces` : ''}` : ''}`;
 }

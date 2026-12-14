@@ -37,6 +37,8 @@ import { capexActivo, datosPet, datosRen, desarrolloTotal, deudaPosible, demanda
 import { aplicarEnEstado, preverFundacion, type Accion, type ConfigEmpresa } from '../../src/motor/simulacion';
 import type { Empresa, EstadoOnline, EstadoPartida, PaisId, RubroId } from '../../src/motor/tipos';
 import { configEmpresa } from '../ayudas';
+import { apoyoEnAsamblea, ventanaVenta } from '../../src/motor/bolsa/cotizada';
+import { bancosPara, cobertura, requisitos } from '../../src/motor/bolsa/salida';
 
 export interface Perfil {
   nombre: string;
@@ -116,6 +118,10 @@ export interface Bot {
   /** Biotecnológica: meses seguidos sin ningún candidato vivo. */
   mesesSinCandidatos?: number;
   precioBio?: Record<string, number>;
+  /** Bolsa: veces que salió a bolsa, que vendió en la bolsa y la última semana en que vendió. */
+  salidasBolsa?: number;
+  ventasBolsa?: number;
+  ultimaVentaBolsa?: number;
 }
 
 function hacer(p: EstadoPartida, bot: Bot, a: Accion): boolean {
@@ -618,6 +624,7 @@ export function mensual(p: EstadoPartida, bot: Bot): void {
 
   // Equipo según la carga.
   if (buscaInversores(bot)) levantar(p, bot, e);
+  if (pf.nombre !== 'ahorrador') bolsa(p, bot, e, mesesCaja);
   if (o.tipo === 'software' && pf.inversores && conInversores(e)) {
     crecerStartup(p, bot, e, u.ventas, u.gastos, u.ebitda);
     ajustarArea(p, bot, e, 'soporte', carga.soporte ?? 0, 0);
@@ -1967,6 +1974,48 @@ function crecerStartup(p: EstadoPartida, bot: Bot, e: Empresa, ventas: number, g
 function levantandoAhora(e: Empresa): boolean {
   const fin = e.financiamiento;
   return fin.proceso != null || fin.termSheets.some((t) => t.estado === 'ofrecido' || t.estado === 'diligencia');
+}
+
+/**
+ * La bolsa: si la empresa cumple casi todo lo que pide, se prepara y sale con los bancos; en la gira elige el precio
+ * más alto con pedidos de sobra (si no hay, posterga). Ya cotizando: vende un poco cada año en la ventana (los que
+ * buscan inversores y los agresivos), contesta a los activistas según los votos y agrupa acciones si la bolsa avisa.
+ */
+function bolsa(p: EstadoPartida, bot: Bot, e: Empresa, mesesCaja: number): void {
+  const fin = e.financiamiento;
+  const pf = bot.perfil;
+  const c = fin.cotizacion;
+  if (c) {
+    if (c.activista?.estado === 'pide') financiar(p, bot, e, { tipo: 'bolsaActivista', respuesta: apoyoEnAsamblea(p, e).apoyo > 0.55 ? 'pelear' : 'aceptar' });
+    if (c.debajoDesde != null && p.semana - c.debajoDesde > 8) financiar(p, bot, e, { tipo: 'bolsaSplit', factor: 0.1 });
+    const vende = pf.inversores || pf.nombre === 'agresivo' || pf.azar;
+    if (vende && ventanaVenta(p, e).abierta && p.semana - (bot.ultimaVentaBolsa ?? -999) > 52) {
+      if (financiar(p, bot, e, { tipo: 'bolsaVender', parte: pf.azar ? Math.round(bot.az.entre(0.05, 0.3) * 100) / 100 : 0.1 })) {
+        bot.ventasBolsa = (bot.ventasBolsa ?? 0) + 1;
+        bot.ultimaVentaBolsa = p.semana;
+      }
+    }
+    return;
+  }
+  const s = fin.salida;
+  if (!s) {
+    if (levantandoAhora(e) || mesesCaja < 9 || e.estado !== 'operando') return;
+    if (p.semana % 13 !== 0 && !pf.azar) return;
+    const pais: PaisId = e.pais === 'US' || e.delaware ? 'US' : 'AR';
+    const r = requisitos(p, e, pais, 'ipo');
+    // Solo empieza si ya cumple lo de tamaño (lo demás se prepara).
+    if (r.puedePreparar && r.lista.filter((x) => !x.ok).length <= 4 && r.lista.slice(0, 2).every((x) => x.ok)) financiar(p, bot, e, { tipo: 'salidaIniciar', salida: 'ipo', pais });
+    return;
+  }
+  if (s.etapa === 'lista') {
+    const bancos = [...bancosPara(s.pais)].sort((a, b) => b.demanda - a.demanda);
+    for (const b of bancos) if (financiar(p, bot, e, { tipo: 'salidaPresentar', bancoId: b.id, fraccionNueva: 0.15, fraccionFundador: 0, votoMultiple: pf.nombre === 'agresivo' })) break;
+  } else if (s.etapa === 'precio' && s.rango) {
+    const [lo, hi] = s.rango;
+    const precio = [hi, (lo + hi) / 2, lo, lo * 0.8].find((x) => cobertura(s, x) >= 1.3);
+    if (precio == null || !financiar(p, bot, e, { tipo: 'salidaPrecio', precio })) financiar(p, bot, e, { tipo: 'salidaPosponer' });
+    else bot.salidasBolsa = (bot.salidasBolsa ?? 0) + 1;
+  }
 }
 
 /** Una vez por mes: si la caja se acaba, sale a levantar la etapa más alta a la que llega. */
