@@ -597,8 +597,6 @@ function ejecutarSalida(p: EstadoPartida, e: Empresa, precio: number): Resultado
     empresaId: e.id,
   };
   p.bolsa.empresas.push(pub);
-  sincronizarCotizada(p, e);
-  pub.esperado = esperadoTrimestre(p, pub);
   agregarPunto(pub.historial, p.semana, primerDiaPrecio, true);
   const primerDia = primerDiaPrecio / precioSalida - 1;
   const cot: Cotizacion = {
@@ -614,6 +612,8 @@ function ejecutarSalida(p: EstadoPartida, e: Empresa, precio: number): Resultado
   };
   fin.cotizacion = cot;
   fin.salida = null;
+  sincronizarCotizada(p, e);
+  pub.esperado = esperadoTrimestre(p, pub);
   const valor = primerDiaPrecio * N;
   fin.marca = { postMoney: redondear(aBolsa(p, e, s.pais, valor, true)), semana: p.semana, etapa: 'Bolsa' };
   const fundador = fin.accionistas.find((a) => a.tipo === 'fundador');

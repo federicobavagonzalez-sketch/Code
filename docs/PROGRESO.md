@@ -8,7 +8,7 @@
 | 1 | Primer juego jugable (SaaS, aires, restaurante) | **Terminada** (2026-12-09); OK para seguir ("segui") |
 | 2 | Financiamiento completo | **Terminada** (2026-12-10) |
 | 3 | Más rubros (en 4 tandas: A, B, C, D) | **Tandas A y B terminadas** (2026-12-11 y 2026-12-13: 28 rubros jugables); tanda C con 41 rubros; su cierre (parte 6) y la tanda D, postergados el 2026-12-14 para terminar antes el resto del juego |
-| 4 | Bolsa | **En curso** (parte 1 hecha) |
+| 4 | Bolsa | **En curso** (partes 1 y 2 hechas) |
 | 5 | Patrimonio y ranking | Pendiente |
 | 6 | Comprar y vender empresas | Pendiente |
 | 7 | Mundo, épocas y rubros de época | Pendiente |
@@ -665,6 +665,29 @@ Plan (un commit por parte):
 - **Guardado**: formato 18; las partidas viejas reciben la bolsa al migrar (`pruebas/partidas/v17/`).
 - **Tests**: `pruebas/motor/bolsa.test.ts` (caja personal que cuadra al comprar y vender, topes, diez años con
   dividendos y precios que suben y bajan, cambio de moneda, migración).
+
+### Parte 2 — salir a bolsa (2026-12-14)
+
+- **Datos** (`src/datos/salidaBolsa.ts`): requisitos y costos de cada bolsa (Nueva York: ventas de US$ 40 millones y
+  valor de US$ 250 millones, auditoría, controles internos, tres independientes, unos US$ 4 millones por año de costo
+  de cotizar; Buenos Aires: mucho más chica y barata), siete bancos colocadores inventados (comisión, llegada a
+  inversores, colocación mínima) y cinco SPAC.
+- **Motor** (`src/motor/bolsa/salida.ts`): tres caminos. **Con bancos**: preparación (balances auditados, director de
+  finanzas, directores independientes que entran al directorio, controles), prospecto (bancos, parte nueva, parte
+  tuya), revisión del organismo, gira de dos semanas, pedidos de los inversores (según crecimiento, margen, tamaño,
+  ánimo del mercado, banco, tamaño de la colocación para esa bolsa y salidas postergadas) y precio: más caro, menos
+  demanda; si no alcanza, no se sale. Primer día según lo que vale y el entusiasmo de la gira; bloqueo de 26
+  semanas. **Listado directo**: sin plata nueva, sin bancos ni bloqueo, primer precio con mucho ruido. **SPAC**: menos
+  preparación, valuación generosa, pero el patrocinador se queda con el 20% casi gratis y los inversores rescatan
+  su plata según el ánimo del mercado.
+- Al salir, las preferidas y los SAFE pasan a ordinarias (reusa el cálculo de rondas), entra la plata neta de
+  comisiones y la empresa aparece en la bolsa del juego con sus números reales: cada mes se actualizan ventas,
+  margen, crecimiento, deuda y caja, y cada trimestre se comparan los resultados con lo que esperaban los analistas.
+  Mientras cotiza, la empresa (y tu parte) vale lo que dice el precio. Logro "Tocaste la campana".
+- **Pantalla**: pestaña "Salir a bolsa" en Inversores y socios: requisitos con lo que falta, costos y tiempos, avance
+  de la preparación, elegir bancos o SPAC, fijar el precio viendo pedidos, plata y tu parte; y "En la bolsa" con
+  precio, valor, tu parte, bloqueo, último trimestre y gráfico.
+- **Tests**: `pruebas/motor/salida-bolsa.test.ts` (los tres caminos, ventana que se cierra, cancelar).
 
 ## Fase 3 — Más rubros, tanda C (en curso)
 

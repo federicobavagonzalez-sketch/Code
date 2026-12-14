@@ -492,3 +492,13 @@ tr.elegida td { background: var(--acento-suave); }
   .tabla-sectores .descripcion-sector { display: none; }
   .ficha-bolsa .metricas { grid-template-columns: 1fr 1fr; }
 }
+/* Salir a bolsa */
+.lista-requisitos { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 0.9rem; }
+.lista-requisitos li.neg { color: var(--peligro); }
+.etapas-salida { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; font-size: 0.85rem; }
+.etapas-salida li { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--borde); color: var(--tinta-2); }
+.etapas-salida li.hecha { background: var(--exito-suave); color: var(--exito-tinta); }
+.etapas-salida li.actual { border-color: var(--acento); color: var(--acento); font-weight: 600; }
+.opciones-banco { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.opciones-banco .opcion { display: flex; flex-direction: column; gap: 4px; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.opciones-banco .opcion.elegida { border: 2px solid var(--acento); }

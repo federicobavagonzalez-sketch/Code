@@ -33,8 +33,9 @@ import type { Empresa, EstadoPartida, TermSheet } from '../../motor/tipos';
 import type { AccionFinanciamiento } from '../../motor/financiamiento/acciones';
 import { CampoMoneda, Interruptor, PasoNumero, Pestanas, Progreso, Segmentado, Termino, Valor } from '../componentes/basicos';
 import { useJuego } from '../juego';
+import { SalidaBolsa } from './SalidaBolsa';
 
-type Pestana = 'ronda' | 'socios' | 'directorio' | 'fuentes';
+type Pestana = 'ronda' | 'socios' | 'directorio' | 'fuentes' | 'bolsa';
 
 const TIPO_INVERSOR: Record<TipoInversor, string> = {
   angel: 'Ángel',
@@ -114,6 +115,7 @@ export function Financiamiento() {
           { id: 'socios', nombre: 'Socios y acciones' },
           { id: 'directorio', nombre: 'Directorio' },
           { id: 'fuentes', nombre: 'Otras fuentes de plata' },
+          { id: 'bolsa', nombre: e.financiamiento.cotizacion ? 'En la bolsa' : e.financiamiento.salida ? 'Salida a bolsa (en curso)' : 'Salir a bolsa' },
         ]}
         valor={pestana}
         onCambio={setPestana}
@@ -122,6 +124,7 @@ export function Financiamiento() {
       {pestana === 'socios' && <Socios e={e} />}
       {pestana === 'directorio' && <Directorio e={e} />}
       {pestana === 'fuentes' && <Fuentes e={e} />}
+      {pestana === 'bolsa' && <SalidaBolsa e={e} />}
     </div>
   );
 }
