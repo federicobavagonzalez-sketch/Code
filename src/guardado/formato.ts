@@ -182,6 +182,16 @@ export const MIGRACIONES: Record<number, (x: Objeto) => Objeto> = {
     }
     return x;
   },
+  // 16 → 17 (Fase 3 tanda C, energía): conocimiento de energía.
+  16: (x) => {
+    const f = x.fundador as Objeto | undefined;
+    const con = f?.conocimiento as Objeto | undefined;
+    if (f && con && typeof con.energia !== 'number') {
+      const t = TRASFONDOS.find((y) => y.id === f.trasfondo);
+      con.energia = t?.conocimiento.energia ?? 15;
+    }
+    return x;
+  },
 };
 
 export function migrar(datos: Record<string, unknown>, hasta = VERSION_FORMATO, migraciones = MIGRACIONES): Record<string, unknown> {

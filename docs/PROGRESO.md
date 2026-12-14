@@ -7,7 +7,7 @@
 | 0 | Plan, sin código | **Aprobada** (2026-12-09) |
 | 1 | Primer juego jugable (SaaS, aires, restaurante) | **Terminada** (2026-12-09); OK para seguir ("segui") |
 | 2 | Financiamiento completo | **Terminada** (2026-12-10) |
-| 3 | Más rubros (en 4 tandas: A, B, C, D) | **Tandas A y B terminadas** (2026-12-11 y 2026-12-13: 28 rubros jugables); tanda C en curso (35 rubros) |
+| 3 | Más rubros (en 4 tandas: A, B, C, D) | **Tandas A y B terminadas** (2026-12-11 y 2026-12-13: 28 rubros jugables); tanda C en curso (41 rubros) |
 | 4 | Bolsa | Pendiente |
 | 5 | Patrimonio y ranking | Pendiente |
 | 6 | Comprar y vender empresas | Pendiente |
@@ -757,6 +757,38 @@ Familia nueva `medios` (`src/motor/familias/medios.ts`), con tres rubros que son
   es un negocio chico y difícil (25 a 30 mil dólares por año).
 - Pantallas "Juegos y estudio", "Proyectos y estrenos" y "Redacción y audiencia". Escenas nuevas: estudio de
   juegos, oficina de productora / set de filmación y redacción.
+
+### Parte 5 — energía: petróleo y gas, parque solar, baterías (2026-12-14)
+
+Familia nueva `energia` (`src/motor/familias/energia.ts`), con tres rubros que son solo datos
+(`src/datos/rubros/petroleo.ts`, `solar.ts`, `baterias.ts`) y 19 eventos propios (`src/datos/eventos/energia.ts`).
+
+- **Petróleo y gas:** se arranca comprando pozos viejos (préstamo del banco contra las reservas y cuotas al
+  vendedor durante tres años). Cada pozo saca unos barriles por día que caen cada año (declinación); el barril lo
+  pone el mundo (en la Argentina, un poco menos, con retenciones y precios congelados posibles). Costo por pozo,
+  regalías a la provincia, pozos que se rompen y esperan a los operarios. Decisiones: estimular pozos, perforar
+  nuevos (a veces salen secos), tapar los que no pagan (obligatorio y cuesta), comprar yacimientos que salen a la
+  venta, entrar como socio en pozos grandes de otros, fijar el precio con una cobertura (los bancos prestan más).
+- **Parque solar y baterías:** proyectos que pasan por papeles (terreno, estudios, permiso ambiental), esperan a
+  que la red diga si hay lugar (puede decir que no), quedan listos para construir y ahí se venden (lo que hacen
+  los desarrolladores) o se construyen con deuda del proyecto (con contrato firmado el banco presta mucho más).
+  Solar: producción según el sol de cada estación, paneles que siguen al sol, crédito fiscal en EE. UU., techos de
+  empresas y casas para tener plata todas las semanas. Baterías: ganan con la diferencia de precio del día (uno o
+  dos ciclos, que gastan las celdas) y con contratos de capacidad; las celdas se reponen.
+- Trasfondo nuevo "Trabajaste en una petrolera y en renovables" (formato de guardado versión 17).
+- Calibración (bots a 10 años): al principio ninguna de las tres se podía fundar (la previsión veía la caja
+  vacía antes de la primera venta). Se achicaron los primeros proyectos (solar de 1 MW, baterías de 2 MW), el
+  depósito de la red pasó a ser un 20% del desarrollo y la petrolera arranca con los pozos que puede pagar. Se
+  arreglaron regalías que se pagaban dos veces y dos caminos que dejaban la caja negativa (pérdida de la
+  cobertura y devolver deuda al vender). Resultado: **solar** sano (la mayoría termina con 2 a 5 veces lo que
+  puso; el agresivo en EE. UU. llega a millones); **petróleo** de mucha suerte con el precio del barril (en EE. UU.
+  picos de 0,4 a 4 millones, con quiebras cuando el barril se cae); **baterías** es el más difícil: cada proyecto
+  es una apuesta a que la red diga que sí y una empresa chica vive de vender uno por año. En EE. UU. sobreviven
+  varios y algunos llegan a millones; en la Argentina la mayoría de los bots quiebra en dos o tres años (límite
+  conocido: los bots no saben esperar ni achicarse; queda para revisar en el cierre de la tanda).
+- Pantallas "Pozos y producción", "Parques y proyectos" y "Baterías y proyectos". Escenas nuevas: meseta con
+  balancines, tanques y un equipo de perforación; filas de paneles con el sol de la estación; contenedores de
+  baterías con subestación y líneas.
 
 ## Fase 3 — Más rubros, tanda B (terminada el 2026-12-13)
 

@@ -8,7 +8,7 @@ import type { ClienteServicio, CobroServicio, EtapaRonda, FamiliaId, Habilidad, 
 
 export type { ClienteServicio, CobroServicio, EtapaRonda, FamiliaId, Habilidad, Instrumento, NivelServicio, PaisId, RubroId, Segmento };
 
-export const VERSION_FORMATO = 16;
+export const VERSION_FORMATO = 17;
 
 // ---------------- Mundo ----------------
 
@@ -210,6 +210,8 @@ export interface Prestamo {
   tipo?: 'banco' | 'venture';
   /** Préstamo de obra de un proyecto inmobiliario: solo intereses por mes; el capital se devuelve con las ventas. */
   proyectoId?: string;
+  /** Deuda en dólares (proyectos de energía): el saldo en pesos se ajusta cada mes con el tipo de cambio. */
+  dolares?: { tipoDeCambio: number };
 }
 
 export type TipoAccionista = 'fundador' | 'amigosFamilia' | 'pool' | 'empleado' | 'inversor';
@@ -2831,7 +2833,138 @@ export type EstadoOperacion =
   | EstadoTurismo
   | EstadoEducacion
   | EstadoLogistica
-  | EstadoMedios;
+  | EstadoMedios
+  | EstadoEnergia;
+
+// ---------------- Energía (petróleo y gas, parque solar, baterías) ----------------
+
+export type EtapaActivoEnergia = 'exploracion' | 'perforacion' | 'desarrollo' | 'conexion' | 'listo' | 'construccion' | 'operacion' | 'cerrado' | 'vendido';
+
+/** Un activo: un grupo de pozos, un pozo nuevo, una participación, un parque solar o un parque de baterías. */
+export interface ActivoEnergia {
+  id: string;
+  nombre: string;
+  clase: 'maduro' | 'relleno' | 'noConvencional' | 'exploratorio' | 'parque' | 'bateria';
+  etapa: EtapaActivoEnergia;
+  /** Parte del activo que es tuya (el resto es de socios). */
+  parte: number;
+  // --- Petróleo ---
+  pozos: number;
+  /** Pozos parados esperando reparación. */
+  parados: number;
+  /** Barriles por día de cada pozo y caída por año. */
+  porPozo: number;
+  declinacion: number;
+  /** A qué caída por año tiende (los pozos nuevos caen rápido al principio y después más lento). */
+  declinacionFinal: number;
+  /** Barriles que quedan por sacar (todo el activo). */
+  reservas: number;
+  /** Precio del crudo respecto del de referencia (pesado, medio, liviano). */
+  calidad: number;
+  // --- Solar y baterías ---
+  mw: number;
+  /** Baterías: horas de almacenamiento. */
+  horas: number;
+  seguimiento: boolean;
+  /** Capacidad que queda (1 = nueva). */
+  salud: number;
+  /** Parte fuera de servicio (granizo, robo, incendio) y semanas que faltan para arreglarla. */
+  averiado: number;
+  semanasAveria: number;
+  /** Desarrollo: persona-semanas hechas y necesarias; permiso ambiental; semanas de espera de la red. */
+  trabajo: number;
+  trabajoTotal: number;
+  ambiental: boolean;
+  semanasConexion: number;
+  /** Obra, perforación o exploración: semanas que faltan y totales. */
+  semanasObra: number;
+  semanasObraTotal: number;
+  /** Costo total de construir (o la parte tuya de perforar) y lo pagado hasta hoy (obra en curso). */
+  capex: Centavos;
+  gastado: Centavos;
+  /** Desarrollo pagado afuera (estudios, terreno, depósito de conexión). */
+  desarrolloGastado: Centavos;
+  /** Chances de que salga bien (pozos, exploración, conexión). */
+  probabilidad: number;
+  bienId: string | null;
+  prestamoId: string | null;
+  /** Contrato de venta: precio en dólares (por MWh, o por MW por mes en baterías) y semanas que quedan. */
+  contrato: { precioUSD: number; semanas: number; anios: number } | null;
+  /** Crédito fiscal por cobrar y cuándo llega. */
+  subsidioPorCobrar: Centavos;
+  semanaSubsidio: number;
+  /** Última semana: producción (barriles o MWh, todo el activo) y lo vendido (tu parte). */
+  produccionSemana: number;
+  ventasSemana: Centavos;
+  /** Acumulado de ventas (tu parte) y semana en que arrancó a producir. */
+  ingresos: Centavos;
+  semanaInicio: number;
+}
+
+/** Algo que te ofrecen: pozos en venta, un contrato para un proyecto, comprarte un proyecto o entrar como socio. */
+export interface OfertaEnergia {
+  id: string;
+  tipo: 'yacimiento' | 'contrato' | 'compra' | 'socio';
+  nombre: string;
+  /** Contrato o compra: para qué activo. */
+  activoId?: string;
+  /** Yacimiento en venta. */
+  pozos?: number;
+  porPozo?: number;
+  calidad?: number;
+  reservas?: number;
+  /** Lo que se paga (yacimiento) o te pagan (compra de tu proyecto). */
+  precio: Centavos;
+  /** Contrato: precio en dólares y años. */
+  precioUSD?: number;
+  anios?: number;
+  /** Socio: no convencional o exploración. */
+  clase?: 'noConvencional' | 'exploratorio';
+  semanasVence: number;
+}
+
+export interface MesEnergia {
+  ventas: Centavos;
+  /** Barriles o MWh vendidos (tu parte). */
+  produccion: number;
+  /** Precio promedio obtenido en dólares (por barril o por MWh). */
+  precioUSD: number;
+  costoOperacion: Centavos;
+  instalaciones: Centavos;
+  cobertura: Centavos;
+}
+
+export interface EstadoEnergia {
+  tipo: 'energia';
+  activos: ActivoEnergia[];
+  ofertas: OfertaEnergia[];
+  /** Precio del petróleo, de la electricidad o de la diferencia de precio entre horas (1 = el de referencia). */
+  precio: number;
+  /** Equipos de perforación disponibles (1 = normal; con el petróleo caro escasean y las reparaciones tardan). */
+  equipos: number;
+  /** Cobertura: parte de la producción vendida a precio fijo (en dólares) y semanas que quedan. */
+  cobertura: { parte: number; precioUSD: number; semanas: number };
+  mantenimiento: 'minimo' | 'normal' | 'preventivo';
+  /** Baterías: ciclos por día (1 o 2). */
+  ciclos: number;
+  /** Solar: técnicos que instalan paneles en techos de empresas. */
+  instalacion: number;
+  /** Parte del costo que devuelve el Estado hoy, y costo de los equipos (paneles, celdas) respecto del de referencia. */
+  subsidio: number;
+  costoEquipos: number;
+  /** Argentina: semanas de precio congelado (y a qué parte del precio), retenciones o regalías extra. */
+  congelado: { semanas: number; factor: number };
+  retenciones: number;
+  /** Pozos operados, MW construidos y proyectos vendidos: lo que conocen de vos los bancos y los compradores. */
+  experiencia: number;
+  golpe: { factor: number; semanas: number; motivo: string };
+  /** Semanas de paro (no se produce). */
+  huelga: number;
+  semana: { ventas: Centavos; produccion: number; costo: Centavos; instalaciones: Centavos };
+  mesActual: MesEnergia;
+  meses: MesEnergia[];
+  siguienteNumero: number;
+}
 
 // ---------------- Empresa ----------------
 

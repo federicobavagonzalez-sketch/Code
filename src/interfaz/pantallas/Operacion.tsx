@@ -23,6 +23,7 @@ import { OperacionTurismo } from '../familias/OperacionTurismo';
 import { OperacionEducacion } from '../familias/OperacionEducacion';
 import { OperacionLogistica } from '../familias/OperacionLogistica';
 import { OperacionMedios } from '../familias/OperacionMedios';
+import { OperacionEnergia } from '../familias/OperacionEnergia';
 import { useJuego } from '../juego';
 
 export function nombreOperacion(e: Empresa): string {
@@ -67,6 +68,8 @@ export function nombreOperacion(e: Empresa): string {
       return e.rubro === 'aerolinea' ? 'Flota y rutas aéreas' : e.rubro === 'paqueteria' ? 'Centro, zonas y camionetas' : 'Flota y rutas';
     case 'medios':
       return e.rubro === 'noticias' ? 'Redacción y audiencia' : e.rubro === 'cine' ? 'Proyectos y estrenos' : 'Juegos y estudio';
+    case 'energia':
+      return e.rubro === 'petroleo' ? 'Pozos y producción' : e.rubro === 'solar' ? 'Parques y proyectos' : 'Baterías y proyectos';
   }
   return 'Operación';
 }
@@ -75,6 +78,9 @@ const BAJADA_RUBRO: Partial<Record<Empresa['rubro'], string>> = {
   videojuegos: 'Lo que se está haciendo, cuándo sale, cómo vende lo que salió y los encargos que bancan al estudio.',
   cine: 'Guion, financiación, rodaje y estreno de cada proyecto, más el catálogo y las publicidades que bancan a la productora.',
   noticias: 'Tu redacción, cuánta gente te lee, de qué vivís (publicidad, suscripciones, pauta) y cuánto te creen.',
+  petroleo: 'Tus pozos, cuánto sacan y cuánto deja cada barril, el precio que pone el mundo y los pozos que se venden.',
+  solar: 'Tus proyectos en papeles, en obra y andando; los contratos, lo que vale cada uno y los techos que instalás.',
+  baterias: 'Tus proyectos y baterías: cuánto ganan con la diferencia de precios, los contratos y cuánto se gastan las celdas.',
   licencias: 'Qué construyen tus ingenieros, cuánto cobrás por licencia, mantenimiento y horas, y cómo van las instalaciones.',
   app: 'Qué construyen tus ingenieros, cuánto cobrás, cómo prueba la gente la app y cómo te ve la tienda.',
   alarmas: 'Tu cartera de abonados, lo que cobrás por instalar y por mes, tus ciudades y tu central. Lo que importa es cuántos se quedan.',
@@ -127,6 +133,7 @@ const BAJADA: Record<Empresa['familia'], string> = {
   educacion: 'Tus alumnos, tus docentes o tus cursos, y lo que cobrás.',
   logistica: 'Tus vehículos, por dónde andan, cuánto cobrás y cuánto te cuesta cada kilómetro.',
   medios: 'Tus proyectos, lo que salió y lo que sigue rindiendo.',
+  energia: 'Tus pozos o tus parques, lo que producen, a qué precio y cuánto deben.',
 };
 
 export function Operacion() {
@@ -162,6 +169,7 @@ export function Operacion() {
       {e.operacion.tipo === 'educacion' && <OperacionEducacion e={e} />}
       {e.operacion.tipo === 'logistica' && <OperacionLogistica e={e} />}
       {e.operacion.tipo === 'medios' && <OperacionMedios e={e} />}
+      {e.operacion.tipo === 'energia' && <OperacionEnergia e={e} />}
     </div>
   );
 }

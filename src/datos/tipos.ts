@@ -1,7 +1,7 @@
 // Tipos de los archivos de datos. Solo describen la forma de los datos: no hay lógica acá.
 
 export type PaisId = 'AR' | 'US';
-export type FamiliaId = 'software' | 'hogar' | 'gastronomia' | 'comercio' | 'online' | 'industria' | 'biotec' | 'servicios' | 'salud' | 'fintech' | 'plataformas' | 'hardware' | 'inmobiliaria' | 'turismo' | 'educacion' | 'logistica' | 'medios';
+export type FamiliaId = 'software' | 'hogar' | 'gastronomia' | 'comercio' | 'online' | 'industria' | 'biotec' | 'servicios' | 'salud' | 'fintech' | 'plataformas' | 'hardware' | 'inmobiliaria' | 'turismo' | 'educacion' | 'logistica' | 'medios' | 'energia';
 export type RubroId =
   | 'saas'
   | 'licencias'
@@ -41,7 +41,10 @@ export type RubroId =
   | 'aerolinea'
   | 'videojuegos'
   | 'cine'
-  | 'noticias';
+  | 'noticias'
+  | 'petroleo'
+  | 'solar'
+  | 'baterias';
 export type Segmento = 'barato' | 'intermedio' | 'premium';
 export type Habilidad = 'tecnica' | 'ventas' | 'gestion' | 'finanzas' | 'liderazgo';
 export type MonedaId = 'ARS' | 'USD';
@@ -139,7 +142,15 @@ export type PuestoId =
   | 'periodista'
   | 'vendedorPublicidad'
   | 'especialistaAudiencia'
-  | 'directorPeriodistico';
+  | 'directorPeriodistico'
+  | 'operarioPetrolero'
+  | 'ingenieroPetrolero'
+  | 'geologo'
+  | 'desarrolladorEnergia'
+  | 'tecnicoRenovables'
+  | 'operadorMercadoElectrico'
+  | 'directorDesarrolloEnergia'
+  | 'jefeTrading';
 
 export interface DatosCiudad {
   id: string;
@@ -2456,6 +2467,111 @@ export interface DatosRubroMedios extends DatosRubroBase {
   muros?: DatosMuroPago[];
   /** Notas por semana de un periodista con la línea equilibrada. */
   notasPorPeriodista?: number;
+  mercadoUSD: number;
+  calidadCompetidores: [number, number];
+}
+
+// ---------- Energía (Fase 3, tanda C) ----------
+
+/** Petróleo y gas: precios, costos de cada pozo y lo que cuesta cada forma de crecer (todo en dólares). */
+export interface DatosPetroleo {
+  /** Precio de referencia del barril (dólares) y cuánto se paga en cada país respecto del internacional. */
+  precioBarrilUSD: number;
+  precioPais: Record<PaisId, number>;
+  /** Gas que sale junto con cada barril (millones de BTU) y su precio (dólares por millón de BTU). */
+  gasPorBarril: number;
+  precioGasUSD: Record<PaisId, number>;
+  /** Cuánto más vale el gas en invierno. */
+  inviernoGas: number;
+  /** Costo fijo de cada pozo en marcha por mes (luz del aparato de bombeo, químicos, recorrida). */
+  costoPozoMesUSD: Record<PaisId, number>;
+  /** Costo por barril (agua de purga, tratamiento, camiones a la refinería). */
+  costoBarrilUSD: Record<PaisId, number>;
+  /** Probabilidad por semana de que un pozo se pare (se rompe la bomba o las varillas). */
+  fallaSemana: number;
+  /** Reparar un pozo parado (equipo de pulling) y taparlo para siempre al abandonarlo. */
+  reparacionUSD: Record<PaisId, number>;
+  abandonoUSD: Record<PaisId, number>;
+  /** Pozos que atiende un operario de campo. */
+  pozosPorOperario: number;
+  /** Los pozos con los que se arranca según el segmento: cuántos y cuántos barriles por día da cada uno. */
+  arranque: Record<Segmento, { pozos: number; porPozo: number }>;
+  /** Caída de la producción por año de un yacimiento maduro. */
+  declinacionMaduro: number;
+  /** Reservas de un yacimiento maduro: años de la producción de hoy. */
+  reservasAnios: number;
+  /** Lo que se paga por un yacimiento respecto de su valor presente al 10%. */
+  multiploCompra: number;
+  /** Estimular un pozo (fractura chica, limpieza, cambio de sistema de extracción). */
+  estimulacion: { costoUSD: Record<PaisId, number>; exito: number; mejora: [number, number]; semanas: number };
+  /** Pozo nuevo en un yacimiento que ya produce (convencional). */
+  relleno: { costoUSD: Record<PaisId, number>; exito: number; porPozo: [number, number]; declinacion: number; reservasAnios: number; semanas: number };
+  /** Pozo horizontal no convencional (Vaca Muerta, Permian), como socio del operador. */
+  noConvencional: { costoUSD: Record<PaisId, number>; porPozo: [number, number]; declinacion: number; reservasAnios: number; semanas: number; costoBarrilUSD: Record<PaisId, number> };
+  /** Pozo exploratorio como socio: costo total, chance de encontrar, barriles que se encuentran, desarrollo y venta del hallazgo por barril. */
+  exploracion: { costoUSD: Record<PaisId, number>; exito: number; reservas: [number, number]; semanas: number; desarrolloBarrilUSD: number; ventaBarrilUSD: number };
+}
+
+/** Parques solares y baterías: desarrollo, construcción, producción y contratos. */
+export interface DatosRenovable {
+  /** Solar: parte de las horas del año a plena potencia (factor de capacidad), por país. */
+  factorCapacidad: Record<PaisId, number>;
+  /** Cuánto más produce en verano y menos en invierno (±). */
+  estacionalidad: number;
+  /** Paneles con seguimiento del sol: cuánto más cuestan y cuánto más producen. */
+  seguimiento: { capex: number; produccion: number };
+  /** Costo de construir: por MW (solar) o por MWh de almacenamiento (baterías); baterías también por MW de potencia. */
+  capexUSD: Record<PaisId, number>;
+  capexPotenciaUSD?: Record<PaisId, number>;
+  /** Lo que se gasta afuera para desarrollar el proyecto (terreno, estudios, permisos, depósito de conexión), por MW. */
+  desarrolloUSD: Record<PaisId, number>;
+  /** Persona-semanas de desarrollo: base + por la raíz de los MW. */
+  trabajo: { base: number; porRaizMW: number };
+  /** Semanas de espera para que la red apruebe la conexión, y chances de que la apruebe. */
+  conexionSemanas: Record<PaisId, [number, number]>;
+  probConexion: Record<PaisId, number>;
+  probAmbiental: number;
+  /** Semanas de obra: base + por MW (con un máximo). */
+  obraSemanas: { base: number; porMW: number; maximo: number };
+  /** Operación y mantenimiento por MW por año. */
+  omUSD: Record<PaisId, number>;
+  /** Pérdida de capacidad por año (solar) o por ciclo diario por año (baterías). */
+  degradacion: number;
+  /** Contrato: por MWh (solar) o por MW por mes (baterías, para 4 horas); años. */
+  contratoUSD: Record<PaisId, number>;
+  aniosContrato: Record<PaisId, [number, number]>;
+  /** Sin contrato: precio que se captura por MWh (solar) o diferencia de precio entre horas por MWh (baterías). */
+  mercadoUSD: Record<PaisId, number>;
+  /** Baterías sin contrato: pago por estar disponible (servicios a la red), por MW por mes. */
+  disponibilidadUSD?: Record<PaisId, number>;
+  /** Precio de un proyecto listo para construir, por MW, sin contrato (con contrato vale más). */
+  ventaProyectoUSD: Record<PaisId, number>;
+  /** Parte del costo que devuelve el Estado (crédito fiscal), por país. */
+  subsidio: Record<PaisId, number>;
+  /** Tamaños que se pueden desarrollar (MW). */
+  tamanos: number[];
+  /** Vida útil (años) para amortizar. */
+  vidaAnios: number;
+  /** Solar: techos para empresas (lo que se cobra por técnico por semana, parte que son equipos, cuántos pide el mercado). */
+  instalacion?: { semanaUSD: Record<PaisId, number>; materiales: number; maximo: number };
+  /** Baterías: energía que vuelve de la que se guarda. */
+  eficiencia?: number;
+  /** Técnicos de operación por MW. */
+  mwPorTecnico: number;
+}
+
+export interface DatosRubroEnergia extends DatosRubroBase {
+  tipo: 'petroleo' | 'solar' | 'baterias';
+  /** Por segmento: precio que se obtiene (calidad del crudo), costo de comprar o construir y fallas. */
+  ajusteSegmento: Record<Segmento, { precio: number; costo: number; fallas: number }>;
+  /** Regalías e impuestos a la producción (parte de lo vendido). */
+  regalias: Record<PaisId, number>;
+  /** Semanas que tarda en cobrarse lo vendido. */
+  plazoCobro: Record<PaisId, number>;
+  /** Deuda de proyecto: parte del costo que presta el banco con contrato y sin él, años, tasa en dólares y cobertura que exige (veces la cuota). */
+  deuda: { conContrato: number; sinContrato: Record<PaisId, number>; anios: number; tasaUSD: Record<PaisId, number>; cobertura: number };
+  petroleo?: DatosPetroleo;
+  renovable?: DatosRenovable;
   mercadoUSD: number;
   calidadCompetidores: [number, number];
 }

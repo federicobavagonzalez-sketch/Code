@@ -39,6 +39,9 @@ import { RUBRO_AEROLINEA } from '../datos/rubros/aerolinea';
 import { RUBRO_VIDEOJUEGOS } from '../datos/rubros/videojuegos';
 import { RUBRO_CINE } from '../datos/rubros/cine';
 import { RUBRO_NOTICIAS } from '../datos/rubros/noticias';
+import { RUBRO_PETROLEO } from '../datos/rubros/petroleo';
+import { RUBRO_SOLAR } from '../datos/rubros/solar';
+import { RUBRO_BATERIAS } from '../datos/rubros/baterias';
 import type { DatosCiudad, DatosPais, DatosRubroBase, PuestoId, RubroId } from '../datos/tipos';
 import { elegir, type EstadoAzar } from './nucleo/azar';
 import { fecha, type Fecha } from './nucleo/calendario';
@@ -85,6 +88,9 @@ export const RUBROS: Record<RubroId, DatosRubroBase> = {
   videojuegos: RUBRO_VIDEOJUEGOS,
   cine: RUBRO_CINE,
   noticias: RUBRO_NOTICIAS,
+  petroleo: RUBRO_PETROLEO,
+  solar: RUBRO_SOLAR,
+  baterias: RUBRO_BATERIAS,
 };
 
 export function datosPais(id: PaisId): DatosPais {

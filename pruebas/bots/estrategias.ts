@@ -33,6 +33,7 @@ import { datosRubro as datosBiotec, etapaDe, gruposDe, MAX_CANDIDATOS, precioRef
 import { costoDeVidaHoy, costoDeVidaPleno, sueldoBrutoParaVivir } from '../../src/motor/fundador';
 import { costoAlta, horasDe, rutaAereaDatos, rutasAereasDatos, rutasCargaDatos } from '../../src/motor/familias/logistica';
 import { copiasPrimerAnio, generosDe, incentivoEsperado, lanzados, preventaPosible, proyectosActivos, precioSuscripcionReferencia, tamanoJuego, trabajoJuego, plataformaJuego, presupuestoJuego } from '../../src/motor/familias/medios';
+import { capexActivo, datosPet, datosRen, desarrolloTotal, deudaPosible, demandaInstalacion, enOperacion, gananciaAnualUSD, margenBarril, operariosNecesarios, tecnicosNecesarios, valorPozosUSD } from '../../src/motor/familias/energia';
 import { aplicarEnEstado, preverFundacion, type Accion, type ConfigEmpresa } from '../../src/motor/simulacion';
 import type { Empresa, EstadoOnline, EstadoPartida, PaisId, RubroId } from '../../src/motor/tipos';
 import { configEmpresa } from '../ayudas';
@@ -198,7 +199,7 @@ export function fundar(p: EstadoPartida, bot: Bot, pais: PaisId): boolean {
         : bot.rubro === 'cargas' || bot.rubro === 'paqueteria' || bot.rubro === 'aerolinea'
         ? // Arranca chico; si no alcanza, más barato (camiones usados, menos camionetas, el avión más chico).
           [...(pf.azar && bot.az.sig() < 0.3 ? [{ segmento: 'premium' as const }] : []), {}, { segmento: 'barato' }, { segmento: 'barato', aporte: -1 }]
-        : bot.rubro === 'videojuegos' || bot.rubro === 'cine' || bot.rubro === 'noticias'
+        : bot.rubro === 'videojuegos' || bot.rubro === 'cine' || bot.rubro === 'noticias' || bot.rubro === 'petroleo' || bot.rubro === 'solar' || bot.rubro === 'baterias'
         ? // Arranca con lo que tiene; si no alcanza, algo más barato y poniendo casi todos los ahorros.
           [{}, { segmento: 'barato' }, { segmento: 'barato', aporte: -1 }]
         : bot.rubro === 'colegio'
@@ -449,6 +450,8 @@ function arrancar(p: EstadoPartida, bot: Bot, e: Empresa): void {
     logisticaMensual(p, bot, e, 99, {}, true);
   } else if (o.tipo === 'medios') {
     mediosMensual(p, bot, e, 99, {}, true);
+  } else if (o.tipo === 'energia') {
+    energiaMensual(p, bot, e, 99, true);
   } else if (o.tipo === 'servicios') {
     // Tarifas según el perfil; el azaroso prueba otra forma de cobrar y a veces se especializa.
     const f = pf.azar ? bot.az.entre(0.8, 1.3) : pf.precio;
@@ -514,7 +517,7 @@ function marketing(p: EstadoPartida, bot: Bot, e: Empresa, inicio = false): void
   // Una fábrica que trabaja para otras marcas casi no hace publicidad (alguna feria); con marca propia, algo más.
   // (una biotecnológica vende sobre todo con su propia fuerza de ventas: la publicidad es la mitad de lo de otros rubros)
   // (una consultora o agencia consigue clientes con sus socios: publicidad, poca)
-  const pesoRubro = o.tipo === 'super' ? 0.2 : o.tipo === 'ropa' ? 0.4 : o.tipo === 'industria' ? (o.modo === 'stock' ? 0.3 : 0.08) : o.tipo === 'biotec' ? 0.5 : o.tipo === 'servicios' || o.tipo === 'salud' ? 0.35 : o.tipo === 'hardware' ? (esElectronica(e) ? 1.2 : 0.8) : o.tipo === 'inmobiliaria' ? (esDesarrolladora(e) ? 0.3 : 0.05) : o.tipo === 'turismo' ? (o.hoteles.length > 0 ? 0.4 : 0.15) : o.tipo === 'educacion' ? (esColegio(e) ? 0.15 : 0.6) : o.tipo === 'logistica' ? (e.rubro === 'cargas' ? 0.1 : e.rubro === 'paqueteria' ? 0.25 : 0.4) : o.tipo === 'medios' ? (e.rubro === 'cine' ? 0.15 : e.rubro === 'noticias' ? 0.4 : 0.5) : 1;
+  const pesoRubro = o.tipo === 'super' ? 0.2 : o.tipo === 'ropa' ? 0.4 : o.tipo === 'industria' ? (o.modo === 'stock' ? 0.3 : 0.08) : o.tipo === 'biotec' ? 0.5 : o.tipo === 'servicios' || o.tipo === 'salud' ? 0.35 : o.tipo === 'hardware' ? (esElectronica(e) ? 1.2 : 0.8) : o.tipo === 'inmobiliaria' ? (esDesarrolladora(e) ? 0.3 : 0.05) : o.tipo === 'turismo' ? (o.hoteles.length > 0 ? 0.4 : 0.15) : o.tipo === 'educacion' ? (esColegio(e) ? 0.15 : 0.6) : o.tipo === 'logistica' ? (e.rubro === 'cargas' ? 0.1 : e.rubro === 'paqueteria' ? 0.25 : 0.4) : o.tipo === 'medios' ? (e.rubro === 'cine' ? 0.15 : e.rubro === 'noticias' ? 0.4 : 0.5) : o.tipo === 'energia' ? 0.12 : 1;
   // Piso para que te conozcan al arrancar: unos US$ 800 por mes (AR) o US$ 2.500 (EE.UU.), ajustado por perfil.
   const pisoUSD = (e.pais === 'AR' ? 800 : 2500) * (pf.marketing / 0.06) * pesoRubro;
   const piso = Math.round((pisoUSD / Math.max(1e-9, aUSD(p, e.pais, 100))) * 100);
@@ -768,6 +771,8 @@ export function mensual(p: EstadoPartida, bot: Bot): void {
     logisticaMensual(p, bot, e, mesesCaja, carga, false);
   } else if (o.tipo === 'medios') {
     mediosMensual(p, bot, e, mesesCaja, carga, false);
+  } else if (o.tipo === 'energia') {
+    energiaMensual(p, bot, e, mesesCaja, false);
   } else if (o.tipo === 'servicios') {
     // Gente de cada nivel según lo que piden los proyectos (con poca caja no se suma a nadie).
     // (sin despedir por un mes flojo: indemnizar y volver a buscar cuesta más que esperar el próximo proyecto)
@@ -1177,6 +1182,114 @@ function educacionMensual(p: EstadoPartida, bot: Bot, e: Empresa, mesesCaja: num
         if (caja(e.libro) > costo * 4) fam(p, bot, e, { tipo: 'producirCurso', temaId: d.temaId, propio, nivel: prof ? 'profesional' : 'basico' });
       }
     }
+  }
+}
+
+function energiaMensual(p: EstadoPartida, bot: Bot, e: Empresa, mesesCaja: number, inicio: boolean): void {
+  const pf = bot.perfil;
+  const o = e.operacion;
+  if (o.tipo !== 'energia') return;
+  const c = caja(e.libro);
+  const quiere = (id: string, n: number) => {
+    const a = area(e, id);
+    if (a.objetivo !== n) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: id, objetivo: n });
+  };
+  const arriesgado = pf.nombre === 'agresivo' || pf.inversores;
+  if (inicio) {
+    const mant = pf.azar ? ['minimo', 'normal', 'preventivo'][Math.floor(bot.az.sig() * 3)] : pf.nombre === 'ahorrador' || pf.nombre === 'precioMinimo' ? 'minimo' : pf.nombre === 'precioAlto' || pf.nombre === 'precioMaximo' ? 'preventivo' : 'normal';
+    fam(p, bot, e, { tipo: 'mantenimiento', valor: mant });
+    if (e.rubro === 'baterias') fam(p, bot, e, { tipo: 'ciclos', valor: pf.nombre === 'agresivo' || (pf.azar && bot.az.sig() < 0.5) ? 2 : 1 });
+  }
+  // Las ofertas de compra de un fondo: las toma el que quiere hacer caja (o el que está corto).
+  for (const of of o.ofertas.filter((x) => x.tipo === 'compra')) {
+    if (pf.nombre === 'ahorrador' || mesesCaja < 2 || (pf.azar && bot.az.sig() < 0.3)) fam(p, bot, e, { tipo: 'venderActivo', activoId: of.activoId });
+  }
+  if (e.rubro === 'petroleo') {
+    const P = datosPet();
+    // Operarios para recorrer los pozos (el fundador cuenta como uno) e ingenieros cuando hay muchos.
+    quiere('campo', Math.max(0, Math.ceil(operariosNecesarios(o) * (pf.nombre === 'ahorrador' ? 0.8 : 1) - 1.05)));
+    const pozos = enOperacion(o).reduce((s, a) => s + (a.clase === 'noConvencional' ? 0 : a.pozos), 0);
+    quiere('ingenieria', pozos >= 12 && mesesCaja > 3 ? Math.min(3, Math.floor(pozos / 12)) : 0);
+    // Cobertura: el prudente fija parte del precio todos los años; el agresivo vive del precio del día.
+    if (o.cobertura.semanas === 0 && !arriesgado && pf.nombre !== 'precioMaximo') {
+      const parte = pf.nombre === 'ahorrador' ? 0.8 : pf.azar ? bot.az.entre(0.3, 0.8) : 0.5;
+      if (!pf.azar || bot.az.sig() < 0.5) fam(p, bot, e, { tipo: 'cobertura', parte, semanas: 52 });
+    }
+    for (const a of enOperacion(o)) {
+      if (a.clase === 'noConvencional' || a.clase === 'exploratorio') continue;
+      const m = margenBarril(p, e, o, a).margen;
+      // Pozos que pierden plata con un barril normal: se tapan.
+      if (m < -3 && a.reservas < 20_000) {
+        fam(p, bot, e, { tipo: 'abandonar', activoId: a.id });
+        continue;
+      }
+      const costo = deUSD(p, e.pais, P.estimulacion.costoUSD[e.pais]);
+      const cada = pf.nombre === 'ahorrador' ? 12 : arriesgado ? 3 : 6;
+      if (a.semanasObra === 0 && m > 12 && c > costo * 3 && mesesCaja > 3 && bot.meses % cada === 0) fam(p, bot, e, { tipo: 'estimular', activoId: a.id });
+      if (pf.expandir && a.clase === 'maduro' && a.reservas > 120_000 && c > deUSD(p, e.pais, P.relleno.costoUSD[e.pais]) * (arriesgado ? 0.5 : 1.2) && bot.meses % 6 === 2) fam(p, bot, e, { tipo: 'perforar', activoId: a.id });
+    }
+    // Comprar más pozos: con préstamo, si la parte propia entra con holgura.
+    for (const of of o.ofertas.filter((x) => x.tipo === 'yacimiento')) {
+      if (!pf.expandir) break;
+      const propio = of.precio * (pf.nombre === 'ahorrador' ? 1 : 0.5);
+      const valor = deUSD(p, e.pais, valorPozosUSD(p, e, o, { clase: 'maduro', porPozo: of.porPozo ?? 1, calidad: of.calidad ?? 0.93, pozos: of.pozos ?? 1, declinacion: P.declinacionMaduro, declinacionFinal: P.declinacionMaduro, reservas: of.reservas ?? 0, parte: 1 }));
+      if (of.precio < valor * (pf.azar ? 1.1 : 0.85) && c > propio * (arriesgado ? 1.1 : 1.6) && mesesCaja > 3) fam(p, bot, e, { tipo: 'comprarYacimiento', ofertaId: of.id, deuda: pf.nombre === 'ahorrador' ? 0 : 1 });
+    }
+    // Socio en pozos grandes: el agresivo (y el azaroso) arriesga; el sensato, solo en no convencional y con mucha caja.
+    for (const of of o.ofertas.filter((x) => x.tipo === 'socio')) {
+      const expl = of.clase === 'exploratorio';
+      const quiereEntrar = expl ? pf.nombre === 'agresivo' || (pf.azar && bot.az.sig() < 0.3) : arriesgado || pf.azar || (pf.nombre === 'sensato' && mesesCaja > 12);
+      const parte = expl ? 0.05 : arriesgado ? 0.2 : 0.1;
+      if (quiereEntrar && c > of.precio * parte * (arriesgado ? 1.2 : 2)) fam(p, bot, e, { tipo: 'entrarSocio', ofertaId: of.id, parte });
+    }
+    for (const a of o.activos.filter((x) => x.clase === 'exploratorio' && x.etapa === 'listo')) {
+      if (!fam(p, bot, e, { tipo: 'desarrollarHallazgo', activoId: a.id })) fam(p, bot, e, { tipo: 'venderActivo', activoId: a.id });
+    }
+    return;
+  }
+  // Solar y baterías.
+  const R = datosRen(e);
+  const enDes = o.activos.filter((a) => a.etapa === 'desarrollo').length;
+  const enCamino = o.activos.filter((a) => a.etapa === 'desarrollo' || a.etapa === 'conexion').length;
+  const ops = enOperacion(o);
+  quiere('desarrollo', enDes >= 2 && mesesCaja > 6 ? Math.min(4, enDes - 1) : 0);
+  // Técnicos para los parques (más los que instalan techos, en solar).
+  const techos = e.rubro === 'solar' && pf.nombre !== 'precioMaximo' && (ops.length === 0 || pf.nombre === 'ahorrador' || mesesCaja < 6) ? Math.min(pf.nombre === 'agresivo' ? 3 : 2, Math.floor(demandaInstalacion(p, e, o))) : 0;
+  if (e.rubro === 'solar' && techos !== o.instalacion) fam(p, bot, e, { tipo: 'instalacion', cantidad: techos });
+  quiere('operacion', Math.ceil(tecnicosNecesarios(e, o) + techos));
+  if (e.rubro === 'baterias') {
+    quiere('mercado', ops.length > 0 && mesesCaja > 3 ? Math.min(3, Math.ceil(ops.reduce((s, a) => s + a.mw, 0) / 40)) : 0);
+    for (const a of ops) {
+      if (a.salud < 0.8 && mesesCaja > 6 && pf.nombre !== 'ahorrador') fam(p, bot, e, { tipo: 'reponerCeldas', activoId: a.id });
+    }
+  }
+  // Contratos: el prudente firma siempre (el banco presta más); el que apuesta al mercado, nunca.
+  for (const of of o.ofertas.filter((x) => x.tipo === 'contrato')) {
+    const firma = pf.nombre === 'precioMaximo' ? false : pf.azar ? bot.az.sig() < 0.6 : true;
+    fam(p, bot, e, firma ? { tipo: 'aceptarContrato', ofertaId: of.id } : { tipo: 'rechazar', ofertaId: of.id });
+  }
+  // Proyectos listos: construir si la parte propia entra en la caja; si no, venderlos.
+  for (const a of o.activos.filter((x) => x.etapa === 'listo')) {
+    const capex = capexActivo(p, e, o, a);
+    const ganancia = gananciaAnualUSD(p, e, o, a, a.contrato, a.contrato ? o.precio : 0.5 + o.precio * 0.5).ebitdaUSD;
+    const dp = deudaPosible(p, e, o, a, capex, ganancia);
+    const propio = capex - (pf.nombre === 'ahorrador' ? 0 : dp.maximo);
+    const espera = a.contrato || pf.nombre === 'precioMaximo' || pf.azar || bot.meses % 4 === 3;
+    if (c > propio * (arriesgado ? 0.5 : 1.15) && (pf.nombre !== 'ahorrador' || c > capex * 1.3)) fam(p, bot, e, { tipo: 'construir', activoId: a.id, deuda: pf.nombre === 'ahorrador' ? 0 : 1 });
+    else if (espera) fam(p, bot, e, { tipo: 'venderActivo', activoId: a.id });
+  }
+  // Proyectos nuevos: el más grande cuyo desarrollo entra holgado en la caja.
+  const tope = pf.nombre === 'ahorrador' ? 1 : arriesgado ? 4 : 2;
+  // (de a un proyecto en papeles por vez: los papeles se comen la caja; el que espera a la red casi no gasta)
+  if (!inicio && enDes === 0 && enCamino < tope && mesesCaja > (enCamino === 0 ? 2 : 8)) {
+    // (desarrollarlo cuesta el total afuera más la conexión, durante un año largo: tiene que entrar varias veces en la caja)
+    const tamanos = [...R.tamanos].reverse();
+    // (y que quede para bancar los gastos fijos mientras la red contesta: un año en la Argentina, más en EE. UU.)
+    const gastoMes = mesesCaja > 0 ? c / mesesCaja : 0;
+    const reserva = arriesgado ? 0 : gastoMes * (e.pais === 'AR' ? 12 : 15);
+    // (sin nada en camino, el más chico aunque no sobre: quedarse quieto es morir seguro)
+    const mw = tamanos.find((t) => desarrolloTotal(p, e, t) * (arriesgado ? 1.3 : 1.8) + reserva < c) ?? (enCamino === 0 && desarrolloTotal(p, e, R.tamanos[0]) * 1.2 < c ? R.tamanos[0] : 0);
+    if (mw > 0) fam(p, bot, e, { tipo: 'nuevoProyecto', mw, horas: e.rubro === 'baterias' ? (pf.nombre === 'precioAlto' || (pf.azar && bot.az.sig() < 0.5) ? 4 : 2) : 0, seguimiento: e.rubro === 'solar' && (pf.nombre === 'precioAlto' || pf.nombre === 'agresivo') });
   }
 }
 

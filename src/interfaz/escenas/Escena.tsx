@@ -49,9 +49,15 @@ const COLOR_ROL: Record<string, string> = {
   periodistas: '#3d5a80',
   audiencia: '#c2577a',
   comercial: '#d9822b',
+  campo: '#e07b39',
+  operacion: '#2f9e85',
+  mercado: '#c2577a',
 };
 
 const TEXTO_ALERTA: Record<string, string> = {
+  pozosParados: '🔧 Hay pozos parados esperando reparación',
+  paroPetrolero: '⛔ Paro petrolero: no se produce',
+  equiposAveriados: '⚠ Equipos averiados',
   paroLogistica: '⛔ Paro: no sale nada',
   caeDemanda: '⚠ Cae la demanda',
   taller: '🔧 Muchos vehículos en el taller',
@@ -2588,6 +2594,216 @@ function Medios({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nombre:
   );
 }
 
+// ---------------- Energía ----------------
+
+/** Un "cigüeñal" de petróleo: la viga cabecea si el pozo anda; parado, queda quieto y con una luz roja. */
+function Bomba({ x, y, anda, delay, esc = 1 }: { x: number; y: number; anda: boolean; delay: number; esc?: number }) {
+  return (
+    <g transform={`translate(${x},${y}) scale(${esc})`}>
+      <rect x={-18} y={-4} width={44} height={6} fill="#5d5348" />
+      <path d="M-6 -2 L2 -36 L10 -2 Z" fill="none" stroke="#4a4f57" strokeWidth={3} />
+      <rect x={16} y={-14} width={10} height={12} fill="#6b7178" />
+      <g transform="translate(2,-36)">
+        <g style={anda ? { transformOrigin: '0px 0px', animation: `cabeceo 2.6s ease-in-out ${delay}s infinite` } : { transformOrigin: '0px 0px', transform: 'rotate(8deg)' }}>
+          <rect x={-26} y={-3} width={44} height={6} rx={2} fill={anda ? '#3a3f46' : '#8a8f96'} />
+          <path d="M-26 -9 Q-34 0 -26 9 L-22 9 L-22 -9 Z" fill={anda ? '#3a3f46' : '#8a8f96'} />
+        </g>
+      </g>
+      <rect x={-25} y={-30} width={2} height={28} fill="#777" />
+      {!anda && <circle cx={20} cy={-18} r={3} fill="#dc3c3d" className="parpadea" />}
+    </g>
+  );
+}
+
+function Trailer({ x, y, logo, nombre, texto }: { x: number; y: number; logo: Logo; nombre: string; texto: string }) {
+  return (
+    <g transform={`translate(${x},${y})`}>
+      <rect x={0} y={-56} width={150} height={56} rx={3} fill="#f4f1ea" stroke="#a89f90" />
+      <rect x={0} y={-56} width={150} height={12} fill={logo.color} />
+      <text x={75} y={-47} textAnchor="middle" fontSize={8.5} fontWeight={800} fill="#fff" fontFamily="system-ui, sans-serif">{nombre.slice(0, 26)}</text>
+      <rect x={10} y={-38} width={60} height={30} fill="#fff" stroke="#bbb" />
+      <path d="M14 -14 L26 -30 L38 -20 L50 -32 L64 -16" fill="none" stroke="#5b6bd6" strokeWidth={1.2} />
+      <rect x={20} y={-26} width={16} height={8} fill="none" stroke="#e0a030" strokeDasharray="2 1" />
+      <text x={110} y={-24} textAnchor="middle" fontSize={8} fill="#6b6255" fontFamily="system-ui, sans-serif">{texto}</text>
+      <rect x={96} y={-18} width={26} height={18} fill="#8a7b66" />
+      <circle cx={20} cy={4} r={5} fill="#333" />
+      <circle cx={130} cy={4} r={5} fill="#333" />
+    </g>
+  );
+}
+
+function Energia({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nombre: string }) {
+  const tipo = d.extras.energia ?? 0;
+  const base = 222;
+  const gente = figuras(d, 8);
+  const total = d.personas.reduce((s, p) => s + p.cantidad, 0);
+  const cartel = d.alerta && TEXTO_ALERTA[d.alerta] ? <Cartel x={250} y={52} texto={TEXTO_ALERTA[d.alerta]} /> : null;
+  const masGente = total > 8 ? (
+    <g transform="translate(24,236)">
+      <rect width={110} height={18} rx={6} fill="rgba(0,0,0,0.55)" />
+      <text x={55} y={13} textAnchor="middle" fontSize={10.5} fill="#fff" fontWeight={700} fontFamily="system-ui, sans-serif">+{Math.max(0, total - 8)} personas más</text>
+    </g>
+  ) : null;
+
+  if (tipo === 0) {
+    // La meseta: cigüeñales cabeceando, los tanques con el logo y, si se perfora, la torre del equipo.
+    const pozos = Math.round(d.extras.pozos ?? 0);
+    const parados = Math.round(d.extras.parados ?? 0);
+    const dibujados = Math.max(1, Math.min(9, pozos));
+    const paradosDib = pozos > 0 ? Math.min(dibujados, Math.round((parados / pozos) * dibujados + (parados > 0 ? 0.49 : 0))) : 0;
+    const perforando = (d.extras.perforando ?? 0) > 0;
+    return (
+      <g>
+        <defs>
+          <linearGradient id="cieloMeseta" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#9fc6e4" />
+            <stop offset="1" stopColor="#f1dfc0" />
+          </linearGradient>
+        </defs>
+        <rect width={ANCHO} height={ALTO} fill="url(#cieloMeseta)" />
+        <path d={`M0 150 L80 140 L140 146 L230 132 L320 142 L420 128 L520 140 L640 134 L640 ${base} L0 ${base} Z`} fill="#c9a46b" opacity={0.6} />
+        <rect y={base - 40} width={ANCHO} height={ALTO - base + 40} fill="#d8b984" />
+        <rect y={base} width={ANCHO} height={ALTO - base} fill="#c4a06a" />
+        {/* Matas de la meseta */}
+        {[40, 190, 300, 470, 600].map((x, i) => <ellipse key={i} cx={x} cy={base - 6 + (i % 2) * 8} rx={9} ry={4} fill="#9a8f4a" />)}
+        {/* Tanques */}
+        {[0, 1].map((i) => (
+          <g key={i} transform={`translate(${24 + i * 46},${base - 52})`}>
+            <rect width={38} height={50} fill="#e9e6df" stroke="#9a9488" />
+            <ellipse cx={19} cy={0} rx={19} ry={4} fill="#d6d2c8" stroke="#9a9488" />
+            <rect x={0} y={18} width={38} height={8} fill={logo.color} />
+          </g>
+        ))}
+        <text x={70} y={base + 14} textAnchor="middle" fontSize={9} fontWeight={700} fill="#5d5348" fontFamily="system-ui, sans-serif">{nombre.slice(0, 22)}</text>
+        {Array.from({ length: dibujados }).map((_, i) => {
+          const fila = i % 2;
+          const x = 150 + i * (perforando ? 44 : 52);
+          return <Bomba key={i} x={x} y={base - 8 - fila * 26} esc={fila ? 0.8 : 1} anda={i >= paradosDib && d.alerta !== 'paroPetrolero'} delay={i * 0.37} />;
+        })}
+        {perforando && (
+          <g transform={`translate(${ANCHO - 70},${base})`}>
+            <path d="M-22 0 L0 -120 L22 0" fill="none" stroke="#c0392b" strokeWidth={3} />
+            {[1, 2, 3, 4, 5].map((k) => <line key={k} x1={-22 + k * 3.6} y1={-k * 20} x2={22 - k * 3.6} y2={-k * 20} stroke="#c0392b" strokeWidth={1.5} />)}
+            <rect x={-30} y={-8} width={60} height={8} fill="#7f8c8d" />
+            <circle cx={0} cy={-122} r={3} fill="#f2c200" className="parpadea" />
+          </g>
+        )}
+        <Camioneta x={92} y={base + 4} color={logo.color} mueve delay={0.4} />
+        {gente.map((g, i) => (
+          <Persona key={i} x={170 + i * 46} y={base + 18} esc={0.8} color={COLOR_ROL[g.rol] ?? '#777'} activa={g.ocupacion > 0.5} gorro delay={i * 0.3} />
+        ))}
+        {masGente}
+        <Tablero x={ANCHO - 206} y={6} items={d.tablero} />
+        {cartel}
+      </g>
+    );
+  }
+
+  const mw = d.extras.mw ?? 0;
+  const obra = (d.extras.obra ?? 0) > 0;
+  if (tipo === 1) {
+    // Parque solar: filas de paneles que brillan más en verano; sin parques, el tráiler con los planos.
+    const paneles = Math.round(d.extras.paneles ?? 0);
+    const filas = Math.min(4, Math.max(1, Math.ceil(paneles / 12)));
+    const porFila = paneles > 0 ? Math.min(12, Math.ceil(paneles / filas)) : 0;
+    const verano = d.temporada === 'alta';
+    const solY = verano ? 34 : d.temporada === 'baja' ? 70 : 50;
+    return (
+      <g>
+        <rect width={ANCHO} height={ALTO} fill={verano ? '#bfe0f7' : '#d3e3ef'} />
+        <circle cx={300} cy={solY} r={verano ? 22 : 17} fill="#ffd54a" />
+        <circle cx={300} cy={solY} r={verano ? 32 : 24} fill="#ffd54a" opacity={0.25} />
+        <rect y={base - 70} width={ANCHO} height={ALTO - base + 70} fill="#b9c98a" />
+        <rect y={base} width={ANCHO} height={ALTO - base} fill="#a4b574" />
+        {mw === 0 && !obra && <Trailer x={30} y={base - 4} logo={logo} nombre={nombre} texto="Proyecto en papeles" />}
+        {Array.from({ length: filas }).map((_, f) => (
+          <g key={f}>
+            {Array.from({ length: porFila }).map((_, i) => {
+              const x = (mw === 0 ? 220 : 30) + i * 34 + f * 6;
+              const y = base - 70 + f * 18;
+              return (
+                <g key={i} transform={`translate(${x},${y})`}>
+                  <rect x={12} y={8} width={2} height={10} fill="#777" />
+                  <path d="M0 10 L8 0 L34 0 L26 10 Z" fill="#26476e" stroke="#9fb3c8" strokeWidth={0.6} />
+                  <path d="M4 5 L30 5 M14 0 L10 10 M22 0 L18 10" stroke="#5b86b5" strokeWidth={0.5} />
+                </g>
+              );
+            })}
+          </g>
+        ))}
+        {obra && (
+          <g transform={`translate(${ANCHO - 120},${base})`}>
+            <rect x={0} y={-8} width={70} height={8} fill="#e0a030" />
+            {[0, 1, 2].map((i) => <path key={i} d={`M${8 + i * 22} -8 L${14 + i * 22} -24 L${20 + i * 22} -8`} fill="#26476e" opacity={0.6} />)}
+            <Cartel x={-40} y={-40} texto="🚧 Obra en marcha" fondo="#f2c200" tinta="#1a1a1a" />
+          </g>
+        )}
+        {mw > 0 && (
+          <g transform={`translate(${ANCHO - 60},${base - 40})`}>
+            <rect width={36} height={30} fill="#d9dde2" stroke="#8a96a3" />
+            <path d="M8 8 L14 16 L10 16 L16 24" stroke="#f2c200" strokeWidth={2} fill="none" />
+            <line x1={18} y1={0} x2={18} y2={-50} stroke="#6b7178" strokeWidth={2} />
+            <line x1={18} y1={-50} x2={60} y2={-62} stroke="#6b7178" strokeWidth={1} />
+          </g>
+        )}
+        {gente.map((g, i) => (
+          <Persona key={i} x={(mw === 0 && !obra ? 200 : 60) + i * 40} y={base + 18} esc={0.8} color={COLOR_ROL[g.rol] ?? '#777'} activa={g.ocupacion > 0.5} gorro={g.rol === 'operacion'} delay={i * 0.3} />
+        ))}
+        {masGente}
+        <Tablero x={ANCHO - 206} y={6} items={d.tablero} />
+        {cartel}
+      </g>
+    );
+  }
+
+  // Baterías: contenedores blancos en fila con su luz de estado, la subestación y las líneas.
+  const contenedores = Math.round(d.extras.contenedores ?? 0);
+  return (
+    <g>
+      <rect width={ANCHO} height={ALTO} fill="#dfe8ef" />
+      <rect y={base - 60} width={ANCHO} height={ALTO - base + 60} fill="#c9c3b5" />
+      <rect y={base} width={ANCHO} height={ALTO - base} fill="#b5ae9e" />
+      {/* Torres y cables de la red */}
+      {[420, 560].map((x, i) => (
+        <g key={i}>
+          <path d={`M${x - 12} ${base - 60} L${x} ${base - 160} L${x + 12} ${base - 60}`} fill="none" stroke="#6b7178" strokeWidth={2} />
+          <line x1={x - 24} y1={base - 140} x2={x + 24} y2={base - 140} stroke="#6b7178" strokeWidth={2} />
+        </g>
+      ))}
+      <path d={`M380 ${base - 140} Q490 ${base - 120} 600 ${base - 140}`} fill="none" stroke="#555" strokeWidth={1} />
+      {contenedores === 0 && !obra && <Trailer x={30} y={base - 4} logo={logo} nombre={nombre} texto="Proyecto en papeles" />}
+      {Array.from({ length: Math.min(12, contenedores) }).map((_, i) => {
+        const x = 30 + (i % 6) * 56;
+        const y = base - 34 - Math.floor(i / 6) * 40;
+        return (
+          <g key={i} transform={`translate(${x},${y})`}>
+            <rect width={50} height={30} fill="#f7f7f5" stroke="#9aa0a6" />
+            <rect y={4} width={50} height={4} fill={logo.color} />
+            {[1, 2, 3, 4].map((k) => <line key={k} x1={k * 10} y1={10} x2={k * 10} y2={28} stroke="#d0d3d6" />)}
+            <circle cx={44} cy={20} r={2.2} fill="#3ddc84" className="parpadea" style={{ animationDelay: `${i * 0.17}s` }} />
+          </g>
+        );
+      })}
+      {(contenedores > 0 || obra) && (
+        <g transform={`translate(380,${base - 50})`}>
+          <rect width={60} height={46} fill="#cfd5db" stroke="#7d8790" />
+          <rect x={8} y={8} width={18} height={30} fill="#8a96a3" />
+          <rect x={34} y={8} width={18} height={30} fill="#8a96a3" />
+          <path d="M30 4 L36 16 L30 16 L36 28" stroke="#f2c200" strokeWidth={2} fill="none" />
+        </g>
+      )}
+      {obra && <Cartel x={200} y={base - 90} texto="🚧 Obra en marcha" fondo="#f2c200" tinta="#1a1a1a" />}
+      {mw > 0 && <text x={30} y={base + 16} fontSize={9} fontWeight={700} fill="#5d5348" fontFamily="system-ui, sans-serif">{nombre.slice(0, 28)}</text>}
+      {gente.map((g, i) => (
+        <Persona key={i} x={(contenedores === 0 && !obra ? 200 : 240) + i * 34} y={base + 18} esc={0.8} color={COLOR_ROL[g.rol] ?? '#777'} activa={g.ocupacion > 0.5} gorro={g.rol === 'operacion'} delay={i * 0.3} />
+      ))}
+      {masGente}
+      <Tablero x={ANCHO - 206} y={6} items={d.tablero} />
+      {cartel}
+    </g>
+  );
+}
+
 function formatoNumeroEscena(n: number): string {
   return Math.round(n).toLocaleString('es-AR');
 }
@@ -2615,6 +2831,7 @@ export function Escena({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; 
         {d.familia === 'educacion' && <Educacion d={d} logo={logo} nombre={nombre} />}
         {d.familia === 'logistica' && <Logistica d={d} logo={logo} nombre={nombre} />}
         {d.familia === 'medios' && <Medios d={d} logo={logo} nombre={nombre} />}
+        {d.familia === 'energia' && <Energia d={d} logo={logo} nombre={nombre} />}
       </svg>
       <div className="pie-escena">{d.lugar} · {total} {total === 1 ? 'persona' : 'personas'}</div>
       {/* En pantallas chicas el tablero del dibujo queda ilegible: se muestra con texto normal. */}

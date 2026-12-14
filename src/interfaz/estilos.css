@@ -410,7 +410,8 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
 .escena .cinta-mueve { animation: cinta 1.6s linear infinite; }
 @keyframes camina { 0% { transform: translateX(-14px); opacity: 0.4; } 60% { opacity: 1; } 100% { transform: translateX(18px); opacity: 0.9; } }
 .escena .camina { animation: camina 3.2s ease-in-out infinite alternate; }
-@media (prefers-reduced-motion: reduce) { .escena .activa, .escena .parpadea, .escena .cinta-mueve, .escena .camina { animation: none; } }
+@keyframes cabeceo { 0%, 100% { transform: rotate(-12deg); } 50% { transform: rotate(12deg); } }
+@media (prefers-reduced-motion: reduce) { .escena .activa, .escena .parpadea, .escena .cinta-mueve, .escena .camina { animation: none; } .escena g[style*='cabeceo'] { animation: none !important; } }
 
 /* ---------- Pantallas de inicio ---------- */
 .portada { max-width: 760px; margin: 0 auto; padding: 40px 16px 60px; }
@@ -468,3 +469,7 @@ details.desplegable[open] summary { margin-bottom: 8px; }
 .dato-medios { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--borde, #e3e3e3); border-radius: 10px; }
 .dato-medios .num.grande { font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
 .dato-medios .num.grande .explicable { font-size: inherit; font-weight: inherit; }
+/* Energía: ofertas (pozos en venta, socios, contratos) y la lista del proyecto nuevo */
+.oferta-energia { border: 1px solid var(--borde, #e3e3e3); border-radius: 10px; padding: 10px 12px; }
+.pila.apretada > * + * { margin-top: 6px; }
+.lista-energia { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }

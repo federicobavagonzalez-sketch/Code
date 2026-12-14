@@ -169,6 +169,10 @@ export function areaDelFundador(p: EstadoPartida, e: Empresa): { area: string; r
       if (e.rubro === 'noticias') return f.habilidades.ventas > Math.max(f.habilidades.tecnica, f.conocimiento.medios / 1.5) ? r('comercial', 0.4 + f.habilidades.ventas / 200) : r('periodistas', 0.6 + Math.max(f.conocimiento.medios, f.habilidades.tecnica) / 220);
       if (e.rubro === 'cine') return f.habilidades.ventas > 60 ? r('ventas', 0.4 + f.habilidades.ventas / 200) : r('produccion', 0.5 + Math.max(f.conocimiento.medios, f.habilidades.tecnica) / 200);
       return r('desarrollo', 0.4 + Math.max(f.conocimiento.medios, f.habilidades.tecnica) / 180);
+    case 'energia':
+      // Con pocos pozos, el dueño es el que los recorre todos los días; en solar y baterías, desarrolla los proyectos.
+      if (e.rubro === 'petroleo') return r('campo', 0.6 + Math.max(f.conocimiento.energia, f.habilidades.gestion) / 250);
+      return r('desarrollo', 0.4 + Math.max(f.conocimiento.energia, f.habilidades.gestion) / 180);
   }
 }
 
