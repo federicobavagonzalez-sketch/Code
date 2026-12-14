@@ -44,6 +44,11 @@ const COLOR_ROL: Record<string, string> = {
   repartidores: '#e0a030',
   tripulacion: '#1e3a5f',
   aeropuertos: '#c2577a',
+  desarrollo: '#5b6bd6',
+  comunidad: '#2f9e85',
+  periodistas: '#3d5a80',
+  audiencia: '#c2577a',
+  comercial: '#d9822b',
 };
 
 const TEXTO_ALERTA: Record<string, string> = {
@@ -2400,6 +2405,193 @@ function Logistica({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nomb
   );
 }
 
+// ---------------- Medios: estudio de juegos, set de filmación y redacción ----------------
+
+function Medios({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nombre: string }) {
+  const tipo = d.extras.medios ?? 0;
+  const base = 222;
+  const gente = figuras(d, 10);
+  const total = d.personas.reduce((s, p) => s + p.cantidad, 0);
+  const cartel = d.alerta && TEXTO_ALERTA[d.alerta] ? <Cartel x={250} y={52} texto={TEXTO_ALERTA[d.alerta]} /> : null;
+  const masGente = total > 10 ? (
+    <g transform="translate(24,236)">
+      <rect width={110} height={18} rx={6} fill="rgba(0,0,0,0.55)" />
+      <text x={55} y={13} textAnchor="middle" fontSize={10.5} fill="#fff" fontWeight={700} fontFamily="system-ui, sans-serif">+{Math.max(0, total - 10)} personas más</text>
+    </g>
+  ) : null;
+  const ancho = [300, 360, 420, 470, 520][d.etapa];
+
+  if (tipo === 2) {
+    // Redacción: escritorios con pantallas, la pantalla grande con los lectores en vivo y la cinta de última hora.
+    const notas = Math.round(d.extras.notas ?? 0);
+    return (
+      <g>
+        <rect width={ANCHO} height={ALTO} fill="#e9edf2" />
+        <rect y={base} width={ANCHO} height={ALTO - base} fill="#b7aa98" />
+        <rect x={16} y={30} width={ancho} height={base - 30} fill="#f7f8fa" stroke="#c7cfd8" />
+        <rect x={16} y={30} width={ancho} height={16} fill={logo.color} />
+        <text x={16 + ancho / 2} y={42} textAnchor="middle" fontSize={11} fontWeight={800} fill="#fff" fontFamily="Georgia, serif">{nombre.slice(0, 30)}</text>
+        {/* La pantalla con los lectores en vivo */}
+        <rect x={30} y={56} width={120} height={64} rx={3} fill="#1f2a37" />
+        <polyline points="36,110 52,104 68,106 84,94 100,98 116,84 132,80 144,72" fill="none" stroke="#3ddc84" strokeWidth={2} />
+        <text x={36} y={68} fontSize={8.5} fill="#9fb3c8" fontFamily="system-ui, sans-serif">Lectores ahora</text>
+        {/* Cinta de última hora */}
+        <rect x={160} y={56} width={ancho - 154} height={16} fill="#dc3c3d" />
+        <text x={166} y={68} fontSize={9.5} fontWeight={700} fill="#fff" fontFamily="system-ui, sans-serif">ÚLTIMO MOMENTO</text>
+        <text x={166} y={86} fontSize={9.5} fill="#5a6b7d" fontFamily="system-ui, sans-serif">{formatoNumeroEscena(notas)} notas esta semana</text>
+        {(d.extras.evento ?? 0) === 1 && <Cartel x={16 + ancho - 70} y={86} texto="🎤 Evento en preparación" fondo="#f2c200" tinta="#1a1a1a" />}
+        {gente.map((g, i) => (
+          <Puesto key={i} x={50 + (i % 5) * ((ancho - 40) / 5)} y={base - 64 + Math.floor(i / 5) * 54} esc={0.9} color={COLOR_ROL[g.rol] ?? '#777'} activa={g.ocupacion > 0.5} caida={false} delay={i * 0.2} />
+        ))}
+        {/* Diarios apilados y la taza del editor */}
+        <rect x={ancho - 30} y={base - 20} width={30} height={14} fill="#fafafa" stroke="#999" />
+        <rect x={ancho - 28} y={base - 26} width={30} height={6} fill="#eeeeee" stroke="#999" />
+        {masGente}
+        <Tablero x={ANCHO - 206} y={6} items={d.tablero} />
+        {cartel}
+      </g>
+    );
+  }
+
+  if (tipo === 1) {
+    const rodando = (d.extras.rodando ?? 0) > 0;
+    if (rodando) {
+      // Set de filmación: la cámara, los reflectores, el decorado y la claqueta.
+      const claqueta = (d.extras.claqueta ?? 0) === 1;
+      return (
+        <g>
+          <rect width={ANCHO} height={ALTO} fill="#2b2e35" />
+          <rect y={base} width={ANCHO} height={ALTO - base} fill="#4a4036" />
+          {/* El decorado */}
+          <rect x={300} y={60} width={300} height={base - 60} fill="#d8c3a5" />
+          <rect x={330} y={90} width={70} height={60} fill="#8fb3d9" stroke="#6b4f35" strokeWidth={4} />
+          <rect x={470} y={110} width={60} height={base - 110} fill="#7d5c3c" />
+          <rect x={420} y={base - 40} width={90} height={24} rx={4} fill="#a84a4a" />
+          {/* Reflectores y su luz */}
+          <path d={`M90 50 L330 ${base} L560 ${base} L150 50 Z`} fill="#fff6c8" opacity={0.18} />
+          {[90, 560].map((x, i) => (
+            <g key={i}>
+              <rect x={x - 2} y={56} width={4} height={base - 56} fill="#555" />
+              <rect x={x - 16} y={40} width={32} height={22} rx={3} fill="#222" stroke="#666" />
+              <circle cx={x} cy={51} r={7} fill="#fff6c8" />
+            </g>
+          ))}
+          {/* La cámara sobre el trípode */}
+          <g transform={`translate(190,${base - 70})`}>
+            <rect x={-26} y={-16} width={52} height={30} rx={4} fill="#1d1d1d" />
+            <circle cx={30} cy={-1} r={10} fill="#333" stroke="#777" />
+            <circle cx={-12} cy={-26} r={11} fill="none" stroke="#1d1d1d" strokeWidth={4} />
+            <circle cx={12} cy={-26} r={11} fill="none" stroke="#1d1d1d" strokeWidth={4} />
+            <path d="M0 14 L-22 70 M0 14 L22 70 M0 14 L0 70" stroke="#444" strokeWidth={3} />
+          </g>
+          {/* La claqueta */}
+          <g transform={`translate(260,${base - 40})`}>
+            <rect x={0} y={0} width={34} height={22} fill="#111" stroke="#eee" />
+            <g style={{ transformOrigin: '0px 0px', transform: claqueta ? 'rotate(-20deg)' : 'rotate(0deg)', transition: 'transform 0.3s' }}>
+              <rect x={0} y={-8} width={34} height={7} fill="#eee" />
+              {[0, 1, 2, 3].map((i) => <rect key={i} x={2 + i * 8} y={-8} width={4} height={7} fill="#111" />)}
+            </g>
+            <text x={17} y={15} textAnchor="middle" fontSize={7} fill="#eee" fontFamily="system-ui, sans-serif">TOMA 1</text>
+          </g>
+          {gente.map((g, i) => (
+            <Persona key={i} x={40 + i * 22} y={base - 10} esc={0.9} color={COLOR_ROL[g.rol] ?? '#777'} activa={g.ocupacion > 0.4} delay={i * 0.2} />
+          ))}
+          <Persona x={380} y={base - 50} esc={1} color="#5a3d7a" activa delay={0.5} />
+          <Persona x={440} y={base - 50} esc={1} color="#3d7a5a" activa delay={1} />
+          {masGente}
+          <Tablero x={ANCHO - 206} y={6} items={d.tablero} />
+          {cartel}
+        </g>
+      );
+    }
+    // La oficina de la productora: guiones, afiches de lo estrenado y la sala de montaje.
+    const afiches = Math.min(6, Math.round(d.extras.catalogo ?? 0));
+    const post = (d.extras.post ?? 0) > 0;
+    return (
+      <g>
+        <rect width={ANCHO} height={ALTO} fill="#efe9e1" />
+        <rect y={base} width={ANCHO} height={ALTO - base} fill="#9c8467" />
+        <rect x={16} y={40} width={ancho} height={base - 40} fill="#faf6f0" stroke="#d3c7b5" />
+        <rect x={16 + ancho / 2 - 90} y={46} width={180} height={18} rx={4} fill={logo.color} />
+        <text x={16 + ancho / 2} y={59} textAnchor="middle" fontSize={10.5} fontWeight={800} fill="#fff" fontFamily="system-ui, sans-serif">🎬 {nombre.slice(0, 24)}</text>
+        {Array.from({ length: afiches }).map((_, i) => (
+          <g key={i} transform={`translate(${30 + i * 46},74)`}>
+            <rect width={36} height={50} fill={['#3d5a80', '#c2577a', '#2f9e85', '#d9822b', '#5b6bd6', '#7b5ea7'][i % 6]} stroke="#333" />
+            <circle cx={18} cy={20} r={8} fill="rgba(255,255,255,0.5)" />
+            <rect x={6} y={38} width={24} height={4} fill="rgba(255,255,255,0.8)" />
+          </g>
+        ))}
+        {afiches === 0 && (
+          <g transform="translate(34,80)">
+            {[0, 1, 2].map((i) => <rect key={i} x={i * 6} y={i * 4} width={34} height={44} fill="#fff" stroke="#bbb" />)}
+            <text x={60} y={30} fontSize={10} fill="#8a7b66" fontFamily="system-ui, sans-serif">Guiones en desarrollo</text>
+          </g>
+        )}
+        {post && (
+          <g transform={`translate(${16 + ancho - 140},84)`}>
+            <rect width={120} height={56} rx={3} fill="#1f2a37" />
+            {[0, 1, 2].map((i) => <rect key={i} x={8} y={30 + i * 7} width={104 - i * 20} height={4} fill={['#5b6bd6', '#3ddc84', '#f2c200'][i]} />)}
+            <rect x={8} y={8} width={46} height={18} fill="#444" />
+            <text x={60} y={20} fontSize={8} fill="#9fb3c8" fontFamily="system-ui, sans-serif">Montaje</text>
+          </g>
+        )}
+        {gente.map((g, i) => (
+          <Puesto key={i} x={50 + (i % 5) * ((ancho - 40) / 5)} y={base - 20} esc={0.9} color={COLOR_ROL[g.rol] ?? '#777'} activa={g.ocupacion > 0.5} caida={false} delay={i * 0.2} />
+        ))}
+        {masGente}
+        <Tablero x={ANCHO - 206} y={6} items={d.tablero} />
+        {cartel}
+      </g>
+    );
+  }
+
+  // Estudio de videojuegos: escritorios con dos pantallas, el póster del último juego y un sillón con joystick.
+  const publicados = Math.round(d.extras.publicados ?? 0);
+  const enDes = Math.round(d.extras.enDesarrollo ?? 0);
+  return (
+    <g>
+      <rect width={ANCHO} height={ALTO} fill="#26233a" />
+      <rect y={base} width={ANCHO} height={ALTO - base} fill="#3b3552" />
+      <rect x={16} y={36} width={ancho} height={base - 36} fill="#312c4a" stroke="#4b4470" />
+      <rect x={16 + ancho / 2 - 90} y={42} width={180} height={18} rx={4} fill={logo.color} />
+      <text x={16 + ancho / 2} y={55} textAnchor="middle" fontSize={10.5} fontWeight={800} fill="#fff" fontFamily="system-ui, sans-serif">🎮 {nombre.slice(0, 24)}</text>
+      {/* Luces de neón y los pósters de lo publicado */}
+      <rect x={16} y={66} width={ancho} height={3} fill="#c86bfa" opacity={0.7} />
+      {Array.from({ length: Math.min(5, publicados) }).map((_, i) => (
+        <g key={i} transform={`translate(${30 + i * 44},76)`}>
+          <rect width={34} height={46} fill={['#ff6b6b', '#4ecdc4', '#ffd93d', '#6c5ce7', '#ff9f43'][i % 5]} stroke="#111" />
+          <path d="M8 34 L17 12 L26 34 Z" fill="rgba(0,0,0,0.35)" />
+        </g>
+      ))}
+      {enDes > 0 && (
+        <g transform={`translate(${16 + ancho - 130},78)`}>
+          <rect width={112} height={40} rx={4} fill="#1d1a2e" stroke="#c86bfa" />
+          <text x={56} y={16} textAnchor="middle" fontSize={9} fill="#e0d4ff" fontFamily="system-ui, sans-serif">En desarrollo</text>
+          <text x={56} y={32} textAnchor="middle" fontSize={13} fontWeight={800} fill="#c86bfa" fontFamily="system-ui, sans-serif">{enDes} {enDes === 1 ? 'juego' : 'juegos'}</text>
+        </g>
+      )}
+      {gente.map((g, i) => (
+        <Puesto key={i} x={50 + (i % 5) * ((ancho - 40) / 5)} y={base - 20 - Math.floor(i / 5) * 46} esc={0.9} color={COLOR_ROL[g.rol] ?? '#777'} activa={g.ocupacion > 0.5} caida={false} delay={i * 0.2} />
+      ))}
+      {total === 0 && <Puesto x={80} y={base - 20} esc={0.9} color="#5b6bd6" activa caida={false} delay={0} />}
+      {/* El sillón de pruebas */}
+      <g transform={`translate(${Math.min(ANCHO - 80, 16 + ancho + 20)},${base - 30})`}>
+        <rect x={0} y={0} width={70} height={26} rx={8} fill="#6c5ce7" />
+        <rect x={0} y={-16} width={70} height={18} rx={8} fill="#7d6ff0" />
+        <rect x={20} y={-46} width={44} height={28} rx={2} fill="#111" stroke="#555" />
+        <rect x={24} y={-42} width={36} height={20} fill="#4ecdc4" className="parpadea" />
+      </g>
+      {masGente}
+      <Tablero x={ANCHO - 206} y={6} items={d.tablero} />
+      {cartel}
+    </g>
+  );
+}
+
+function formatoNumeroEscena(n: number): string {
+  return Math.round(n).toLocaleString('es-AR');
+}
+
 export function Escena({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; nombre: string }) {
   const total = d.personas.reduce((s, p) => s + p.cantidad, 0);
   const desc = `${d.lugar}. ${total} personas trabajando${d.vehiculos > 0 ? `, ${d.vehiculos} vehículos` : ''}${d.alerta ? `. Alerta: ${TEXTO_ALERTA[d.alerta] ?? d.alerta}` : ''}.`;
@@ -2422,6 +2614,7 @@ export function Escena({ d, logo, nombre }: { d: DescripcionEscena; logo: Logo; 
         {d.familia === 'turismo' && <Turismo d={d} logo={logo} nombre={nombre} />}
         {d.familia === 'educacion' && <Educacion d={d} logo={logo} nombre={nombre} />}
         {d.familia === 'logistica' && <Logistica d={d} logo={logo} nombre={nombre} />}
+        {d.familia === 'medios' && <Medios d={d} logo={logo} nombre={nombre} />}
       </svg>
       <div className="pie-escena">{d.lugar} · {total} {total === 1 ? 'persona' : 'personas'}</div>
       {/* En pantallas chicas el tablero del dibujo queda ilegible: se muestra con texto normal. */}

@@ -8,7 +8,7 @@ import type { ClienteServicio, CobroServicio, EtapaRonda, FamiliaId, Habilidad, 
 
 export type { ClienteServicio, CobroServicio, EtapaRonda, FamiliaId, Habilidad, Instrumento, NivelServicio, PaisId, RubroId, Segmento };
 
-export const VERSION_FORMATO = 15;
+export const VERSION_FORMATO = 16;
 
 // ---------------- Mundo ----------------
 
@@ -2546,6 +2546,130 @@ export interface EstadoEducacion {
   siguienteNumero: number;
 }
 
+// ---------------- Medios (videojuegos, cine y series, noticias) ----------------
+
+export type EstadoProyectoMedios = 'desarrollo' | 'financiacion' | 'rodaje' | 'post' | 'lanzado' | 'cancelado';
+
+/** Un juego o una película/serie: se desarrolla, se financia, se produce, sale y queda en el catálogo. */
+export interface ProyectoMedios {
+  id: string;
+  nombre: string;
+  /** Videojuegos: tamaño (chiquito, chico, mediano, grande). Cine: formato (documental, película, serie). */
+  formato: string;
+  genero: string;
+  /** Videojuegos: plataforma. Cine: dónde se estrena (salas o plataforma). */
+  plataforma: string;
+  /** Videojuegos: pago o gratis. */
+  modelo: string;
+  estado: EstadoProyectoMedios;
+  /** Trabajo (persona-semanas) planeado al aprobarlo, el que hace falta hoy (crece con los atrasos) y el hecho. */
+  trabajoPlaneado: number;
+  trabajoTotal: number;
+  trabajoHecho: number;
+  /** Pulido pedido más allá de lo planeado (fracción del trabajo planeado). */
+  pulido: number;
+  /** Cine: semanas que faltan de rodaje o de posproducción. */
+  semanasFase: number;
+  /** Calidad real (no la ves hasta que sale), lo que estimás hoy y el margen de esa estimación. */
+  calidad: number;
+  estimada: number;
+  margen: number;
+  /** Presupuesto de afuera (arte tercerizado, rodaje, posproducción) y lo gastado hasta hoy (se activa como bien). */
+  presupuesto: Centavos;
+  gastado: Centavos;
+  bienId: string | null;
+  /** Franquicia (el nombre de la saga) y el proyecto del que es secuela. */
+  franquicia: string;
+  secuelaDe: string | null;
+  /** Cómo se financia: propia, editora (juegos), encargo de una plataforma o independiente (cine). */
+  financiacion: 'propia' | 'editora' | 'encargo' | 'independiente';
+  /** Adelanto prometido por la editora o la plataforma, lo cobrado y lo que falta recuperar (la editora se cobra de las ventas). */
+  adelanto: Centavos;
+  adelantoCobrado: Centavos;
+  porRecuperar: Centavos;
+  /** Cine: socio coproductor (su parte de los ingresos), preventas (parte del presupuesto) e incentivo del Estado por cobrar. */
+  parteSocio: number;
+  preventa: number;
+  incentivo: Centavos;
+  semanaIncentivo: number;
+  /** Precio (factor sobre el de referencia) y semanas de rebaja que quedan. */
+  precio: number;
+  rebaja: number;
+  /** Después de salir. */
+  semanaLanzamiento: number;
+  /** Copias (juegos) o espectadores (salas) de la semana de estreno, para la curva. */
+  pico: number;
+  ventasSemana: number;
+  ventasTotales: number;
+  ingresosTotales: Centavos;
+  /** Juegos gratis: jugadores activos. */
+  jugadores: number;
+  /** Crítica (0 a 100) y público (1 a 5 estrellas). */
+  critica: number;
+  publico: number;
+  /** Cine: ya se vendieron los derechos a una plataforma; festival (enviado, premiado o sin premio). */
+  derechosVendidos: boolean;
+  festival: 'no' | 'enviado' | 'premiado' | 'sinPremio';
+  semanaFestival: number;
+}
+
+/** Oferta de una plataforma para producir un proyecto por encargo (cine). */
+export interface OfertaEncargo {
+  proyectoId: string;
+  plataforma: string;
+  monto: Centavos;
+  semanasVence: number;
+}
+
+export interface MesMedios {
+  ventas: Centavos;
+  unidades: number;
+  publicidad: Centavos;
+  suscripciones: Centavos;
+  encargo: Centavos;
+  audiencia: number;
+  paginas: number;
+  suscriptores: number;
+  jugadores: number;
+}
+
+export interface EstadoMedios {
+  tipo: 'medios';
+  proyectos: ProyectoMedios[];
+  /** Videojuegos: desarrolladores dedicados a trabajos por encargo. */
+  encargo: number;
+  /** Títulos lanzados (la experiencia del estudio) y prestigio (lo que la industria piensa de vos, 0 a 100). */
+  experiencia: number;
+  prestigio: number;
+  /** Cine: ofertas de encargo de plataformas. */
+  ofertas: OfertaEncargo[];
+  // --- Noticias ---
+  /** Lectores únicos por mes y la credibilidad (0 a 100). */
+  audiencia: number;
+  credibilidad: number;
+  linea: string;
+  muro: string;
+  precioSuscripcion: Centavos;
+  suscriptores: number;
+  /** Lectores anotados a los boletines por correo. */
+  boletin: number;
+  /** Cuánto te mandan las redes y los buscadores (1 = normal; un cambio del algoritmo lo baja). */
+  algoritmo: number;
+  notasSemana: number;
+  /** Evento en preparación: semanas que faltan (0 = ninguno). */
+  evento: number;
+  /** Noticias: acepta pauta oficial (publicidad del Estado): plata fija, a cambio de credibilidad. */
+  pautaOficial: boolean;
+  /** Golpe o empujón a la demanda por unas semanas (huelga, crisis de la publicidad, elecciones). */
+  golpe: { factor: number; semanas: number; motivo: string };
+  /** Semanas de huelga de guionistas y actores (no se rueda ni se escribe). */
+  huelga: number;
+  semana: { ventas: Centavos; unidades: number; publicidad: Centavos; suscripciones: Centavos; paginas: number; altas: number; bajas: number };
+  mesActual: MesMedios;
+  meses: MesMedios[];
+  siguienteNumero: number;
+}
+
 // ---------------- Logística (cargas, paquetería y aerolínea) ----------------
 
 export interface VehiculoLogistica {
@@ -2706,7 +2830,8 @@ export type EstadoOperacion =
   | EstadoInmobiliaria
   | EstadoTurismo
   | EstadoEducacion
-  | EstadoLogistica;
+  | EstadoLogistica
+  | EstadoMedios;
 
 // ---------------- Empresa ----------------
 

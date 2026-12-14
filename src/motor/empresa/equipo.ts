@@ -164,6 +164,11 @@ export function areaDelFundador(p: EstadoPartida, e: Empresa): { area: string; r
       if (e.rubro === 'paqueteria') return f.habilidades.ventas > f.habilidades.gestion ? r('comercial', 0.4 + f.habilidades.ventas / 200) : r('deposito', 0.6 + Math.max(f.conocimiento.logistica, f.habilidades.gestion) / 250);
       return r('comercial', 0.4 + Math.max(f.conocimiento.logistica, f.habilidades.ventas) / 200);
     }
+    case 'medios':
+      // En un estudio chico, el fundador programa o dibuja; en una productora, produce (y escribe en los ratos libres); en un diario, escribe o vende.
+      if (e.rubro === 'noticias') return f.habilidades.ventas > Math.max(f.habilidades.tecnica, f.conocimiento.medios / 1.5) ? r('comercial', 0.4 + f.habilidades.ventas / 200) : r('periodistas', 0.6 + Math.max(f.conocimiento.medios, f.habilidades.tecnica) / 220);
+      if (e.rubro === 'cine') return f.habilidades.ventas > 60 ? r('ventas', 0.4 + f.habilidades.ventas / 200) : r('produccion', 0.5 + Math.max(f.conocimiento.medios, f.habilidades.tecnica) / 200);
+      return r('desarrollo', 0.4 + Math.max(f.conocimiento.medios, f.habilidades.tecnica) / 180);
   }
 }
 

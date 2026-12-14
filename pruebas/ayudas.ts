@@ -10,8 +10,8 @@ import type { Empresa, EstadoInmobiliaria, EstadoPartida, PaisId, RubroId } from
 
 export const LOGO = { forma: 'circulo' as const, color: '#1d4ed8', colorFondo: '#dbeafe', inicial: 'P' };
 
-const MODELO_PRUEBA: Record<RubroId, string> = { saas: 'suscripcion', licencias: 'licencia', app: 'suscripcion', climatizacion: 'contratos', alarmas: 'comodato', restaurante: 'propio', comidaRapida: 'propio', supermercado: 'autoservicio', ropa: 'local', marcaOnline: 'tienda', electrodomesticos: 'otrasMarcas', indumentaria: 'pedido', medicamentos: 'licencia', dispositivos: 'venta', consultora: 'abonos', agencia: 'campanas', aMedida: 'equipos', centroMedico: 'prestacion', laboratorio: 'convenios', financiera: 'personales', pagos: 'cobros', banco: 'digital', compraventa: 'nuevos', delivery: 'comision', computadoras: 'venta', electronica: 'venta', desarrolladora: 'venta', constructora: 'privada', hotel: 'alquilado', agenciaViajes: 'pedido', colegio: 'jardinPrimaria', cursosOnline: 'porCurso', cargas: 'viajes', paqueteria: 'estandar', aerolinea: 'tradicional' };
-const CLIENTE_PRUEBA: Record<RubroId, string> = { saas: 'pymes', licencias: 'pymes', app: 'consumidores', climatizacion: 'hogares', alarmas: 'hogaresComercios', restaurante: 'consumidores', comidaRapida: 'consumidores', supermercado: 'hogares', ropa: 'consumidores', marcaOnline: 'consumidores', electrodomesticos: 'marcas', indumentaria: 'marcas', medicamentos: 'raras', dispositivos: 'hospitales', consultora: 'todos', agencia: 'todos', aMedida: 'todos', centroMedico: 'todos', laboratorio: 'todos', financiera: 'personas', pagos: 'chicos', banco: 'personas', compraventa: 'personas', delivery: 'personas', computadoras: 'personas', electronica: 'personas', desarrolladora: 'familias', constructora: 'particulares', hotel: 'turistas', agenciaViajes: 'familias', colegio: 'barrio', cursosOnline: 'personas', cargas: 'empresas', paqueteria: 'pymes', aerolinea: 'turistas' };
+const MODELO_PRUEBA: Record<RubroId, string> = { saas: 'suscripcion', licencias: 'licencia', app: 'suscripcion', climatizacion: 'contratos', alarmas: 'comodato', restaurante: 'propio', comidaRapida: 'propio', supermercado: 'autoservicio', ropa: 'local', marcaOnline: 'tienda', electrodomesticos: 'otrasMarcas', indumentaria: 'pedido', medicamentos: 'licencia', dispositivos: 'venta', consultora: 'abonos', agencia: 'campanas', aMedida: 'equipos', centroMedico: 'prestacion', laboratorio: 'convenios', financiera: 'personales', pagos: 'cobros', banco: 'digital', compraventa: 'nuevos', delivery: 'comision', computadoras: 'venta', electronica: 'venta', desarrolladora: 'venta', constructora: 'privada', hotel: 'alquilado', agenciaViajes: 'pedido', colegio: 'jardinPrimaria', cursosOnline: 'porCurso', cargas: 'viajes', paqueteria: 'estandar', aerolinea: 'tradicional', videojuegos: 'pago', cine: 'independiente', noticias: 'gratis' };
+const CLIENTE_PRUEBA: Record<RubroId, string> = { saas: 'pymes', licencias: 'pymes', app: 'consumidores', climatizacion: 'hogares', alarmas: 'hogaresComercios', restaurante: 'consumidores', comidaRapida: 'consumidores', supermercado: 'hogares', ropa: 'consumidores', marcaOnline: 'consumidores', electrodomesticos: 'marcas', indumentaria: 'marcas', medicamentos: 'raras', dispositivos: 'hospitales', consultora: 'todos', agencia: 'todos', aMedida: 'todos', centroMedico: 'todos', laboratorio: 'todos', financiera: 'personas', pagos: 'chicos', banco: 'personas', compraventa: 'personas', delivery: 'personas', computadoras: 'personas', electronica: 'personas', desarrolladora: 'familias', constructora: 'particulares', hotel: 'turistas', agenciaViajes: 'familias', colegio: 'barrio', cursosOnline: 'personas', cargas: 'empresas', paqueteria: 'pymes', aerolinea: 'turistas', videojuegos: 'pc', cine: 'plataformas', noticias: 'general' };
 
 export function configEmpresa(p: EstadoPartida, rubro: RubroId, aporteFraccion = 0.9, extra: Partial<ConfigEmpresa> = {}): ConfigEmpresa {
   const pais = p.fundador.pais;
@@ -211,6 +211,15 @@ export function decisionesIniciales(p: EstadoPartida): Accion[] {
       ];
     case 'aerolinea':
       return [{ tipo: 'area', empresaId: id, area: 'comercial', objetivo: 1 }];
+    case 'videojuegos':
+      return [{ tipo: 'area', empresaId: id, area: 'desarrollo', objetivo: 1 }];
+    case 'cine':
+      return [
+        { tipo: 'area', empresaId: id, area: 'produccion', objetivo: 1 },
+        { tipo: 'familia', empresaId: id, accion: { tipo: 'encargo', personas: 1 } },
+      ];
+    case 'noticias':
+      return [{ tipo: 'area', empresaId: id, area: 'periodistas', objetivo: 1 }];
   }
   return [];
 }

@@ -22,6 +22,7 @@ import { OperacionSuper } from '../familias/OperacionSuper';
 import { OperacionTurismo } from '../familias/OperacionTurismo';
 import { OperacionEducacion } from '../familias/OperacionEducacion';
 import { OperacionLogistica } from '../familias/OperacionLogistica';
+import { OperacionMedios } from '../familias/OperacionMedios';
 import { useJuego } from '../juego';
 
 export function nombreOperacion(e: Empresa): string {
@@ -64,11 +65,16 @@ export function nombreOperacion(e: Empresa): string {
       return e.rubro === 'colegio' ? 'Colegio y año lectivo' : 'Catálogo de cursos';
     case 'logistica':
       return e.rubro === 'aerolinea' ? 'Flota y rutas aéreas' : e.rubro === 'paqueteria' ? 'Centro, zonas y camionetas' : 'Flota y rutas';
+    case 'medios':
+      return e.rubro === 'noticias' ? 'Redacción y audiencia' : e.rubro === 'cine' ? 'Proyectos y estrenos' : 'Juegos y estudio';
   }
   return 'Operación';
 }
 
 const BAJADA_RUBRO: Partial<Record<Empresa['rubro'], string>> = {
+  videojuegos: 'Lo que se está haciendo, cuándo sale, cómo vende lo que salió y los encargos que bancan al estudio.',
+  cine: 'Guion, financiación, rodaje y estreno de cada proyecto, más el catálogo y las publicidades que bancan a la productora.',
+  noticias: 'Tu redacción, cuánta gente te lee, de qué vivís (publicidad, suscripciones, pauta) y cuánto te creen.',
   licencias: 'Qué construyen tus ingenieros, cuánto cobrás por licencia, mantenimiento y horas, y cómo van las instalaciones.',
   app: 'Qué construyen tus ingenieros, cuánto cobrás, cómo prueba la gente la app y cómo te ve la tienda.',
   alarmas: 'Tu cartera de abonados, lo que cobrás por instalar y por mes, tus ciudades y tu central. Lo que importa es cuántos se quedan.',
@@ -120,6 +126,7 @@ const BAJADA: Record<Empresa['familia'], string> = {
   turismo: 'Tus temporadas, tus precios y por dónde vendés.',
   educacion: 'Tus alumnos, tus docentes o tus cursos, y lo que cobrás.',
   logistica: 'Tus vehículos, por dónde andan, cuánto cobrás y cuánto te cuesta cada kilómetro.',
+  medios: 'Tus proyectos, lo que salió y lo que sigue rindiendo.',
 };
 
 export function Operacion() {
@@ -154,6 +161,7 @@ export function Operacion() {
       {e.operacion.tipo === 'turismo' && <OperacionTurismo e={e} />}
       {e.operacion.tipo === 'educacion' && <OperacionEducacion e={e} />}
       {e.operacion.tipo === 'logistica' && <OperacionLogistica e={e} />}
+      {e.operacion.tipo === 'medios' && <OperacionMedios e={e} />}
     </div>
   );
 }

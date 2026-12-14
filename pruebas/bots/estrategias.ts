@@ -32,6 +32,7 @@ import { costoApertura, costoExclusiva, datosPlataforma, envioMercado, esDeliver
 import { datosRubro as datosBiotec, etapaDe, gruposDe, MAX_CANDIDATOS, precioReferencia, propio, valorCandidato, velocidades } from '../../src/motor/familias/biotec';
 import { costoDeVidaHoy, costoDeVidaPleno, sueldoBrutoParaVivir } from '../../src/motor/fundador';
 import { costoAlta, horasDe, rutaAereaDatos, rutasAereasDatos, rutasCargaDatos } from '../../src/motor/familias/logistica';
+import { copiasPrimerAnio, generosDe, incentivoEsperado, lanzados, preventaPosible, proyectosActivos, precioSuscripcionReferencia, tamanoJuego, trabajoJuego, plataformaJuego, presupuestoJuego } from '../../src/motor/familias/medios';
 import { aplicarEnEstado, preverFundacion, type Accion, type ConfigEmpresa } from '../../src/motor/simulacion';
 import type { Empresa, EstadoOnline, EstadoPartida, PaisId, RubroId } from '../../src/motor/tipos';
 import { configEmpresa } from '../ayudas';
@@ -197,6 +198,9 @@ export function fundar(p: EstadoPartida, bot: Bot, pais: PaisId): boolean {
         : bot.rubro === 'cargas' || bot.rubro === 'paqueteria' || bot.rubro === 'aerolinea'
         ? // Arranca chico; si no alcanza, más barato (camiones usados, menos camionetas, el avión más chico).
           [...(pf.azar && bot.az.sig() < 0.3 ? [{ segmento: 'premium' as const }] : []), {}, { segmento: 'barato' }, { segmento: 'barato', aporte: -1 }]
+        : bot.rubro === 'videojuegos' || bot.rubro === 'cine' || bot.rubro === 'noticias'
+        ? // Arranca con lo que tiene; si no alcanza, algo más barato y poniendo casi todos los ahorros.
+          [{}, { segmento: 'barato' }, { segmento: 'barato', aporte: -1 }]
         : bot.rubro === 'colegio'
         ? // Jardín y primaria (casi siempre); el azaroso a veces arranca con el colegio completo. Si no alcanza, más barato.
           [...(pf.azar && bot.az.sig() < 0.3 ? [{ modelo: 'completo' }] : []), {}, { segmento: 'barato' }, { segmento: 'barato', aporte: -1 }]
@@ -443,6 +447,8 @@ function arrancar(p: EstadoPartida, bot: Bot, e: Empresa): void {
     educacionMensual(p, bot, e, 99, {}, true);
   } else if (o.tipo === 'logistica') {
     logisticaMensual(p, bot, e, 99, {}, true);
+  } else if (o.tipo === 'medios') {
+    mediosMensual(p, bot, e, 99, {}, true);
   } else if (o.tipo === 'servicios') {
     // Tarifas según el perfil; el azaroso prueba otra forma de cobrar y a veces se especializa.
     const f = pf.azar ? bot.az.entre(0.8, 1.3) : pf.precio;
@@ -486,6 +492,14 @@ function marketing(p: EstadoPartida, bot: Bot, e: Empresa, inicio = false): void
     marketingOnline(p, bot, e, canales, inicio);
     return;
   }
+  // Un estudio o una productora sin nada por salir no hace publicidad: se anuncia unos meses antes del lanzamiento.
+  if (o.tipo === 'medios' && e.rubro !== 'noticias') {
+    const porSalir = o.proyectos.some((x) => (x.estado === 'desarrollo' && e.rubro === 'videojuegos' && x.trabajoHecho > x.trabajoTotal * 0.7) || x.estado === 'post') || lanzados(o).some((x) => p.semana - x.semanaLanzamiento < 26);
+    if (!porSalir) {
+      for (const c of canales) if (e.marketing.presupuestos[c] > 0) hacer(p, bot, { tipo: 'presupuestoMarketing', empresaId: e.id, canal: c, monto: 0 });
+      return;
+    }
+  }
   // Una biotecnológica sin nada en el mercado solo va a congresos (que la conozcan médicos, fondos y farmacéuticas).
   if (o.tipo === 'biotec' && !o.candidatos.some((c) => c.estado === 'mercado' && !c.acuerdo)) {
     const congreso = Math.round(desdeUSD(p, e.pais, (e.pais === 'AR' ? 300 : 1000) * (pf.marketing / 0.06), 'servicios'));
@@ -500,7 +514,7 @@ function marketing(p: EstadoPartida, bot: Bot, e: Empresa, inicio = false): void
   // Una fábrica que trabaja para otras marcas casi no hace publicidad (alguna feria); con marca propia, algo más.
   // (una biotecnológica vende sobre todo con su propia fuerza de ventas: la publicidad es la mitad de lo de otros rubros)
   // (una consultora o agencia consigue clientes con sus socios: publicidad, poca)
-  const pesoRubro = o.tipo === 'super' ? 0.2 : o.tipo === 'ropa' ? 0.4 : o.tipo === 'industria' ? (o.modo === 'stock' ? 0.3 : 0.08) : o.tipo === 'biotec' ? 0.5 : o.tipo === 'servicios' || o.tipo === 'salud' ? 0.35 : o.tipo === 'hardware' ? (esElectronica(e) ? 1.2 : 0.8) : o.tipo === 'inmobiliaria' ? (esDesarrolladora(e) ? 0.3 : 0.05) : o.tipo === 'turismo' ? (o.hoteles.length > 0 ? 0.4 : 0.15) : o.tipo === 'educacion' ? (esColegio(e) ? 0.15 : 0.6) : o.tipo === 'logistica' ? (e.rubro === 'cargas' ? 0.1 : e.rubro === 'paqueteria' ? 0.25 : 0.4) : 1;
+  const pesoRubro = o.tipo === 'super' ? 0.2 : o.tipo === 'ropa' ? 0.4 : o.tipo === 'industria' ? (o.modo === 'stock' ? 0.3 : 0.08) : o.tipo === 'biotec' ? 0.5 : o.tipo === 'servicios' || o.tipo === 'salud' ? 0.35 : o.tipo === 'hardware' ? (esElectronica(e) ? 1.2 : 0.8) : o.tipo === 'inmobiliaria' ? (esDesarrolladora(e) ? 0.3 : 0.05) : o.tipo === 'turismo' ? (o.hoteles.length > 0 ? 0.4 : 0.15) : o.tipo === 'educacion' ? (esColegio(e) ? 0.15 : 0.6) : o.tipo === 'logistica' ? (e.rubro === 'cargas' ? 0.1 : e.rubro === 'paqueteria' ? 0.25 : 0.4) : o.tipo === 'medios' ? (e.rubro === 'cine' ? 0.15 : e.rubro === 'noticias' ? 0.4 : 0.5) : 1;
   // Piso para que te conozcan al arrancar: unos US$ 800 por mes (AR) o US$ 2.500 (EE.UU.), ajustado por perfil.
   const pisoUSD = (e.pais === 'AR' ? 800 : 2500) * (pf.marketing / 0.06) * pesoRubro;
   const piso = Math.round((pisoUSD / Math.max(1e-9, aUSD(p, e.pais, 100))) * 100);
@@ -752,6 +766,8 @@ export function mensual(p: EstadoPartida, bot: Bot): void {
     educacionMensual(p, bot, e, mesesCaja, carga, false);
   } else if (o.tipo === 'logistica') {
     logisticaMensual(p, bot, e, mesesCaja, carga, false);
+  } else if (o.tipo === 'medios') {
+    mediosMensual(p, bot, e, mesesCaja, carga, false);
   } else if (o.tipo === 'servicios') {
     // Gente de cada nivel según lo que piden los proyectos (con poca caja no se suma a nadie).
     // (sin despedir por un mes flojo: indemnizar y volver a buscar cuesta más que esperar el próximo proyecto)
@@ -1162,6 +1178,138 @@ function educacionMensual(p: EstadoPartida, bot: Bot, e: Empresa, mesesCaja: num
       }
     }
   }
+}
+
+function mediosMensual(p: EstadoPartida, bot: Bot, e: Empresa, mesesCaja: number, carga: Record<string, number>, inicio: boolean): void {
+  const pf = bot.perfil;
+  const o = e.operacion;
+  if (o.tipo !== 'medios') return;
+  const u = ultimos(e, 3);
+  const c = caja(e.libro);
+  const quiere = (id: string, n: number) => {
+    const a = area(e, id);
+    if (a.objetivo !== n) hacer(p, bot, { tipo: 'area', empresaId: e.id, area: id, objetivo: n });
+  };
+  if (e.rubro === 'noticias') {
+    if (inicio) {
+      const linea = pf.azar ? ['seria', 'equilibrada', 'sensacionalista'][Math.floor(bot.az.sig() * 3)] : pf.nombre === 'precioMinimo' ? 'sensacionalista' : pf.nombre === 'precioAlto' || pf.nombre === 'precioMaximo' ? 'seria' : o.linea;
+      fam(p, bot, e, { tipo: 'linea', linea });
+      if (pf.nombre === 'precioMaximo') fam(p, bot, e, { tipo: 'muro', muro: 'duro' });
+      else if (pf.nombre === 'precioAlto' || pf.inversores) fam(p, bot, e, { tipo: 'muro', muro: 'poroso' });
+      fam(p, bot, e, { tipo: 'precioSuscripcion', precio: precioSuscripcionReferencia(p, e) * Math.min(1.6, Math.max(0.6, pf.precio)) });
+      // La pauta oficial en la Argentina: la toman todos menos los que apuestan a la credibilidad (o al azar).
+      if (e.pais === 'AR' && (pf.azar ? bot.az.sig() < 0.5 : pf.nombre !== 'precioAlto' && pf.nombre !== 'precioMaximo')) fam(p, bot, e, { tipo: 'pautaOficial', activo: true });
+      const costo = sueldoArea(p, e, area(e, 'periodistas')) * 1.35;
+      quiere('periodistas', Math.max(0, Math.min(6, Math.floor((c / Math.max(1, costo * 12)) * pf.dotacion))));
+      return;
+    }
+    const per = area(e, 'periodistas');
+    const nPer = Math.max(per.objetivo, personas(per));
+    const costo = sueldoArea(p, e, per) * 1.35;
+    if (u.ebitda > 0 && mesesCaja > 4 && c > costo * 6 && bot.meses % 2 === 0) quiere('periodistas', nPer + Math.max(1, Math.round(nPer * 0.15 * pf.dotacion)));
+    else if (mesesCaja < 2.5 && u.ebitda < 0 && nPer > 1) quiere('periodistas', nPer - 1);
+    if (nPer >= 4 && area(e, 'audiencia').objetivo < Math.min(4, Math.floor(nPer / 5) + 1) && mesesCaja > 3) quiere('audiencia', Math.min(4, Math.floor(nPer / 5) + 1));
+    const comercial = o.audiencia > 80_000 ? Math.min(10, 1 + Math.floor(o.audiencia / 1_000_000)) : 0;
+    if (comercial !== area(e, 'comercial').objetivo && (comercial < area(e, 'comercial').objetivo || mesesCaja > 3)) quiere('comercial', comercial);
+    if (o.evento === 0 && o.audiencia > 200_000 && mesesCaja > 4 && bot.meses % 6 === 3 && pf.nombre !== 'ahorrador') fam(p, bot, e, { tipo: 'evento' });
+    const ref = precioSuscripcionReferencia(p, e) * Math.min(1.6, Math.max(0.6, pf.precio));
+    if (Math.abs(ref / Math.max(1, o.precioSuscripcion) - 1) > 0.1) fam(p, bot, e, { tipo: 'precioSuscripcion', precio: ref });
+    // Con audiencia grande y lectores que confían, el sensato prueba el muro poroso.
+    if (o.muro === 'gratis' && pf.expandir && o.audiencia > 1_000_000 && o.credibilidad > 60 && bot.meses % 12 === 0) fam(p, bot, e, { tipo: 'muro', muro: 'poroso' });
+    return;
+  }
+  if (e.rubro === 'cine') {
+    const activos = proyectosActivos(o);
+    const enMarcha = activos.filter((x) => x.estado === 'rodaje' || x.estado === 'post' || x.estado === 'financiacion').length;
+    // Publicidades y videos para empresas: la base que banca la productora entre proyecto y proyecto.
+    const publi = pf.nombre === 'precioMaximo' ? 0 : pf.nombre === 'ahorrador' || e.modelo === 'encargo' ? 2 : mesesCaja < 4 ? 2 : pf.inversores && mesesCaja > 10 ? 0 : 1;
+    if (publi !== o.encargo) fam(p, bot, e, { tipo: 'encargo', personas: publi });
+    // El fundador produce y escribe: queda libre para los guiones.
+    quiere('produccion', Math.min(4, enMarcha) + publi);
+    if (activos.length >= 2 && pf.expandir && mesesCaja > 6) quiere('ventas', 1);
+    else if (mesesCaja < 2 && u.ebitda < 0) quiere('ventas', 0);
+    for (const x of activos.filter((y) => y.estado === 'financiacion')) {
+      const oferta = o.ofertas.find((y) => y.proyectoId === x.id);
+      const prev = preventaPosible(p, e, o, x);
+      const preventa = pf.nombre === 'agresivo' ? prev * 0.5 : prev;
+      const propio = x.presupuesto * (1 - preventa * 0.9) - x.gastado;
+      const ceder = pf.nombre !== 'precioMaximo';
+      const neto = propio - (ceder ? incentivoEsperado(e, x, 0) * 0.85 : 0);
+      const socio = Math.min(0.8, Math.max(0, 1 - (c * (pf.nombre === 'agresivo' ? 0.9 : 0.6)) / Math.max(1, neto)));
+      const independiente = pf.nombre === 'agresivo' || pf.azar || pf.nombre === 'precioAlto' || pf.nombre === 'precioMaximo';
+      if (oferta && (e.modelo === 'encargo' || !independiente || socio >= 0.8)) {
+        fam(p, bot, e, { tipo: 'aceptarEncargo', proyectoId: x.id });
+        continue;
+      }
+      if (e.modelo === 'encargo' && !independiente && bot.meses % 6 !== 0) continue;
+      const estreno = pf.azar ? (bot.az.sig() < 0.5 ? 'salas' : 'plataforma') : e.cliente === 'salas' ? 'salas' : 'plataforma';
+      fam(p, bot, e, { tipo: 'rodar', proyectoId: x.id, preventa, socio, estreno, cederIncentivo: ceder });
+    }
+    for (const x of activos.filter((y) => y.estado === 'post' && y.festival === 'no' && y.estimada >= 66)) if (pf.nombre !== 'ahorrador' && mesesCaja > 2) fam(p, bot, e, { tipo: 'festival', proyectoId: x.id });
+    const tope = pf.nombre === 'ahorrador' ? 1 : pf.nombre === 'agresivo' || pf.inversores ? 4 : 2;
+    const enDes = activos.filter((x) => x.estado === 'desarrollo').length;
+    if (activos.length < tope && enDes === 0 && mesesCaja > (activos.length === 0 ? 1 : 5)) {
+      const gs = generosDe(e);
+      const g = pf.azar ? gs[Math.floor(bot.az.sig() * gs.length)] : [...gs].sort((a, b) => (b.plataformas ?? 1) * (e.cliente === 'salas' ? (b.taquilla ?? 1) : 1) / (b.costo ?? 1) - (a.plataformas ?? 1) * (e.cliente === 'salas' ? (a.taquilla ?? 1) : 1) / (a.costo ?? 1))[0];
+      const grande = lanzados(o).length >= 2 && o.prestigio > 55 && mesesCaja > 10;
+      // Se arranca con un documental (barato); una película cuando ya hay algo hecho y caja; una serie, solo con prestigio.
+      const formato = pf.nombre === 'ahorrador' || lanzados(o).length === 0 || e.segmento === 'barato' ? 'documental' : grande && (pf.nombre === 'agresivo' || pf.inversores) ? 'serie' : 'pelicula';
+      fam(p, bot, e, { tipo: 'nuevaProduccion', formato, genero: g.id, estreno: e.cliente === 'salas' ? 'salas' : 'plataforma' });
+    }
+    if (enDes >= 2 && mesesCaja > 6) quiere('desarrollo', Math.min(4, Math.max(area(e, 'desarrollo').objetivo, enDes)));
+    else if (enDes === 0 && area(e, 'desarrollo').objetivo > 1 && mesesCaja < 6) quiere('desarrollo', 1);
+    return;
+  }
+  // Videojuegos.
+  const dev = area(e, 'desarrollo');
+  const costoDev = sueldoArea(p, e, dev) * 1.35;
+  if (inicio) {
+    // La gente que la caja banca un año y pico (si no alcanza, el fundador hace el juego solo).
+    const posibles = Math.floor(c / Math.max(1, costoDev * 14));
+    quiere('desarrollo', Math.min(4, Math.round(posibles * pf.dotacion)));
+    return;
+  }
+  const enDev = o.proyectos.filter((x) => x.estado === 'desarrollo');
+  const nDev = Math.max(dev.objetivo, personas(dev));
+  // Gente para terminar lo que hay en un año (más los que están por encargo).
+  const restante = enDev.reduce((s, x) => s + Math.max(0, x.trabajoTotal * (1 + x.pulido) - x.trabajoHecho), 0);
+  const meta = Math.ceil((restante / 48) * pf.dotacion + o.encargo);
+  if (meta > nDev && mesesCaja > 5 && c > costoDev * 8) quiere('desarrollo', Math.min(nDev + Math.max(1, Math.round(nDev * 0.2)), meta));
+  else if ((mesesCaja < 2 && u.ebitda < 0 && nDev > 1) || (meta < nDev * 0.6 && nDev > 2)) quiere('desarrollo', nDev - 1);
+  // Comunidad y soporte: cuando hay un estudio de verdad (o un juego que vende); el que está solo contesta él.
+  const vende = lanzados(o).some((x) => x.ingresosTotales > costoDev * 6);
+  ajustarArea(p, bot, e, 'comunidad', carga.comunidad ?? 0, 0, nDev >= 3 || vende ? (mesesCaja > 2 ? 40 : Math.max(0, personas(area(e, 'comunidad')))) : 0);
+  // Trabajo por encargo para bancar la caja (el ahorrador siempre; el resto cuando aprieta).
+  // (solo, el fundador alterna: cuando no queda caja, hace encargos hasta juntar algo)
+  const enc = e.modelo === 'encargo' || pf.nombre === 'ahorrador' ? Math.max(1, Math.round(nDev * 0.4)) : mesesCaja < 4 && !pf.inversores ? Math.max(nDev === 0 && mesesCaja < 2.5 ? 1 : 0, Math.round(nDev * 0.5)) : 0;
+  if (enc !== o.encargo && (enc > o.encargo || mesesCaja > 5)) fam(p, bot, e, { tipo: 'encargo', personas: enc });
+  for (const x of enDev) {
+    const progreso = x.trabajoHecho / Math.max(1, x.trabajoTotal);
+    if (progreso > 0.8 && x.pulido === 0 && mesesCaja > 5 && (pf.nombre === 'sensato' || pf.nombre === 'precioAlto' || pf.nombre === 'precioMaximo')) fam(p, bot, e, { tipo: 'pulir', proyectoId: x.id, pulido: 0.15 });
+    if (mesesCaja < 1.5 && progreso >= 0.85) fam(p, bot, e, { tipo: 'lanzarYa', proyectoId: x.id });
+    if (progreso > 0.5 && x.estimada < 38 && x.financiacion === 'propia' && pf.nombre === 'sensato' && x.formato !== 'mini') fam(p, bot, e, { tipo: 'cancelar', proyectoId: x.id });
+    if (x.precio === 1 && pf.precio !== 1) fam(p, bot, e, { tipo: 'precioJuego', proyectoId: x.id, precio: pf.azar ? bot.az.entre(0.7, 1.3) : Math.min(1.5, Math.max(0.6, pf.precio)) });
+  }
+  // Rebajas cada tanto en los juegos pagos que ya no están en su pico.
+  for (const x of lanzados(o)) if (x.modelo === 'pago' && x.rebaja === 0 && p.semana - x.semanaLanzamiento > 20 && bot.meses % 3 === 0 && pf.nombre !== 'precioMaximo') fam(p, bot, e, { tipo: 'rebaja', proyectoId: x.id });
+  // Un juego nuevo cuando no queda nada en desarrollo (o, el que expande, uno más cuando sobra caja).
+  const tope = pf.nombre === 'ahorrador' ? 1 : pf.nombre === 'agresivo' || pf.inversores ? 3 : 2;
+  if (enDev.length === 0 || (pf.expandir && enDev.length < tope && mesesCaja > 14 && u.ebitda > 0)) {
+    const exitos = lanzados(o).filter((x) => x.critica >= 72).sort((a, b) => b.ingresosTotales - a.ingresosTotales);
+    const gs = generosDe(e);
+    const mejor = exitos[0];
+    const plataforma = e.cliente;
+    const modelo = e.modelo === 'gratis' ? 'gratis' : 'pago';
+    let tamano = mejor && mesesCaja > 12 && pf.nombre !== 'ahorrador' ? (tamanoJuego(mejor.formato).id === 'chico' ? 'mediano' : tamanoJuego(mejor.formato).id) : 'chico';
+    if (tamano === 'mediano' && c < presupuestoJuego(p, e, tamanoJuego('mediano'), plataformaJuego(plataforma)) * 2.5) tamano = 'chico';
+    // Sin equipo ni caja para un año, uno chiquito (el primero de casi todos los estudios).
+    if (tamano === 'chico' && nDev < 2 && (o.experiencia < 1 || c < costoDev * 12)) tamano = 'mini';
+    const genero = mejor && !pf.azar ? mejor.genero : pf.azar ? gs[Math.floor(bot.az.sig() * gs.length)].id : [...gs].filter((g) => modelo !== 'gratis' || g.gratisBueno).sort((a, b) => b.demanda * (1 - 0.35 * b.saturacion) - a.demanda * (1 - 0.35 * a.saturacion))[bot.meses % 2]?.id ?? gs[0].id;
+    const costoAnio = presupuestoJuego(p, e, tamanoJuego(tamano), plataformaJuego(plataforma)) + costoDev * trabajoJuego(tamanoJuego(tamano), plataformaJuego(plataforma)) / 4.33;
+    const editora = (pf.nombre === 'ahorrador' || pf.nombre === 'precioMinimo' || c < costoAnio * 0.8) && (o.experiencia > 0 || tamano === 'chico') && o.prestigio >= 30;
+    fam(p, bot, e, { tipo: 'nuevoJuego', tamano, genero, plataforma, modelo, editora, secuelaDe: mejor && !pf.azar ? mejor.id : undefined });
+  }
+  void copiasPrimerAnio;
 }
 
 function logisticaMensual(p: EstadoPartida, bot: Bot, e: Empresa, mesesCaja: number, carga: Record<string, number>, inicio: boolean): void {

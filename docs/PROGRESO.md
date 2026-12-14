@@ -721,6 +721,43 @@ Familia nueva `logistica` (`src/motor/familias/logistica.ts`), con tres rubros q
   avión, frecuencias, precio y el trámite del certificado. Escenas nuevas: playa de camiones, centro de
   distribución y aeropuerto.
 
+### Parte 4 — medios: videojuegos, cine y series, medio de noticias (2026-12-14)
+
+Familia nueva `medios` (`src/motor/familias/medios.ts`), con tres rubros que son solo datos
+(`src/datos/rubros/videojuegos.ts`, `cine.ts`, `noticias.ts`) y 16 eventos propios (`src/datos/eventos/medios.ts`).
+
+- **Videojuegos:** cada juego se hace con el equipo durante meses (semanas-persona según tamaño y plataforma) y casi
+  siempre se alarga. Su calidad real no se sabe hasta que sale: el equipo ve una estimación con margen de error que
+  se achica con el avance. Se puede pulir (más trabajo, más calidad) o lanzar antes (sale con errores). Las ventas
+  son un pico de semanas y una cola larga; la tienda se queda el 30%; rebajas a mitad de precio con espera entre
+  una y otra; temporada fuerte a fin de año. Gratis con compras: jugadores que se van yendo, ingreso y servidores
+  por jugador. Una editora adelanta la plata en hitos y se cobra de las ventas. Los éxitos dan secuelas. Para
+  bancarse: trabajos por encargo para otros estudios. Tamaño nuevo "juego chiquito" (el primero de casi todos).
+- **Cine y series:** guion → financiación (preventas a otros países, socio coproductor con honorario de producción,
+  incentivo del Estado que se cobra un año después o que el banco adelanta al 85%, o el encargo de una plataforma
+  que paga costo más margen) → rodaje (se puede pasar de presupuesto) → posproducción → estreno en salas (taquilla
+  que se apaga en 12 semanas, a la productora le llega ~40%) o en plataforma → venta de derechos y catálogo que se
+  revende años. Festivales. Entre proyecto y proyecto, la productora vive de **publicidades y videos para
+  empresas** (agregado en la calibración: sin eso ninguna productora chica llegaba a su primer estreno).
+- **Medio de noticias:** periodistas que publican notas; la audiencia sale de la gente que lee noticias online,
+  repartida contra los sitios rivales y los grandes diarios (con rendimientos decrecientes por cantidad de notas);
+  buscadores y redes cambian sin aviso (los boletines amortiguan). Publicidad automática que paga muy poco por
+  página (en la Argentina, unas siete veces menos) y venta directa con vendedores. Muro poroso o cerrado y
+  suscripciones con bajas. Credibilidad que sube despacio y baja rápido; línea seria, equilibrada o escandalosa
+  (más tráfico, menos credibilidad, más juicios). Eventos con auspiciantes. **Pauta oficial** (solo Argentina):
+  plata fija todos los meses que cuesta credibilidad.
+- Trasfondo nuevo "Trabajaste en medios y videojuegos" y conocimiento de medios (formato de guardado versión 16).
+- Calibración (bots a 10 años, 2 semillas, 6 perfiles): al principio el cine no vendía nunca, el diario quebraba
+  en meses y los estudios de juegos se morían haciendo un juego de tres años con una sola persona. Se bajó el
+  documental a US$ 180.000, el fundador de una productora produce (y escribe en sus ratos libres), se sumaron las
+  publicidades, el juego chiquito y la pauta oficial, y se bajaron los costos fijos del diario. Del otro lado, un
+  diario en EE. UU. llegaba a 400 millones por año en diez años: los grandes diarios ahora pesan como redacciones
+  enormes y más notas rinden cada vez menos. Resultado: juegos y cine muy de éxito o fracaso (de quebrar a decenas
+  de millones según la semilla); noticias en EE. UU. de 0,4 a 6 millones por año; en la Argentina un medio digital
+  es un negocio chico y difícil (25 a 30 mil dólares por año).
+- Pantallas "Juegos y estudio", "Proyectos y estrenos" y "Redacción y audiencia". Escenas nuevas: estudio de
+  juegos, oficina de productora / set de filmación y redacción.
+
 ## Fase 3 — Más rubros, tanda B (terminada el 2026-12-13)
 
 Plan (un commit por parte): 1) consultoras y agencias (consultora, agencia de publicidad, software a medida);

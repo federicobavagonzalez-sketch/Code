@@ -32,6 +32,7 @@ it.runIf(process.env.DIAG === '1')('diagnóstico', () => {
       hist = e.historial.length;
       mensual(p, bot);
       if (process.env.MESES) console.log(`mes ${hist} · caja ${Math.round(aUSD(p, e.pais, e.libro.saldos.caja))} · ${JSON.stringify(familiaDe(e).indicadores(p, e))} · equipo ${e.equipo.areas.map((x) => `${x.id} ${x.personas.length}/${x.objetivo}`).join(' ')}`);
+      if (process.env.MESES && process.env.DETALLE && e.operacion.tipo === 'medios') console.log('   ', e.operacion.proyectos.map((x) => `${x.nombre} ${x.estado} ${Math.round(x.trabajoHecho)}/${Math.round(x.trabajoTotal)} fase ${x.semanasFase} gast ${Math.round(aUSD(p, e.pais, x.gastado))}/${Math.round(aUSD(p, e.pais, x.presupuesto))}`).join(' | '), '· rech', bot.rechazos.slice(-3).join(' | '));
     }
     if ((s + 1) % 52 === 0) {
       const mov = sumarMovimientos(e.historial.slice(-12));

@@ -1,7 +1,7 @@
 // Tipos de los archivos de datos. Solo describen la forma de los datos: no hay lógica acá.
 
 export type PaisId = 'AR' | 'US';
-export type FamiliaId = 'software' | 'hogar' | 'gastronomia' | 'comercio' | 'online' | 'industria' | 'biotec' | 'servicios' | 'salud' | 'fintech' | 'plataformas' | 'hardware' | 'inmobiliaria' | 'turismo' | 'educacion' | 'logistica';
+export type FamiliaId = 'software' | 'hogar' | 'gastronomia' | 'comercio' | 'online' | 'industria' | 'biotec' | 'servicios' | 'salud' | 'fintech' | 'plataformas' | 'hardware' | 'inmobiliaria' | 'turismo' | 'educacion' | 'logistica' | 'medios';
 export type RubroId =
   | 'saas'
   | 'licencias'
@@ -38,7 +38,10 @@ export type RubroId =
   | 'cursosOnline'
   | 'cargas'
   | 'paqueteria'
-  | 'aerolinea';
+  | 'aerolinea'
+  | 'videojuegos'
+  | 'cine'
+  | 'noticias';
 export type Segmento = 'barato' | 'intermedio' | 'premium';
 export type Habilidad = 'tecnica' | 'ventas' | 'gestion' | 'finanzas' | 'liderazgo';
 export type MonedaId = 'ARS' | 'USD';
@@ -125,7 +128,18 @@ export type PuestoId =
   | 'choferReparto'
   | 'tripulante'
   | 'tecnicoAeronautico'
-  | 'agenteAeropuerto';
+  | 'agenteAeropuerto'
+  | 'desarrolladorJuegos'
+  | 'communityManager'
+  | 'directorCreativo'
+  | 'guionista'
+  | 'productorAudiovisual'
+  | 'agenteVentasCine'
+  | 'productorEjecutivo'
+  | 'periodista'
+  | 'vendedorPublicidad'
+  | 'especialistaAudiencia'
+  | 'directorPeriodistico';
 
 export interface DatosCiudad {
   id: string;
@@ -166,7 +180,7 @@ export interface DatosPais {
   /** Volatilidad de la economía (1 = normal; más alto = crisis más frecuentes y fuertes). */
   volatilidad: number;
   /** Precios locales relativos a EE. UU., en dólares (servicios, comida, software, alquileres, obras y ropa). */
-  nivelPrecios: { servicios: number; gastronomia: number; software: number; alquileres: number; obras: number; indumentaria: number; consumo: number; salud: number; turismo: number; educacion: number; logistica: number };
+  nivelPrecios: { servicios: number; gastronomia: number; software: number; alquileres: number; obras: number; indumentaria: number; consumo: number; salud: number; turismo: number; educacion: number; logistica: number; medios: number };
   /** Cuánto más caro (en dólares) sale un bien importado por impuestos y fletes. */
   recargoImportados: number;
   impuestos: {
@@ -1519,7 +1533,7 @@ export interface DatosRubroGastronomia extends DatosRubroBase {
 
 // ---------- Eventos ----------
 
-export type TipoPrecioDato = 'servicios' | 'gastronomia' | 'software' | 'alquileres' | 'obras' | 'salud' | 'turismo' | 'educacion' | 'logistica';
+export type TipoPrecioDato = 'servicios' | 'gastronomia' | 'software' | 'alquileres' | 'obras' | 'salud' | 'turismo' | 'educacion' | 'logistica' | 'medios';
 
 /** Un monto del evento: dólares de referencia convertidos al país, o una parte de las ventas del mes. */
 export interface DatoMonto {
@@ -2303,6 +2317,145 @@ export interface DatosRubroLogistica extends DatosRubroBase {
   certificado?: { costoUSD: Record<PaisId, number>; semanas: Record<PaisId, number> };
   /** Horas por mes que se pagan de cada avión alquilado con tripulación aunque no vuele. */
   acmiHorasMinimasMes?: number;
+  mercadoUSD: number;
+  calidadCompetidores: [number, number];
+}
+
+// ---------- Medios, entretenimiento y videojuegos (Fase 3, tanda C) ----------
+
+/** Un género: de juegos o de películas y series. */
+export interface DatosGeneroMedios {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  /** Cuánta gente lo compra o lo mira respecto de un género promedio (1). */
+  demanda: number;
+  /** Cuántos títulos parecidos salen (0 casi ninguno, 1 muchísimos): baja la parte de cada uno. */
+  saturacion: number;
+  /** Crecimiento por año del género (se frena: como mucho se duplica). */
+  tendencia: number;
+  /** Cuánto se mueve la calidad final alrededor de lo esperado (más alto = más imprevisible). */
+  azar: number;
+  /** Videojuegos: el gratis con compras funciona (multijugador, casual). */
+  gratisBueno?: boolean;
+  /** Cine: cuánto lleva a la gente a las salas, cuánto les interesa a las plataformas y a los festivales. */
+  taquilla?: number;
+  plataformas?: number;
+  prestigio?: number;
+  /** Cine: presupuesto respecto del promedio del formato (el terror es barato, la acción cara). */
+  costo?: number;
+}
+
+export interface DatosTamanoJuego {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  /** Persona-semanas de desarrollo (programadores y artistas) que se planean. */
+  trabajo: number;
+  /** Lo que se paga afuera: música, arte tercerizado, voces, licencias, pruebas (dólares). */
+  externoUSD: number;
+  precioUSD: number;
+  /** Copias que vende en el primer año un juego de calidad 60, en PC, de un género promedio y sin publicidad fuerte. */
+  copiasBase: number;
+}
+
+export interface DatosPlataformaJuego {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  /** Lo que se queda la tienda de cada venta. */
+  comision: number;
+  /** Cuánto vende respecto de PC. */
+  ventas: number;
+  /** Trabajo extra (adaptar controles, certificar) sobre el planeado. */
+  trabajoExtra: number;
+  /** Kits de desarrollo y certificación (dólares). */
+  costoUSD: number;
+  /** Precio respecto del de PC (en el celular se paga mucho menos). */
+  precio: number;
+}
+
+export interface DatosFormatoAudiovisual {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  /** Presupuesto de producción típico (dólares de EE. UU.). */
+  presupuestoUSD: number;
+  /** Persona-semanas de guion y desarrollo. */
+  desarrollo: number;
+  semanasRodaje: number;
+  semanasPost: number;
+  /** Lo que paga una plataforma por los derechos, en veces el presupuesto, para calidad 60. */
+  derechos: number;
+  /** Taquilla bruta total en EE. UU. con calidad 60 y un género promedio (dólares); 0 si no va a salas. */
+  taquillaUSD: number;
+  /** Parte del presupuesto que se puede vender por adelantado en otros países. */
+  preventaMax: number;
+}
+
+export interface DatosLineaEditorial {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  /** Cuánto tráfico atrae respecto de la equilibrada. */
+  trafico: number;
+  /** Lo que suma o resta a la calidad de lo que publicás. */
+  calidad: number;
+  /** Cuánto pagan los anunciantes respecto de lo normal (las marcas evitan lo escandaloso). */
+  cpm: number;
+  /** Notas por periodista respecto de la equilibrada. */
+  notas: number;
+  /** Riesgo de juicios por difamación (por semana, base). */
+  riesgoJuicio: number;
+}
+
+export interface DatosMuroPago {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  /** Lectores que se quedan respecto de sin muro. */
+  audiencia: number;
+  /** Parte de los lectores fieles que se suscribe por mes (con precio de referencia). */
+  conversion: number;
+  /** Páginas con publicidad respecto de sin muro. */
+  publicidad: number;
+}
+
+export interface DatosRubroMedios extends DatosRubroBase {
+  tipo: 'videojuegos' | 'cine' | 'noticias';
+  ajusteSegmento: Record<Segmento, { precio: number; costo: number; calidadEsperada: number }>;
+  generos?: DatosGeneroMedios[];
+  // --- Videojuegos ---
+  tamanos?: DatosTamanoJuego[];
+  plataformas?: DatosPlataformaJuego[];
+  /** Gratis con compras: jugadores por cada copia que se vendería pagando, ingreso y servidor por jugador activo por semana, retención semanal. */
+  gratis?: { jugadoresPorCopia: number; ingresoJugadorSemanaUSD: number; servidorJugadorSemanaUSD: number; retencionSemanal: number };
+  /** Editora: parte del presupuesto que adelanta, su parte de los ingresos hasta recuperar y después, y cuánto empuja el lanzamiento. */
+  editora?: { adelanto: number; parteHastaRecuperar: number; parteDespues: number; empuje: number };
+  /** Trabajo por encargo: lo que se cobra por semana por desarrollador (dólares, según el país) y cuántos pide el mercado como mucho. */
+  encargoSemanaUSD?: Record<PaisId, number>;
+  /** Noticias: pauta oficial por mes en dólares (fijo más una parte por lector); falta en los países donde casi no hay. */
+  pautaOficialUSD?: Partial<Record<PaisId, { fijo: number; porLector: number }>>;
+  encargoMaximo?: number;
+  // --- Cine y series ---
+  formatos?: DatosFormatoAudiovisual[];
+  /** Incentivo fiscal: parte del gasto que devuelve el Estado y semanas que tarda en pagarlo después del rodaje. */
+  incentivo?: Record<PaisId, { parte: number; semanas: number }>;
+  /** Encargo de una plataforma: margen sobre el costo que te pagan. */
+  margenEncargo?: number;
+  /** Taquilla del país respecto de la de EE. UU. */
+  mercadoPais?: Record<PaisId, number>;
+  // --- Noticias ---
+  /** Personas por mes que leen noticias online en el país (en el idioma del medio). */
+  lectoresPais?: Record<PaisId, number>;
+  /** Precio por mil páginas vistas de la publicidad automática (dólares de referencia: se ajustan al nivel de precios del país). */
+  cpmUSD?: Record<PaisId, number>;
+  /** Suscripción digital de referencia por mes (dólares de referencia, como el precio de la publicidad). */
+  suscripcionMesUSD?: Record<PaisId, number>;
+  lineas?: DatosLineaEditorial[];
+  muros?: DatosMuroPago[];
+  /** Notas por semana de un periodista con la línea equilibrada. */
+  notasPorPeriodista?: number;
   mercadoUSD: number;
   calidadCompetidores: [number, number];
 }

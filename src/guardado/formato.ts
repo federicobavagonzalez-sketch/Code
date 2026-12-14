@@ -172,6 +172,16 @@ export const MIGRACIONES: Record<number, (x: Objeto) => Objeto> = {
     }
     return x;
   },
+  // 15 → 16 (Fase 3 tanda C, medios): conocimiento de medios.
+  15: (x) => {
+    const f = x.fundador as Objeto | undefined;
+    const con = f?.conocimiento as Objeto | undefined;
+    if (f && con && typeof con.medios !== 'number') {
+      const t = TRASFONDOS.find((y) => y.id === f.trasfondo);
+      con.medios = t?.conocimiento.medios ?? 15;
+    }
+    return x;
+  },
 };
 
 export function migrar(datos: Record<string, unknown>, hasta = VERSION_FORMATO, migraciones = MIGRACIONES): Record<string, unknown> {

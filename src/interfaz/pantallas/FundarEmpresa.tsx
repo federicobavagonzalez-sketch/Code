@@ -53,6 +53,9 @@ const QUE_TIENE: Partial<Record<RubroId, string>> = {
   cargas: 'Transporte de cargas con camiones: cada camión trabaja en una ruta, va con carga y vuelve con lo que consiga (o vacío). Vivís de viajes sueltos que se cotizan en las bolsas de cargas y de contratos con empresas que te aseguran viajes todas las semanas. El gasoil, los peajes, las cubiertas y el chofer se pagan lleno o vacío. Clave: que los camiones no estén parados ni vuelvan vacíos, y cuidarlos para que no se rompan en la ruta.',
   paqueteria: 'Envíos de paquetes para tiendas online: un centro de distribución que clasifica lo que entra y camionetas que reparten por zonas de la ciudad. Cada parada es un paquete: donde hay muchos por cuadra, la camioneta rinde; en las afueras, no. En los picos (Hot Sale, Cyber Monday, fin de año) entra el doble. Clave: entregar a tiempo (las tiendas grandes exigen 95%), llenar las camionetas y aguantar los picos sin pagar flota ociosa el resto del año.',
   aerolinea: 'Una aerolínea chica: arrancás con un avión alquilado con tripulación (caro por hora, pero sin trámites) y una ruta. El pasaje se cobra semanas antes de volar, el asiento vacío no se recupera y el avión cuesta lo mismo lleno que vacío. Con los años podés sacar el certificado propio y tener aviones con tu gente, mucho más baratos por hora. Clave: elegir rutas con pasajeros, llenar los aviones arriba del 80% y aguantar el combustible y las low cost.',
+  videojuegos: 'Un estudio de videojuegos: arrancás vos solo o con poca gente haciendo un juego chiquito, que tarda meses y siempre se atrasa. Su calidad recién se sabe cuando sale: la crítica y el público deciden si fue un éxito o pasó desapercibido. Las ventas son un pico de semanas y una cola larga; la tienda se queda con el 30%. Para bancarte mientras tanto: trabajos por encargo para otros estudios o una editora que adelanta la plata a cambio de buena parte de lo que venda. Clave: aguantar hasta el primer éxito y hacerle una secuela.',
+  cine: 'Una productora de cine y series: cada proyecto pasa por el guion, la búsqueda de la plata (ventas por adelantado a otros países, un socio, el incentivo del Estado o el encargo de una plataforma), el rodaje (que suele pasarse de presupuesto), la posproducción y el estreno. Entre proyecto y proyecto, la productora vive de hacer publicidades. Lo estrenado sigue rindiendo años en el catálogo. Clave: no quedarte sin caja en la mitad de un rodaje.',
+  noticias: 'Un medio de noticias digital: periodistas que publican, lectores que llegan por buscadores y redes (que cambian sin aviso) y publicidad que paga muy poco por página. Podés poner un muro de pago, vender avisos directo a las marcas o (en la Argentina) aceptar pauta oficial. La credibilidad tarda años en ganarse y se pierde en una semana. Clave: crecer la audiencia sin dejar de ser creíble.',
   ropa: 'Un local a la calle con vidriera, vendedores y una colección que hay que encargar meses antes sin saber si va a gustar. Lo que no se vende se rebaja y lo que sobra se liquida. Clave: acertar con la moda, comprar la cantidad justa y rebajar a tiempo.',
 };
 
@@ -467,6 +470,12 @@ export function FundarEmpresa() {
                 ? 'Repartís en esta ciudad: importan cuántos hogares compran online, los sueldos y el alquiler del centro de distribución.'
               : rubro === 'aerolinea'
                 ? 'Es donde está tu base y tus oficinas: las rutas salen de los aeropuertos de todo el país.'
+              : rubro === 'videojuegos'
+                ? 'Vendés al mundo entero por las tiendas digitales: la ciudad solo cambia los sueldos y lo que cuesta la oficina.'
+              : rubro === 'cine'
+                ? 'Es donde está la productora: importan los sueldos y los alquileres. Las películas se venden a plataformas y distribuidores de todo el mundo.'
+              : rubro === 'noticias'
+                ? 'Es donde está la redacción: importan los sueldos de los periodistas. Te leen por internet en todo el país.'
               : rubro === 'climatizacion'
               ? 'Importan el calor y cuántas casas tienen aire. Más calor, más trabajo (y más temporada).'
               : rubro === 'restaurante' || rubro === 'comidaRapida'

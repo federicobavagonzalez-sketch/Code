@@ -464,3 +464,7 @@ details.desplegable[open] summary { margin-bottom: 8px; }
 .camino .paso.actual .nombre, .camino .paso.hecho .nombre { color: var(--tinta-2); }
 .camino .paso.actual .nombre { color: var(--tinta); font-weight: 650; }
 .lista-simple { list-style: none; margin: 0; padding: 0; }
+/* Medios: los tres datos de la redacción */
+.dato-medios { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--borde, #e3e3e3); border-radius: 10px; }
+.dato-medios .num.grande { font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
+.dato-medios .num.grande .explicable { font-size: inherit; font-weight: inherit; }
