@@ -1,0 +1,108 @@
+// Rubro C4 — Casa de fotos (época: 1980 a ~2008, la matan las cámaras digitales).
+// Valores de referencia: EE. UU., en dólares de 2026. El motor los adapta al país y a la época.
+
+import type { DatosRubroFotos } from '../tipos';
+
+export const RUBRO_FOTOS: DatosRubroFotos = {
+  id: 'fotos',
+  familia: 'comercio',
+  nombre: 'Casa de fotos',
+  nicho: 'Revelado de rollos, copias y fotos carnet',
+  descripcion:
+    'La gente trae los rollos de las vacaciones y se lleva las copias. La máquina de revelado es cara y marca cuánto podés hacer; "en 1 hora" atrae clientes pero exige no atrasarse en enero. Vendés rollos, fotos carnet y, cuando llegan las cámaras digitales, podés pasarte a imprimir fotos digitales... o quedarte revelando lo que queda.',
+  modelos: [{ id: 'local', nombre: 'Local con laboratorio', descripcion: 'Revelado y copias, venta de rollos y fotos carnet.' }],
+  clientes: [
+    { id: 'familias', nombre: 'Familias y turistas', descripcion: 'Rollos de las vacaciones, cumpleaños y fiestas. Vuelven si las copias salen bien y a tiempo.' },
+  ],
+  elasticidad: { barato: -2.0, intermedio: -1.4, premium: -0.8 },
+  pesoSegmento: { barato: 0.4, intermedio: 0.45, premium: 0.15 },
+  sensibilidad: { economia: 0.35, tasas: 0, tipoDeCambio: 0.3, modas: 0.2 },
+  canales: [
+    {
+      id: 'vidriera',
+      nombre: 'Vidriera y promociones',
+      descripcion: 'Un rollo de regalo con cada revelado, segundo juego de copias gratis.',
+      costoPorContactoUSD: 0.06,
+      techo: 0.5,
+      demora: 1,
+      construyeMarca: 0.8,
+      nivelPrecio: 'servicios',
+    },
+    {
+      id: 'escuelas',
+      nombre: 'Escuelas y eventos',
+      descripcion: 'Fotos de egresados, actos y cumpleaños: trae clientes que vuelven.',
+      costoPorContactoUSD: 0.12,
+      techo: 0.3,
+      demora: 2,
+      construyeMarca: 0.7,
+      nivelPrecio: 'servicios',
+    },
+    {
+      id: 'radio',
+      nombre: 'Radio y diario del barrio',
+      descripcion: 'Avisos en medios locales: tiene sentido con varios locales.',
+      costoPorContactoUSD: 0.04,
+      techo: 0.6,
+      demora: 3,
+      construyeMarca: 1.1,
+      nivelPrecio: 'servicios',
+    },
+  ],
+  cargos: [
+    { id: 'producto', nombre: 'Jefe de laboratorio', puesto: 'gerenteOperaciones', habilidad: 'tecnica', descripcion: 'Calibra la máquina, cuida los químicos y la calidad de las copias.', efecto: 'Las copias salen mejor y la máquina rinde más.' },
+    { id: 'comercial', nombre: 'Gerente comercial', puesto: 'directorComercial', habilidad: 'ventas', descripcion: 'Atención, precios y escuelas.', efecto: 'Los clientes vuelven más.' },
+    { id: 'marketing', nombre: 'Responsable de marketing', puesto: 'directorMarketing', habilidad: 'ventas', descripcion: 'Promociones, escuelas y radio.', efecto: 'Cada peso de marketing rinde más.' },
+    { id: 'finanzas', nombre: 'Administrador financiero', puesto: 'directorFinanzas', habilidad: 'finanzas', descripcion: 'Caja, proveedores de químicos y bancos.', efecto: 'Mejor tasa en préstamos y mejores precios en los insumos.' },
+  ],
+  areas: [
+    { id: 'mostrador', nombre: 'Mostrador', puesto: 'vendedorTienda', descripcion: 'Reciben los rollos, entregan las copias, sacan las fotos carnet y venden rollos.', rotacionAnual: 0.5, semanasContratar: 2, semanasAprendizaje: 3, productividadInicial: 0.75, escasez: 0.4 },
+    { id: 'laboratorio', nombre: 'Laboratorio', puesto: 'tecnicoLaboratorio', descripcion: 'Manejan la máquina de revelado y la impresora: si faltan, los rollos se acumulan y "en 1 hora" pasa a ser "mañana".', rotacionAnual: 0.25, semanasContratar: 3, semanasAprendizaje: 8, productividadInicial: 0.6, escasez: 0.6 },
+    { id: 'administracion', nombre: 'Administración', puesto: 'administrativo', descripcion: 'Pagos, sueldos e insumos. Hace falta desde el segundo local.', rotacionAnual: 0.15, semanasContratar: 3, semanasAprendizaje: 6, productividadInicial: 0.6, escasez: 0.5 },
+  ],
+  valuacion: {
+    metodo: 'Múltiplo de EBITDA',
+    descripcion: 'Una casa de fotos vale 3 a 5 veces su ganancia operativa anual. Con lo digital, el revelado se derrumba y los compradores miran solo lo que queda: la impresión digital y las fotos carnet.',
+  },
+  escala: ['Más locales (cada uno con su máquina)', 'Una segunda máquina en el local que más trabaja', 'Pasarse a la impresión digital a tiempo'],
+  nombresCompetidores: ['Foto Express', 'Kolor Lab', 'Revelado Sur', 'Foto Centro', 'Instante', 'Foto Rápida', 'Lente Claro', 'Diapositiva', 'Copias Ya', 'Flash Foto', 'Negativo', 'Estudio Luz'],
+  ubicaciones: [
+    { id: 'barrio', nombre: 'Calle de barrio', descripcion: 'Clientes del barrio, alquiler barato. Pocos turistas.', trafico: 1, alquiler: 0.7, alquilerPorcentaje: 0, competencia: 1, horas: 10 },
+    { id: 'centro', nombre: 'Centro o zona turística', descripcion: 'Turistas con rollos y gente que necesita fotos carnet. Alquiler alto, más competencia.', trafico: 1.5, alquiler: 1.2, alquilerPorcentaje: 0, competencia: 1.4, horas: 11 },
+    { id: 'shopping', nombre: 'Shopping', descripcion: 'Dejás el rollo y lo retirás después de comprar. Alquiler fijo más un porcentaje.', trafico: 1.4, alquiler: 1.3, alquilerPorcentaje: 0.06, competencia: 0.8, horas: 12 },
+  ],
+  ajusteSegmento: {
+    barato: { precio: 0.75, obra: 0.85, atraccion: 1.05 },
+    intermedio: { precio: 1, obra: 1, atraccion: 1 },
+    premium: { precio: 1.35, obra: 1.3, atraccion: 0.85 },
+  },
+  m2: 60,
+  obraUSD: 30_000,
+  alquilerUSD: 3_000,
+  semanasObra: 5,
+  serviciosUSD: 1_200,
+  horasAbierto: 10,
+  hogaresZona: 9_000,
+  competidores: 4,
+  calidadCompetidores: [45, 70],
+  rollosHogarSemana: 0.2,
+  copiasPorRollo: 22,
+  precioReveladoUSD: 5,
+  precioCopiaUSD: 0.42,
+  insumosRolloUSD: 3.8,
+  unaHora: { recargo: 0.2, atraccion: 1.3 },
+  rollos: { porRevelado: 0.6, precioUSD: 8, costoUSD: 6 },
+  carnet: { porSemana: 40, precioUSD: 12, costoUSD: 1.5 },
+  minilab: { costoUSD: 140_000, rollosHora: 25, mantenimientoUSD: 900 },
+  rollosPorLaboratorista: 450,
+  digital: {
+    costoUSD: 35_000,
+    precioCopiaUSD: 0.35,
+    insumoCopiaUSD: 0.1,
+    copiasHogarSemana: 3.2,
+    // Copias digitales que se imprimen, respecto de la mejor época de los rollos, según los años desde que llegó la cámara digital.
+    curva: [[0, 0.03], [3, 0.2], [6, 0.35], [10, 0.3], [14, 0.15], [20, 0.08], [30, 0.06]],
+  },
+  clientesPorHora: 14,
+  temporadaAlta: 1.6,
+};

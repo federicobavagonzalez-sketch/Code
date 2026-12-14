@@ -1,0 +1,82 @@
+// Rubro E1 — Venta por catálogo (época: 1980 a ~2010, después lo reemplaza internet).
+// Valores de referencia: EE. UU., en dólares de 2026. El motor los adapta al país y a la época.
+
+import type { DatosRubroCatalogo } from '../tipos';
+
+export const RUBRO_CATALOGO: DatosRubroCatalogo = {
+  id: 'catalogo',
+  familia: 'online',
+  nombre: 'Venta por catálogo',
+  nicho: 'Ropa y artículos para el hogar por catálogo y correo',
+  descripcion:
+    'Mandás un catálogo impreso por correo cada temporada y la gente pide por teléfono. A los que ya te compraron les responde uno de cada diez; a una lista alquilada, uno o dos de cada cien: conseguir clientes nuevos pierde plata y la ganancia está en tu propia lista. La mercadería se compra antes de saber cuánto se va a pedir, y la Navidad es un tercio del año.',
+  modelos: [{ id: 'catalogo', nombre: 'Catálogo propio', descripcion: 'Tres catálogos por año (dos temporadas y Navidad), pedidos por teléfono y entrega por correo.' }],
+  clientes: [{ id: 'hogares', nombre: 'Hogares', descripcion: 'Compran desde su casa: les tiene que llegar el catálogo, gustarles lo que ven y que el teléfono atienda.' }],
+  elasticidad: { barato: -1.8, intermedio: -1.2, premium: -0.7 },
+  pesoSegmento: { barato: 0.4, intermedio: 0.45, premium: 0.15 },
+  sensibilidad: { economia: 0.6, tasas: 0.2, tipoDeCambio: 0.3, modas: 0.6 },
+  canales: [
+    {
+      id: 'revistas',
+      nombre: 'Avisos en revistas',
+      descripcion: '"Pedí tu catálogo gratis": suma gente que pide el catálogo y responde más que una lista alquilada.',
+      costoPorContactoUSD: 0.15,
+      techo: 0.3,
+      demora: 3,
+      construyeMarca: 0.9,
+      nivelPrecio: 'servicios',
+    },
+    {
+      id: 'television',
+      nombre: 'Televisión',
+      descripcion: 'Un aviso con el número de teléfono: hace conocida la marca. Caro.',
+      costoPorContactoUSD: 0.05,
+      techo: 0.6,
+      demora: 4,
+      construyeMarca: 1.3,
+      nivelPrecio: 'servicios',
+    },
+  ],
+  cargos: [
+    { id: 'producto', nombre: 'Gerente de producto', puesto: 'disenador', habilidad: 'tecnica', descripcion: 'Elige qué va en cada catálogo y cuánto stock comprar.', efecto: 'El catálogo gusta más y sobra menos mercadería.' },
+    { id: 'comercial', nombre: 'Gerente de listas', puesto: 'directorComercial', habilidad: 'ventas', descripcion: 'Compra y alquila listas, cuida a los clientes de la lista propia.', efecto: 'Las listas alquiladas responden más y se pierden menos clientes.' },
+    { id: 'marketing', nombre: 'Responsable de marketing', puesto: 'directorMarketing', habilidad: 'ventas', descripcion: 'Revistas y televisión.', efecto: 'Cada peso de marketing rinde más.' },
+    { id: 'finanzas', nombre: 'Administrador financiero', puesto: 'directorFinanzas', habilidad: 'finanzas', descripcion: 'Caja, proveedores, imprenta y correo.', efecto: 'Mejor tasa en préstamos y mejores precios con proveedores.' },
+  ],
+  areas: [
+    { id: 'telefonistas', nombre: 'Centro de llamadas', puesto: 'telefonista', descripcion: 'Toman los pedidos por teléfono. Si no alcanzan en las semanas fuertes, el teléfono da ocupado y el pedido se pierde.', rotacionAnual: 0.5, semanasContratar: 2, semanasAprendizaje: 3, productividadInicial: 0.7, escasez: 0.3 },
+    { id: 'deposito', nombre: 'Depósito', puesto: 'operarioDeposito', descripcion: 'Arman y despachan los pedidos y reciben las devoluciones.', rotacionAnual: 0.4, semanasContratar: 2, semanasAprendizaje: 3, productividadInicial: 0.7, escasez: 0.3 },
+    { id: 'administracion', nombre: 'Administración', puesto: 'administrativo', descripcion: 'Pagos, cobranzas y la lista de clientes.', rotacionAnual: 0.15, semanasContratar: 3, semanasAprendizaje: 6, productividadInicial: 0.6, escasez: 0.5 },
+  ],
+  valuacion: {
+    metodo: 'Múltiplo de ventas',
+    descripcion: 'Una empresa de catálogo vale 0,5 a 1 vez lo que vende por año: lo que más vale es la lista de clientes que compran. Cuando internet se lleva a los compradores, el múltiplo se achica.',
+  },
+  escala: ['Mandar más catálogos a listas alquiladas para agrandar la lista propia', 'Más temporadas y catálogos especiales', 'Mejores productos y precios'],
+  nombresCompetidores: ['Hogar Directo', 'Catálogo del Sur', 'Correo Moda', 'Casa en Casa', 'Pedidos Ya Por Teléfono', 'Mundo Catálogo', 'La Revista de Compras', 'Elegí en Casa', 'Pedí y Recibí', 'Gran Catálogo'],
+  catalogoFijoUSD: 25_000,
+  catalogoUnidadUSD: 1.1,
+  respuesta: { propia: 0.1, alquilada: 0.02, avisos: 0.05 },
+  listaMilUSD: 90,
+  ticketUSD: 80,
+  costoMercaderia: 0.5,
+  envioUSD: 9,
+  envioCobradoUSD: 6,
+  devoluciones: 0.12,
+  bajaLista: 0.2,
+  llamadasPorTelefonista: 260,
+  pedidosPorOperario: 320,
+  semanasStock: 8,
+  recuperoSobrante: 0.4,
+  curvaPedidos: [0.05, 0.15, 0.18, 0.15, 0.12, 0.1, 0.08, 0.06, 0.04, 0.03, 0.02, 0.02],
+  temporadas: [
+    { id: 't1', nombre: 'Primera temporada', semanaInicio: 6, largo: 22, peso: 1 },
+    { id: 't2', nombre: 'Segunda temporada', semanaInicio: 28, largo: 14, peso: 0.9 },
+    { id: 'navidad', nombre: 'Navidad', semanaInicio: 42, largo: 16, peso: 1.6 },
+  ],
+  depositoUSD: 6_000,
+  obraUSD: 40_000,
+  serviciosUSD: 2_000,
+  listaInicial: 10_000,
+  calidadCompetidores: [45, 70],
+};

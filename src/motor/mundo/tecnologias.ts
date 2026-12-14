@@ -3,7 +3,7 @@
 
 import { ANIO_PRESENTE } from '../../datos/epocas';
 import { PAISES } from '../../datos/paises';
-import { MERCADO_EPOCA, RUBRO_EXISTE, TECNOLOGIAS } from '../../datos/tecnologias';
+import { DECLIVE_RUBRO, MERCADO_EPOCA, RUBRO_EXISTE, TECNOLOGIAS } from '../../datos/tecnologias';
 import type { PaisId, RubroId } from '../../datos/tipos';
 import type { Fecha } from '../nucleo/calendario';
 import type { EstadoPartida, Suceso } from '../tipos';
@@ -13,18 +13,39 @@ export function anioActual(p: EstadoPartida): number {
   return p.anioInicio + p.semana / 52;
 }
 
+/** Interpola una tabla de puntos [x, valor] (parejo entre dos puntos; fuera de la tabla, el extremo). */
+export function interpolar(puntos: [number, number][], x: number): number {
+  if (x <= puntos[0][0]) return puntos[0][1];
+  for (let i = 0; i < puntos.length - 1; i++) {
+    const [a, va] = puntos[i];
+    const [b, vb] = puntos[i + 1];
+    if (x <= b) return va + ((vb - va) * (x - a)) / Math.max(1e-9, b - a);
+  }
+  return puntos[puntos.length - 1][1];
+}
+
 /** Tamaño del mercado del rubro respecto de hoy (2026 = 1), por la tecnología de la época. */
 export function mercadoEpoca(p: EstadoPartida, rubro: RubroId): number {
   const puntos = MERCADO_EPOCA[rubro];
   const anio = anioActual(p);
   if (!puntos || anio >= ANIO_PRESENTE) return 1;
-  if (anio <= puntos[0][0]) return puntos[0][1];
-  for (let i = 0; i < puntos.length - 1; i++) {
-    const [a, va] = puntos[i];
-    const [b, vb] = puntos[i + 1];
-    if (anio <= b) return va + ((vb - va) * (anio - a)) / Math.max(1e-9, b - a);
-  }
-  return puntos[puntos.length - 1][1];
+  return interpolar(puntos, anio);
+}
+
+/**
+ * Rubros de época (videoclub, fotos, catálogo): su mercado en el país respecto de su mejor momento, según
+ * los años que pasaron desde que llegó la tecnología que los reemplaza. Para los demás, `mercadoEpoca`.
+ */
+export function mercadoEpocaPais(p: EstadoPartida, rubro: RubroId, pais: PaisId): number {
+  const d = DECLIVE_RUBRO[rubro];
+  if (!d) return mercadoEpoca(p, rubro);
+  return interpolar(d.puntos, anioActual(p) - anioTecnologia(d.tecnologia, pais));
+}
+
+/** Años desde que llegó al país la tecnología que reemplaza al rubro (negativo: todavía no llegó). */
+export function aniosDesdeReemplazo(p: EstadoPartida, rubro: RubroId, pais: PaisId): number | null {
+  const d = DECLIVE_RUBRO[rubro];
+  return d ? anioActual(p) - anioTecnologia(d.tecnologia, pais) : null;
 }
 
 /** Si el rubro se puede fundar hoy en la partida; si no, por qué. */

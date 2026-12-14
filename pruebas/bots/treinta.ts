@@ -14,7 +14,7 @@ import { PERFILES } from './estrategias';
 const PAISES_PRUEBA: PaisId[] = ['AR', 'US'];
 
 /** Trasfondos que se van alternando entre semillas: el del rubro, uno con plata, uno sin nada y uno con deudas. */
-function trasfondoDe(rubro: RubroId, i: number): string {
+export function trasfondoDe(rubro: RubroId, i: number): string {
   const lista = [TRASFONDO_POR_RUBRO[rubro], 'heredero', 'facultad', TRASFONDO_POR_RUBRO[rubro], 'fundio'];
   return lista[i % lista.length];
 }

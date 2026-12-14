@@ -28,6 +28,8 @@ import { FAMILIA_EDUCACION } from './educacion';
 import { FAMILIA_LOGISTICA } from './logistica';
 import { FAMILIA_MEDIOS } from './medios';
 import { FAMILIA_ENERGIA } from './energia';
+import { RUBRO_MODULO_EPOCA } from './comercio-epoca';
+import { RUBRO_MODULO_CATALOGO } from './online-catalogo';
 
 export const FAMILIAS: Record<FamiliaId, ModuloFamilia> = {
   software: FAMILIA_SOFTWARE,
@@ -57,6 +59,9 @@ const MODULOS_RUBRO: Partial<Record<RubroId, ModuloFamilia>> = {
   alarmas: RUBRO_MODULO_ALARMAS,
   comidaRapida: RUBRO_MODULO_RAPIDA,
   ropa: RUBRO_MODULO_ROPA,
+  videoclub: RUBRO_MODULO_EPOCA,
+  fotos: RUBRO_MODULO_EPOCA,
+  catalogo: RUBRO_MODULO_CATALOGO,
 };
 
 export function familiaDe(e: Pick<Empresa, 'familia' | 'rubro'>): ModuloFamilia {

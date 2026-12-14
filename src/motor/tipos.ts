@@ -3041,7 +3041,10 @@ export type EstadoOperacion =
   | EstadoEducacion
   | EstadoLogistica
   | EstadoMedios
-  | EstadoEnergia;
+  | EstadoEnergia
+  | EstadoVideoclub
+  | EstadoFotos
+  | EstadoCatalogo;
 
 // ---------------- Energía (petróleo y gas, parque solar, baterías) ----------------
 
@@ -3703,4 +3706,151 @@ export interface Suceso {
   pasos?: string[];
   /** Ciudad a la que se refiere (para mostrar solo lo que te toca). */
   ciudadId?: string;
+}
+
+// ---------------- Rubros de época: videoclub, casa de fotos y venta por catálogo ----------------
+
+/** Un local de barrio (videoclub o casa de fotos). */
+export interface LocalBarrio {
+  id: string;
+  nombre: string;
+  ciudadId: string;
+  ubicacion: string;
+  estado: 'enObra' | 'habilitando' | 'abierto';
+  semanasRestantes: number;
+  semanaApertura: number;
+  alquilerMensual: Centavos;
+  alquilerPorcentaje: number;
+  resenas: { promedio: number; cantidad: number };
+  conocimiento: number;
+  clausura: number;
+  obrasEnLaCalle: number;
+  semanasParaRenovar: number;
+  mercadoId: string;
+  /** Casa de fotos: máquinas de revelado y si tiene impresión digital. */
+  maquinas: number;
+  digital: boolean;
+  /** Semanas que le quedan a una máquina rota. */
+  maquinaRota: number;
+  semana: {
+    /** Clientes que vinieron, los que se fueron sin lo que buscaban y los que no entraron por la fila. */
+    clientes: number;
+    perdidos: number;
+    lleno: number;
+    ventas: Centavos;
+    costo: Centavos;
+    /** Videoclub: alquileres; fotos: rollos revelados. */
+    unidades: number;
+  };
+  mes: { ventas: Centavos; costo: Centavos; personal: Centavos; alquiler: Centavos; otros: Centavos; unidades: number };
+  ebitdaMeses: Centavos[];
+}
+
+export interface MesBarrio {
+  ventas: Centavos;
+  costo: Centavos;
+  personal: Centavos;
+  /** Videoclub: alquileres; fotos: rollos revelados. */
+  unidades: number;
+  clientes: number;
+  perdidos: number;
+  /** Videoclub: recargos cobrados y copias usadas vendidas; fotos: copias digitales y fotos carnet. */
+  extra1: Centavos;
+  extra2: Centavos;
+}
+
+/** Los estrenos que salieron la misma semana (se compran juntos, con su cantidad de copias). */
+export interface LoteEstreno {
+  id: string;
+  titulo: string;
+  semana: number;
+  /** Qué tan taquillera es (1 = un estreno común). */
+  fuerza: number;
+  copias: number;
+  /** Lo que queda por amortizar de las copias. */
+  valor: Centavos;
+  /** Gente que la reservó y vuelve la semana que viene. */
+  reservas: number;
+  alquileres: number;
+  /** Última semana: alquileres que se pidieron y los que se perdieron por falta de copias. */
+  pedidos: number;
+  faltaron: number;
+}
+
+export interface EstadoVideoclub {
+  tipo: 'videoclub';
+  locales: LocalBarrio[];
+  precios: { estreno: Centavos; catalogo: Centavos };
+  /** Recargo por día de atraso, como parte del precio del alquiler. */
+  recargo: number;
+  club: boolean;
+  socios: number;
+  /** Copias de cada estreno por local: las calcula el encargado o se fijan a mano. */
+  compras: { auto: boolean; copias: number };
+  estrenos: LoteEstreno[];
+  catalogo: { titulos: number; valor: Centavos };
+  semana: { alquileres: number; estrenos: number; ventas: Centavos; clientes: number; faltaron: number; reservas: number };
+  mesActual: MesBarrio;
+  meses: MesBarrio[];
+}
+
+export interface EstadoFotos {
+  tipo: 'fotos';
+  locales: LocalBarrio[];
+  precios: { revelado: Centavos; copia: Centavos; rollo: Centavos; carnet: Centavos; digital: Centavos };
+  unaHora: boolean;
+  /** Rollos que quedaron sin revelar de la semana anterior (la máquina o la gente no alcanzó). */
+  atrasados: number;
+  semana: { rollos: number; digitales: number; carnet: number; ventas: Centavos; clientes: number; atrasados: number; demoraHoras: number };
+  mesActual: MesBarrio;
+  meses: MesBarrio[];
+}
+
+export interface TemporadaCatalogo {
+  n: number;
+  /** Cuál de las temporadas del año (índice en los datos). */
+  indice: number;
+  semanaInicio: number;
+  largo: number;
+  /** Catálogos enviados: a la lista propia, a listas alquiladas y a los que lo pidieron por un aviso. */
+  propia: number;
+  alquilada: number;
+  avisos: number;
+  /** Qué tanto gustó (1 = lo normal); se sabe a las pocas semanas. */
+  acierto: number;
+  revelado: boolean;
+  /** Pedidos que se esperan en total, los que llegaron, los que se perdieron (teléfono ocupado o sin stock). */
+  esperados: number;
+  pedidos: number;
+  perdidos: number;
+  /** Clientes nuevos que entraron a la lista. */
+  nuevos: number;
+  ventas: Centavos;
+  costoCatalogos: Centavos;
+  sobrante: Centavos;
+}
+
+export interface EstadoCatalogo {
+  tipo: 'catalogo';
+  /** Clientes que compraron alguna vez (y siguen en la lista) y los que pidieron el catálogo por un aviso. */
+  lista: number;
+  interesados: number;
+  temporada: TemporadaCatalogo | null;
+  historia: TemporadaCatalogo[];
+  /** Plan de la próxima temporada: catálogos a listas alquiladas (miles) y cuánto stock comprar (1 = lo esperado). */
+  plan: { alquilada: number; stock: number; auto: boolean; pedido: boolean };
+  /** Mercadería en el depósito (al costo) y la que viene en camino. */
+  stock: Centavos;
+  enCamino: { valor: Centavos; semanaLlegada: number } | null;
+  /** Precio de la mercadería respecto del catálogo típico, y si el envío es gratis. */
+  precio: number;
+  envioGratis: boolean;
+  /** Pedidos que esperan stock (se cancelan la mitad). */
+  pendientes: number;
+  conocimientoMarca: number;
+  depositoAbierto: boolean;
+  semanasObra: number;
+  semana: { llamadas: number; pedidos: number; perdidos: number; ventas: Centavos; devoluciones: number };
+  mesActual: { ventas: Centavos; costo: Centavos; pedidos: number; personal: Centavos; catalogos: Centavos };
+  meses: { ventas: Centavos; costo: Centavos; pedidos: number; personal: Centavos; catalogos: Centavos }[];
 }

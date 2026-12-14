@@ -2,6 +2,7 @@
 
 import { descuadre, estadoResultados, TODAS_LAS_CUENTAS } from '../src/motor/contabilidad/libro';
 import { aUSD } from '../src/motor/contexto';
+import { RUBRO_EXISTE } from '../src/datos/tecnologias';
 import { totalPersonas } from '../src/motor/empresa/equipo';
 import { aplicarEnEstado, controlFundador, nuevaPartida, type Accion, type ConfigEmpresa } from '../src/motor/simulacion';
 import { claseDe, ORDINARIAS, votos } from '../src/motor/financiamiento/capital';
@@ -10,8 +11,8 @@ import type { Empresa, EstadoInmobiliaria, EstadoPartida, PaisId, RubroId } from
 
 export const LOGO = { forma: 'circulo' as const, color: '#1d4ed8', colorFondo: '#dbeafe', inicial: 'P' };
 
-const MODELO_PRUEBA: Record<RubroId, string> = { saas: 'suscripcion', licencias: 'licencia', app: 'suscripcion', climatizacion: 'contratos', alarmas: 'comodato', restaurante: 'propio', comidaRapida: 'propio', supermercado: 'autoservicio', ropa: 'local', marcaOnline: 'tienda', electrodomesticos: 'otrasMarcas', indumentaria: 'pedido', medicamentos: 'licencia', dispositivos: 'venta', consultora: 'abonos', agencia: 'campanas', aMedida: 'equipos', centroMedico: 'prestacion', laboratorio: 'convenios', financiera: 'personales', pagos: 'cobros', banco: 'digital', compraventa: 'nuevos', delivery: 'comision', computadoras: 'venta', electronica: 'venta', desarrolladora: 'venta', constructora: 'privada', hotel: 'alquilado', agenciaViajes: 'pedido', colegio: 'jardinPrimaria', cursosOnline: 'porCurso', cargas: 'viajes', paqueteria: 'estandar', aerolinea: 'tradicional', videojuegos: 'pago', cine: 'independiente', noticias: 'gratis', petroleo: 'maduros', solar: 'desarrollar', baterias: 'desarrollar' };
-const CLIENTE_PRUEBA: Record<RubroId, string> = { saas: 'pymes', licencias: 'pymes', app: 'consumidores', climatizacion: 'hogares', alarmas: 'hogaresComercios', restaurante: 'consumidores', comidaRapida: 'consumidores', supermercado: 'hogares', ropa: 'consumidores', marcaOnline: 'consumidores', electrodomesticos: 'marcas', indumentaria: 'marcas', medicamentos: 'raras', dispositivos: 'hospitales', consultora: 'todos', agencia: 'todos', aMedida: 'todos', centroMedico: 'todos', laboratorio: 'todos', financiera: 'personas', pagos: 'chicos', banco: 'personas', compraventa: 'personas', delivery: 'personas', computadoras: 'personas', electronica: 'personas', desarrolladora: 'familias', constructora: 'particulares', hotel: 'turistas', agenciaViajes: 'familias', colegio: 'barrio', cursosOnline: 'personas', cargas: 'empresas', paqueteria: 'pymes', aerolinea: 'turistas', videojuegos: 'pc', cine: 'plataformas', noticias: 'general', petroleo: 'refinerias', solar: 'distribuidoras', baterias: 'red' };
+const MODELO_PRUEBA: Record<RubroId, string> = { saas: 'suscripcion', licencias: 'licencia', app: 'suscripcion', climatizacion: 'contratos', alarmas: 'comodato', restaurante: 'propio', comidaRapida: 'propio', supermercado: 'autoservicio', ropa: 'local', marcaOnline: 'tienda', electrodomesticos: 'otrasMarcas', indumentaria: 'pedido', medicamentos: 'licencia', dispositivos: 'venta', consultora: 'abonos', agencia: 'campanas', aMedida: 'equipos', centroMedico: 'prestacion', laboratorio: 'convenios', financiera: 'personales', pagos: 'cobros', banco: 'digital', compraventa: 'nuevos', delivery: 'comision', computadoras: 'venta', electronica: 'venta', desarrolladora: 'venta', constructora: 'privada', hotel: 'alquilado', agenciaViajes: 'pedido', colegio: 'jardinPrimaria', cursosOnline: 'porCurso', cargas: 'viajes', paqueteria: 'estandar', aerolinea: 'tradicional', videojuegos: 'pago', cine: 'independiente', noticias: 'gratis', petroleo: 'maduros', solar: 'desarrollar', baterias: 'desarrollar', videoclub: 'local', fotos: 'local', catalogo: 'catalogo' };
+const CLIENTE_PRUEBA: Record<RubroId, string> = { saas: 'pymes', licencias: 'pymes', app: 'consumidores', climatizacion: 'hogares', alarmas: 'hogaresComercios', restaurante: 'consumidores', comidaRapida: 'consumidores', supermercado: 'hogares', ropa: 'consumidores', marcaOnline: 'consumidores', electrodomesticos: 'marcas', indumentaria: 'marcas', medicamentos: 'raras', dispositivos: 'hospitales', consultora: 'todos', agencia: 'todos', aMedida: 'todos', centroMedico: 'todos', laboratorio: 'todos', financiera: 'personas', pagos: 'chicos', banco: 'personas', compraventa: 'personas', delivery: 'personas', computadoras: 'personas', electronica: 'personas', desarrolladora: 'familias', constructora: 'particulares', hotel: 'turistas', agenciaViajes: 'familias', colegio: 'barrio', cursosOnline: 'personas', cargas: 'empresas', paqueteria: 'pymes', aerolinea: 'turistas', videojuegos: 'pc', cine: 'plataformas', noticias: 'general', petroleo: 'refinerias', solar: 'distribuidoras', baterias: 'red', videoclub: 'barrio', fotos: 'familias', catalogo: 'hogares' };
 
 export function configEmpresa(p: EstadoPartida, rubro: RubroId, aporteFraccion = 0.9, extra: Partial<ConfigEmpresa> = {}): ConfigEmpresa {
   const pais = p.fundador.pais;
@@ -24,7 +25,7 @@ export function configEmpresa(p: EstadoPartida, rubro: RubroId, aporteFraccion =
     segmento: 'intermedio',
     ciudad: pais === 'AR' ? (rubro === 'climatizacion' ? 'rosario' : 'buenos-aires') : rubro === 'climatizacion' ? 'phoenix' : 'atlanta',
     nicho: rubro === 'restaurante' ? 'parrilla' : undefined,
-    ubicacion: rubro === 'hotel' ? (pais === 'AR' ? 'buenos-aires' : 'orlando') : rubro === 'restaurante' || rubro === 'supermercado' ? 'barrio' : rubro === 'comidaRapida' ? 'avenida' : rubro === 'ropa' ? 'calle' : undefined,
+    ubicacion: rubro === 'hotel' ? (pais === 'AR' ? 'buenos-aires' : 'orlando') : rubro === 'restaurante' || rubro === 'supermercado' || rubro === 'videoclub' || rubro === 'fotos' ? 'barrio' : rubro === 'comidaRapida' ? 'avenida' : rubro === 'ropa' ? 'calle' : undefined,
     formato: rubro === 'comidaRapida' ? 'mostrador' : rubro === 'supermercado' ? 'almacen' : rubro === 'marcaOnline' ? 'estrella' : rubro === 'electrodomesticos' || rubro === 'indumentaria' ? 'taller' : rubro === 'medicamentos' || rubro === 'dispositivos' ? 'incubadora' : undefined,
     sociedad: pais === 'AR' ? 'sas' : 'llc',
     aporte: Math.floor(p.fundador.caja * aporteFraccion),
@@ -34,10 +35,16 @@ export function configEmpresa(p: EstadoPartida, rubro: RubroId, aporteFraccion =
   return { ...base, ...extra };
 }
 
+/** Año en que empiezan las partidas de prueba de un rubro (los de época, en 1990; los demás, hoy). */
+export function anioPrueba(rubro: RubroId): number | undefined {
+  return RUBRO_EXISTE[rubro]?.hasta !== undefined ? 1990 : undefined;
+}
+
 export function partidaCon(rubro: RubroId, semilla: string, pais: PaisId = 'AR', trasfondo?: string, aporteFraccion = 0.9): EstadoPartida {
   // (un centro de salud o un laboratorio lo arma alguien del rubro)
   const t = trasfondo ?? (rubro === 'centroMedico' || rubro === 'laboratorio' ? 'medico' : rubro === 'banco' ? 'heredero' : rubro === 'hotel' || rubro === 'agenciaViajes' ? 'hotelero' : rubro === 'cursosOnline' ? 'educador' : rubro === 'financiera' || rubro === 'pagos' ? 'banquero' : 'heredero');
-  const p = nuevaPartida({ semilla, nombre: 'Sam Prueba', pais, trasfondo: t });
+  // Los rubros de época (videoclub, fotos, catálogo) ya no se pueden fundar hoy: esas partidas empiezan en 1990.
+  const p = nuevaPartida({ semilla, nombre: 'Sam Prueba', pais, trasfondo: t, ...(anioPrueba(rubro) ? { anio: anioPrueba(rubro), historia: true } : {}) });
   const r = aplicarEnEstado(p, { tipo: 'fundarEmpresa', config: configEmpresa(p, rubro, aporteFraccion) });
   if (!r.ok) throw new Error(`No se pudo fundar: ${r.mensaje}`);
   return p;

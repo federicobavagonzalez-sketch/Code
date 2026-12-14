@@ -44,7 +44,11 @@ export type RubroId =
   | 'noticias'
   | 'petroleo'
   | 'solar'
-  | 'baterias';
+  | 'baterias'
+  // --- Fase 7 (rubros de época) ---
+  | 'videoclub'
+  | 'fotos'
+  | 'catalogo';
 export type Segmento = 'barato' | 'intermedio' | 'premium';
 export type Habilidad = 'tecnica' | 'ventas' | 'gestion' | 'finanzas' | 'liderazgo';
 export type MonedaId = 'ARS' | 'USD';
@@ -2724,4 +2728,132 @@ export interface DatosMagnate {
   /** Acciones de muchas empresas, bonos y efectivo (millones de dólares). */
   diversificadoUSD: number;
   deudaUSD: number;
+}
+
+// ---------- Rubros de época (Fase 7): videoclub, casa de fotos y venta por catálogo ----------
+
+/** Lo común de un local de barrio de otra época (videoclub y casa de fotos). */
+export interface DatosRubroBarrio extends DatosRubroBase {
+  ubicaciones: DatosUbicacionComercio[];
+  ajusteSegmento: Record<Segmento, { precio: number; obra: number; atraccion: number }>;
+  m2: number;
+  obraUSD: number;
+  alquilerUSD: number;
+  semanasObra: number;
+  /** Luz, limpieza, seguro y mantenimiento por mes. */
+  serviciosUSD: number;
+  horasAbierto: number;
+  /** Hogares a los que les queda cómodo el local (unas diez cuadras, en una ciudad de 2 millones). */
+  hogaresZona: number;
+  /** Competidores típicos en la zona (videoclubes o casas de fotos). */
+  competidores: number;
+  calidadCompetidores: [number, number];
+}
+
+/** Videoclub (C3): estrenos, catálogo, recargos por devolución tardía y cola de reservas. */
+export interface DatosRubroVideoclub extends DatosRubroBarrio {
+  /** Películas que se alquilan por hogar y por semana en la mejor época (con videocasetera en casa). */
+  alquileresHogarSemana: number;
+  /** Parte de los alquileres que son estrenos (el resto, catálogo). */
+  fraccionEstrenos: number;
+  /** Estrenos que salen por semana para alquilar. */
+  estrenosPorSemana: number;
+  /** Semanas que una película se considera estreno; después pasa al catálogo. */
+  semanasEstreno: number;
+  /** Cuánto dura el interés por un estreno (semanas para que la demanda caiga a un tercio). */
+  vidaEstreno: number;
+  /** Veces por semana que se puede alquilar una copia (se devuelve a los 2 o 3 días). */
+  vueltasCopia: number;
+  /** Precio de una copia para videoclubes: en casete (antes del DVD) y en DVD. */
+  copiaUSD: { casete: number; dvd: number };
+  /** Año en que el DVD reemplaza al casete (copias mucho más baratas). */
+  anioDVD: number;
+  /** Copia de catálogo usada (comprada en lote a otro videoclub o a la distribuidora). */
+  catalogoUSD: number;
+  /** Títulos de catálogo con los que se abre. */
+  catalogoInicial: number;
+  /** Cuántos títulos hacen falta para que el catálogo "tenga de todo" (la demanda de catálogo sube con el surtido y se satura). */
+  catalogoSaturacion: number;
+  precioEstrenoUSD: number;
+  precioCatalogoUSD: number;
+  /** Lo que se cobra por una copia usada cuando el estreno pasa al catálogo. */
+  usadaUSD: number;
+  /** Copias que se guardan de cada título cuando deja de ser estreno (las demás se venden usadas). */
+  copiasQueQuedan: number;
+  /** Parte de los alquileres que se devuelven tarde con un recargo igual al precio del alquiler. */
+  devolucionTarde: number;
+  /** Club de socios: cuota por mes (con catálogo sin cargo) y cuánto más vienen los socios. */
+  club: { cuotaUSD: number; adhesion: number; frecuencia: number };
+  /** Parte de los que no encuentran el estreno que buscan y lo reservan para la semana siguiente. */
+  reservan: number;
+  /** Parte de los que no encuentran el estreno y se llevan otra cosa del catálogo. */
+  seLlevanOtra: number;
+  /** Alquileres que atiende una persona por hora. */
+  alquileresPorHora: number;
+}
+
+/** Casa de fotos (C4): revelado de rollos, copias, rollos, fotos carnet y el paso a la impresión digital. */
+export interface DatosRubroFotos extends DatosRubroBarrio {
+  /** Rollos que revela un hogar por semana en la mejor época. */
+  rollosHogarSemana: number;
+  /** Copias por rollo (de 24 o 36 fotos, no todas salen). */
+  copiasPorRollo: number;
+  precioReveladoUSD: number;
+  precioCopiaUSD: number;
+  /** Químicos y papel por rollo revelado y copiado. */
+  insumosRolloUSD: number;
+  /** Recargo "en 1 hora" sobre el precio y cuánto más atrae. */
+  unaHora: { recargo: number; atraccion: number };
+  /** Rollos vírgenes que se venden por cada rollo revelado, con su precio y costo. */
+  rollos: { porRevelado: number; precioUSD: number; costoUSD: number };
+  /** Fotos carnet por semana en la zona (documentos, escuela), con precio y costo. */
+  carnet: { porSemana: number; precioUSD: number; costoUSD: number };
+  /** Máquina de revelado (minilab): precio, rollos por hora, mantenimiento por mes. */
+  minilab: { costoUSD: number; rollosHora: number; mantenimientoUSD: number };
+  /** Rollos por semana que maneja una persona en el laboratorio. */
+  rollosPorLaboratorista: number;
+  /** Impresión digital (kiosco y minilab digital): precio y lo que vale una copia digital. */
+  digital: { costoUSD: number; precioCopiaUSD: number; insumoCopiaUSD: number; copiasHogarSemana: number; curva: [number, number][] };
+  /** Clientes por hora que atiende una persona en el mostrador. */
+  clientesPorHora: number;
+  /** Más trabajo en las vacaciones y las fiestas (rollos de los viajes). */
+  temporadaAlta: number;
+}
+
+/** Venta por catálogo (E1): tiradas por temporada, respuesta, centro de llamadas, depósito y stock. */
+export interface DatosRubroCatalogo extends DatosRubroBase {
+  /** Diseño, fotos e impresión de la tirada: fijo por temporada y por catálogo enviado (impresión y correo). */
+  catalogoFijoUSD: number;
+  catalogoUnidadUSD: number;
+  /** Respuesta de cada lista (parte de los que reciben el catálogo y compran en la temporada). */
+  respuesta: { propia: number; alquilada: number; avisos: number };
+  /** Costo de alquilar mil direcciones de otra lista. */
+  listaMilUSD: number;
+  /** Pedido promedio, en dólares, y su costo de mercadería. */
+  ticketUSD: number;
+  costoMercaderia: number;
+  /** Lo que cuesta mandar un pedido (correo y empaque). */
+  envioUSD: number;
+  /** Lo que se cobra de envío al cliente. */
+  envioCobradoUSD: number;
+  devoluciones: number;
+  /** Clientes de la lista propia que dejan de comprar por año si no reciben catálogos. */
+  bajaLista: number;
+  /** Llamadas que atiende una persona por semana y pedidos que arma una persona del depósito. */
+  llamadasPorTelefonista: number;
+  pedidosPorOperario: number;
+  /** Semanas que tarda en llegar el stock pedido para la temporada y lo que se recupera del sobrante. */
+  semanasStock: number;
+  recuperoSobrante: number;
+  /** Cómo se reparten los pedidos en las semanas de una temporada (desde que llega el catálogo). */
+  curvaPedidos: number[];
+  /** Peso de cada temporada en el año (la de Navidad vende mucho más). */
+  temporadas: { id: string; nombre: string; semanaInicio: number; largo: number; peso: number }[];
+  /** Depósito y oficina por mes, y la obra para armarlos. */
+  depositoUSD: number;
+  obraUSD: number;
+  serviciosUSD: number;
+  /** Clientes de la lista con la que se arranca (comprada a una revista o a otro catálogo). */
+  listaInicial: number;
+  calidadCompetidores: [number, number];
 }

@@ -5,7 +5,7 @@ import { descuadre, estadoResultados, sumarMovimientos } from '../../src/motor/c
 import { aUSD, empresasActivas } from '../../src/motor/contexto';
 import { aplicarEnEstado, nuevaPartida, semanaEnEstado } from '../../src/motor/simulacion';
 import type { EstadoPartida, PaisId, RubroId } from '../../src/motor/tipos';
-import { invariantes, resumenAnual } from '../ayudas';
+import { anioPrueba, invariantes, resumenAnual } from '../ayudas';
 import { patrimonioNeto } from '../../src/motor/patrimonio/inversiones';
 import { patrimonioMensual } from './patrimonio';
 import { AzarBot, fundar, mensual, responderEventos, type Bot, type Perfil } from './estrategias';
@@ -47,7 +47,8 @@ export function patrimonioUSD(p: EstadoPartida): number {
 
 export function jugarBot(perfil: Perfil, rubro: RubroId, pais: PaisId, semilla: string, anios: number, trasfondo: string, detalle?: string[]): ResultadoBot {
   const t0 = performance.now();
-  const p = nuevaPartida({ semilla, nombre: 'Bot', pais, trasfondo });
+  const anio = anioPrueba(rubro);
+  const p = nuevaPartida({ semilla, nombre: 'Bot', pais, trasfondo, ...(anio ? { anio, historia: true } : {}) });
   const bot: Bot = { perfil, rubro, az: new AzarBot(`${semilla}-${perfil.nombre}`), meses: 0, rechazos: [] };
   const inicial = patrimonioUSD(p);
   fundar(p, bot, pais);
@@ -124,7 +125,7 @@ export function jugarBot(perfil: Perfil, rubro: RubroId, pais: PaisId, semilla: 
   };
 }
 
-export const TRASFONDO_POR_RUBRO: Record<RubroId, string> = { saas: 'tecnologica', licencias: 'tecnologica', app: 'tecnologica', climatizacion: 'tecnico', alarmas: 'vendedor', restaurante: 'gastronomico', comidaRapida: 'gastronomico', supermercado: 'heredero', ropa: 'heredero', marcaOnline: 'vendedor', electrodomesticos: 'heredero', indumentaria: 'heredero', medicamentos: 'investigador', dispositivos: 'investigador', consultora: 'consultor', agencia: 'vendedor', aMedida: 'tecnologica', centroMedico: 'medico', laboratorio: 'medico', financiera: 'banquero', pagos: 'banquero', banco: 'heredero', compraventa: 'tecnologica', delivery: 'tecnologica', computadoras: 'tecnologica', electronica: 'tecnologica', desarrolladora: 'heredero', constructora: 'constructor', hotel: 'hotelero', agenciaViajes: 'hotelero', colegio: 'educador', cursosOnline: 'educador', cargas: 'transportista', paqueteria: 'transportista', aerolinea: 'heredero', videojuegos: 'creativo', cine: 'creativo', noticias: 'creativo', petroleo: 'energetico', solar: 'energetico', baterias: 'energetico' };
+export const TRASFONDO_POR_RUBRO: Record<RubroId, string> = { saas: 'tecnologica', licencias: 'tecnologica', app: 'tecnologica', climatizacion: 'tecnico', alarmas: 'vendedor', restaurante: 'gastronomico', comidaRapida: 'gastronomico', supermercado: 'heredero', ropa: 'heredero', marcaOnline: 'vendedor', electrodomesticos: 'heredero', indumentaria: 'heredero', medicamentos: 'investigador', dispositivos: 'investigador', consultora: 'consultor', agencia: 'vendedor', aMedida: 'tecnologica', centroMedico: 'medico', laboratorio: 'medico', financiera: 'banquero', pagos: 'banquero', banco: 'heredero', compraventa: 'tecnologica', delivery: 'tecnologica', computadoras: 'tecnologica', electronica: 'tecnologica', desarrolladora: 'heredero', constructora: 'constructor', hotel: 'hotelero', agenciaViajes: 'hotelero', colegio: 'educador', cursosOnline: 'educador', cargas: 'transportista', paqueteria: 'transportista', aerolinea: 'heredero', videojuegos: 'creativo', cine: 'creativo', noticias: 'creativo', petroleo: 'energetico', solar: 'energetico', baterias: 'energetico', videoclub: 'heredero', fotos: 'tecnico', catalogo: 'vendedor' };
 
 export function fila(r: ResultadoBot): string {
   const k = (x: number) => `${Math.round(x / 1000).toLocaleString('es-AR')}k`;

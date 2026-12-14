@@ -42,6 +42,25 @@ export const RUBRO_EXISTE: Partial<Record<RubroId, { desde: number; hasta?: numb
   cursosOnline: { desde: 2012, tecnologia: 'bandaAncha' },
   solar: { desde: 2005 },
   baterias: { desde: 2015, tecnologia: 'autoElectrico' },
+  // Rubros de época: se pueden fundar hasta que la tecnología que los reemplaza ya se ve venir.
+  videoclub: { desde: 1980, hasta: 2010 },
+  fotos: { desde: 1980, hasta: 2005 },
+  catalogo: { desde: 1980, hasta: 2008 },
+};
+
+/**
+ * Rubros que una tecnología se va comiendo: el tamaño de su mercado (1 = la mejor época) según los años
+ * desde que esa tecnología llegó al país (negativos: antes de que llegue). Así en la Argentina el videoclub
+ * dura un par de años más que en EE. UU.
+ */
+export const DECLIVE_RUBRO: Partial<Record<RubroId, { tecnologia: string; puntos: [number, number][] }>> = {
+  // Antes, la videocasetera recién se hacía común; el DVD a la venta y el cable con pago por evento le
+  // sacan clientes desde mediados de los 2000, y el streaming lo termina.
+  videoclub: { tecnologia: 'streaming', puntos: [[-30, 0.3], [-25, 0.75], [-20, 1], [-8, 1], [-4, 0.8], [-2, 0.65], [0, 0.45], [2, 0.22], [4, 0.1], [7, 0.03], [12, 0.01]] },
+  // Los rollos: en su mejor momento hasta que las cámaras digitales se vuelven baratas.
+  fotos: { tecnologia: 'camaraDigital', puntos: [[-20, 0.75], [-10, 1], [0, 1], [2, 0.88], [4, 0.6], [6, 0.32], [8, 0.15], [10, 0.07], [15, 0.02], [30, 0.01]] },
+  // El catálogo resiste más: mucha gente tarda en animarse a comprar por internet.
+  catalogo: { tecnologia: 'comercioElectronico', puntos: [[-17, 0.95], [-10, 1], [0, 1], [5, 0.85], [10, 0.6], [15, 0.35], [20, 0.15], [29, 0.06]] },
 };
 
 /**
