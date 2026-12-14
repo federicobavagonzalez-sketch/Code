@@ -3268,6 +3268,8 @@ export interface EmpresaExterna {
   recurrente: boolean;
   /** Ajuste para que el valor siga desde donde estaba cuando dejaste de manejarla (sin saltos por cambiar de cuenta). */
   ajuste?: number;
+  /** Margen al que tiende sin vos (el que tenía con vos, entre 3% y 12%): un supermercado no pasa a ganar como un software. */
+  margenBase?: number;
   /** Biotecnología: lo que valen sus candidatos (pesados por sus chances) y lo que gasta por mes. */
   biotec?: { pipeline: Centavos; gastoMensual: Centavos };
   historial: { semana: number; valor: Centavos; ventasAnuales: Centavos }[];

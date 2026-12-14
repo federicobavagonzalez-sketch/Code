@@ -401,11 +401,19 @@ function crearExterna(p: EstadoPartida, e: Empresa): EmpresaExterna {
     recurrente: software,
     historial: [{ semana: p.semana, valor: valuacion(p, e).valor, ventasAnuales: Math.max(0, ventas) }],
   };
+  // El margen al que tiende: el que tenía con vos en el último año (o el promedio de tres años, si era mejor).
+  const er36 = estadoResultados(sumarMovimientos(e.historial.slice(-36)));
+  const margen36 = er36.ventas > 0 ? er36.ebitda / er36.ventas : 0;
+  x.margenBase = margenBaseDe(Math.max(x.margen, margen36));
   // La cuenta mensual (simplificada) puede dar distinto que la valuación completa: se ajusta para que no haya un salto.
   const operativo = valorExterna(p, e, x) - Math.max(0, x.caja);
   const objetivo = x.valor - Math.max(0, x.caja);
   if (operativo > 0 && objetivo > 0) x.ajuste = limitar(objetivo / operativo, 0.25, 4);
   return x;
+}
+
+function margenBaseDe(margen: number): number {
+  return limitar(Number.isFinite(margen) ? margen : 0, 0.03, 0.12);
 }
 
 function valorExterna(p: EstadoPartida, e: Empresa, x: EmpresaExterna): Centavos {
@@ -458,7 +466,8 @@ export function mesExterna(p: EstadoPartida, e: Empresa): Suceso[] {
   const objetivo = (x.recurrente ? (e.familia === 'plataformas' ? 0.12 : 0.25) : 0.06) * saturacion + (aj.crecimiento > 0 ? aj.crecimiento * (0.3 + 0.7 * saturacion) : aj.crecimiento);
   x.crecimiento = limitar(x.crecimiento + (objetivo - x.crecimiento) * 0.08 + normal(az) * 0.015 * aj.ruido * (0.4 + 0.6 * saturacion) + (humorPara(p, e) - 1) * 0.005, -0.5, 2);
   x.ventasAnuales = redondear(x.ventasAnuales * Math.pow(1 + x.crecimiento, 1 / 12) * infl);
-  const margenObjetivo = (x.recurrente ? 0.2 : 0.1) - Math.max(0, x.crecimiento - 0.5) * 0.3 + aj.margen;
+  x.margenBase ??= margenBaseDe(x.margen);
+  const margenObjetivo = (x.recurrente ? 0.2 : x.margenBase) - Math.max(0, x.crecimiento - 0.5) * 0.3 + aj.margen;
   x.margen = limitar(x.margen + (margenObjetivo - x.margen) * 0.03 + normal(az) * 0.005 * aj.ruido, -1.5, 0.45);
   if (!x.biotec) x.caja = redondear(x.caja * infl + (x.ventasAnuales / 12) * x.margen);
   const s: Suceso[] = [];
