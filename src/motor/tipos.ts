@@ -590,6 +590,8 @@ export interface Cotizacion {
   lockUpHasta: number;
   /** Votos por acción de las acciones del fundador (doble clase); sin esto, 1. */
   votoMultiple?: number;
+  /** Si la empresa adoptó una píldora venenosa contra compras hostiles. */
+  pildora?: boolean;
   /** Proyección que das al mercado: cambia lo que esperan los analistas. */
   guia?: GuiaBolsa;
   /** Semana en que cambiaste la proyección por última vez. */
@@ -3594,6 +3596,27 @@ export interface EstadoMercadoEmpresas {
   earnouts?: EarnOut[];
   /** Tus ofertas públicas por empresas que cotizan (compras hostiles). */
   opas?: { empresaId: string; semana: number; resultado: 'exito' | 'fracaso' | 'caballero' }[];
+  /** Ofertas que te hicieron por tus empresas (Fase 6, parte 4). */
+  recibidas?: OfertaRecibida[];
+}
+
+/** Una oferta que te hacen por una de tus empresas. Montos en la moneda de la empresa. */
+export interface OfertaRecibida {
+  id: string;
+  empresaId: string;
+  nombreEmpresa: string;
+  semana: number;
+  comprador: string;
+  tipoComprador: 'empresa' | 'magnate';
+  /** total: toda la empresa; parcial: una parte de tus acciones; equipo: solo la gente; hostil: oferta pública sin tu acuerdo. */
+  tipo: 'total' | 'parcial' | 'equipo' | 'hostil';
+  /** Lo que pagan por el 100% de la empresa. */
+  precio: Centavos;
+  /** En una compra parcial, qué parte de la empresa quieren (0 a 1). */
+  parte?: number;
+  /** Si ya la mejoraron una vez (no la mejoran de nuevo). */
+  mejorada?: boolean;
+  resultado: 'pendiente' | 'aceptada' | 'rechazada' | 'retirada' | 'vendida' | 'fracaso' | 'caballero' | 'noAprobaron';
 }
 
 /** Una oferta tuya por una empresa privada. Montos en la moneda de la empresa. */
@@ -3606,6 +3629,12 @@ export interface OfertaCompra {
   /** Pago extra si en dos años las ventas llegan al objetivo. */
   earnout: Centavos;
   respuesta: 'acepta' | 'contraoferta' | 'rechaza';
+  /** Parte del precio que pagás con acciones tuyas de una empresa que cotiza (Fase 6, parte 4). */
+  acciones?: Centavos;
+  /** De qué empresa tuya son esas acciones. */
+  accionesDe?: string;
+  /** Parte de la plata (sin la deuda) que pone un fondo socio, que se queda con esa parte de la empresa. */
+  socio?: number;
   /** Lo que piden si contraofertan (precio al cerrar, con la misma deuda y earn-out). */
   contraoferta?: Centavos;
 }

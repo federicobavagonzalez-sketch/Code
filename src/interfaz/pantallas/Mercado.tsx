@@ -1,7 +1,7 @@
 // Comprar empresas: el buscador de empresas privadas y de la bolsa, con la ficha de cada una.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { costoRevision, deudaMaximaCompra, negociacion, plataTuyaCompra, revision } from '../../motor/adquisiciones/compra';
+import { admiteSocio, costoRevision, deudaMaximaCompra, empresasParaPagar, fondoSocio, negociacion, plataTuyaCompra, revision, type PropuestaCompra } from '../../motor/adquisiciones/compra';
 import { PAISES } from '../../datos/paises';
 import type { PaisId, RubroId } from '../../datos/tipos';
 import { buscarEmpresas, explicacionDuenio, privada, problemasConocidos, textoDuenio, textoProblema, valorPrivada, type FiltroMercado } from '../../motor/adquisiciones/mercado';
@@ -176,12 +176,19 @@ function PanelCompra({ x }: { x: EmpresaPrivada }) {
   const [precio, setPrecio] = useState(sugerido);
   const [deuda, setDeuda] = useState(0);
   const [earnout, setEarnout] = useState(0);
+  const [socio, setSocio] = useState(0);
+  const [acciones, setAcciones] = useState(0);
+  const pagables = empresasParaPagar(p);
+  const [accionesDe, setAccionesDe] = useState(pagables[0]?.empresa.id ?? '');
+  const de = pagables.find((y) => y.empresa.id === accionesDe);
   const n = negociacion(p, x.id);
   const rev = revision(p, x.id);
   const revisando = !!rev && rev.hasta > p.semana;
   const costoRev = costoRevision(p, x);
   const maxDeuda = deudaMaximaCompra(p, x);
-  const o = { precio, deuda: Math.min(deuda, maxDeuda, precio), earnout };
+  const base = { precio, deuda: Math.min(deuda, maxDeuda, precio), earnout };
+  const conSocio = admiteSocio(p, x, base);
+  const o: PropuestaCompra = { ...base, ...(conSocio && socio > 0 ? { socio } : {}), ...(de && !de.texto && acciones > 0 ? { acciones, accionesDe: de.empresa.id } : {}) };
   const tuya = plataTuyaCompra(p, x, o);
   const u = n?.ofertas.at(-1);
   const contra = u?.respuesta === 'contraoferta' && u.contraoferta && p.semana - u.semana <= 8 ? u : null;
@@ -208,8 +215,31 @@ function PanelCompra({ x }: { x: EmpresaPrivada }) {
             <label className="campo"><span>Lo presta un banco (máx. {formatoMonedaCorto(maxDeuda, m)})</span><CampoMoneda valor={deuda} moneda={m} onCambio={(c) => setDeuda(Math.min(c, maxDeuda))} etiqueta="Deuda" /></label>
             <label className="campo"><span>Earn-out (extra si le va bien)</span><CampoMoneda valor={earnout} moneda={m} onCambio={(c) => setEarnout(Math.min(c, Math.round(precio / 2)))} etiqueta="Earn-out" /></label>
           </div>
+          {(conSocio || pagables.length > 0) && (
+            <div className="grilla dos">
+              {conSocio && (
+                <label className="campo">
+                  <span>Socio: {fondoSocio(p, x)} pone el {formatoPorcentaje(socio, 0)}</span>
+                  <input type="range" min={0} max={0.49} step={0.01} value={socio} onChange={(ev) => setSocio(Number(ev.target.value))} aria-label="Parte que pone el socio" />
+                </label>
+              )}
+              {pagables.length > 0 && (
+                <label className="campo">
+                  <span>
+                    Con acciones tuyas de{' '}
+                    {pagables.length > 1 ? (
+                      <select value={accionesDe} onChange={(ev) => setAccionesDe(ev.target.value)} aria-label="Empresa de las acciones">
+                        {pagables.map((y) => <option key={y.empresa.id} value={y.empresa.id}>{y.empresa.nombre}</option>)}
+                      </select>
+                    ) : pagables[0].empresa.nombre}
+                  </span>
+                  {de?.texto ? <span className="secundario chico">{de.texto}</span> : <CampoMoneda valor={acciones} moneda={m} onCambio={setAcciones} etiqueta="Pago con acciones" />}
+                </label>
+              )}
+            </div>
+          )}
           <p className="secundario chico">
-            <Termino id="lbo">Lo que presta el banco</Termino> queda como deuda de la empresa: ponés menos plata, pero paga intereses y si le va mal puede quebrar. <Termino id="earnout">El earn-out</Termino> se paga en dos años solo si las ventas crecen lo pactado: a los vendedores les vale menos que plata hoy (a un fondo, mucho menos).
+            <Termino id="lbo">Lo que presta el banco</Termino> queda como deuda de la empresa: ponés menos plata, pero paga intereses y si le va mal puede quebrar. <Termino id="earnout">El earn-out</Termino> se paga en dos años solo si las ventas crecen lo pactado: a los vendedores les vale menos que plata hoy (a un fondo, mucho menos).{conSocio ? ' Un fondo socio pone parte de la plata y se queda con esa parte de la empresa (sus dividendos y lo que cobre si se vende).' : ''}{pagables.length > 0 ? ' Pagar con acciones tuyas que cotizan te ahorra plata, pero a los vendedores les valen algo menos que efectivo y pasan a ser tus socios.' : ''}
           </p>
           <p className="chico">
             Ponés vos <Valor texto={formatoMoneda(tuya.total, mf)} titulo="Cuánto ponés vos" pasos={tuya.pasos} />

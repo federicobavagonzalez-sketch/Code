@@ -4,16 +4,17 @@
 // con un gerente: su gerente general de siempre, si se queda. Los problemas escondidos aparecen al comprarla; la
 // revisión a fondo (due diligence) antes de ofertar descubre la mayoría, y así podés pagar menos o no comprar.
 
-import { DESCUENTO_PRIVADA, DEUDA_COMPRA, DUE_DILIGENCE, DUENIOS_PRIVADA, EARNOUT, HONORARIOS_COMPRA, NEGOCIACION, PESO_EARNOUT, PRIMA_BASE, SE_VA_GENTE } from '../../datos/mercadoEmpresas';
-import { RUBROS, deUSD, limitar, monedaDe, nuevoId } from '../contexto';
+import { DESCUENTO_PRIVADA, DEUDA_COMPRA, DUE_DILIGENCE, DUENIOS_PRIVADA, EARNOUT, FONDOS_SOCIOS, HONORARIOS_COMPRA, NEGOCIACION, PESO_ACCIONES, PESO_EARNOUT, PRIMA_BASE, SE_VA_GENTE, SOCIO_COMPRA } from '../../datos/mercadoEmpresas';
+import { RUBROS, aUSD, deUSD, limitar, monedaDe, nuevoId } from '../contexto';
 import { aMonedaFundador } from '../bolsa/cartera';
 import { crearLibro } from '../contabilidad/libro';
 import { crearEquipo } from '../empresa/equipo';
 import { candidatosGerente } from '../empresa/holding';
 import { crearMarketing } from '../empresa/marketing';
 import { familiaDe } from '../familias';
-import { crearFinanciamiento } from '../financiamiento/capital';
+import { agregarTenencia, crearFinanciamiento, ORDINARIAS } from '../financiamiento/capital';
 import { iniciarExterna } from '../financiamiento/directorio';
+import { aBolsa, empresaPublicaDe, sincronizarCotizada } from '../bolsa/salida';
 import { crearAzar, elegir, entre, sucede, type EstadoAzar } from '../nucleo/azar';
 import { formatoMoneda, formatoPorcentaje, redondear, type Centavos } from '../nucleo/dinero';
 import type { Empresa, EmpresaExterna, EmpresaPrivada, EstadoOperacion, EstadoPartida, GerenteHolding, NegociacionCompra, OfertaCompra, Suceso } from '../tipos';
@@ -31,6 +32,12 @@ export interface PropuestaCompra {
   precio: Centavos;
   deuda: Centavos;
   earnout: Centavos;
+  /** Parte del precio que pagás con acciones tuyas de una empresa que cotiza (moneda de la empresa comprada). */
+  acciones?: Centavos;
+  /** De qué empresa tuya son esas acciones. */
+  accionesDe?: string;
+  /** Parte de la plata (sin la deuda) que pone un fondo socio, que se queda con esa parte (0 a 0,49). */
+  socio?: number;
 }
 
 function anio(p: EstadoPartida): number {
@@ -77,7 +84,32 @@ export function pedidoDuenio(p: EstadoPartida, x: EmpresaPrivada): { pide: Centa
 
 /** Lo que vale tu oferta para estos dueños: el earn-out vale menos que la plata de hoy (y menos para un fondo). */
 export function valorOfertaParaDuenio(x: EmpresaPrivada, o: PropuestaCompra): Centavos {
-  return redondear(o.precio + o.earnout * PESO_EARNOUT[x.duenio.tipo]);
+  // Las acciones que cotizan valen algo menos que la plata: pueden bajar y hay que venderlas.
+  return redondear(o.precio - (o.acciones ?? 0) * (1 - PESO_ACCIONES[x.duenio.tipo]) + o.earnout * PESO_EARNOUT[x.duenio.tipo]);
+}
+
+/** El fondo socio que se suma a una compra (siempre el mismo para cada empresa). */
+export function fondoSocio(p: EstadoPartida, x: EmpresaPrivada): string {
+  return elegir(crearAzar(`${p.semilla}::socio::${x.id}`), FONDOS_SOCIOS[x.pais]);
+}
+
+/** Si se puede comprar con un socio: solo compras grandes (lo que se pone sin deuda, en dólares). */
+export function admiteSocio(p: EstadoPartida, x: EmpresaPrivada, o: PropuestaCompra): boolean {
+  return aUSD(p, x.pais, o.precio - o.deuda) >= SOCIO_COMPRA.minimoUSD;
+}
+
+/** Tus empresas que cotizan con cuyas acciones podés pagar, y cuánto valen tus acciones (moneda de cada empresa). */
+export function empresasParaPagar(p: EstadoPartida): { empresa: Empresa; valor: Centavos; porAccion: number; texto: string | null }[] {
+  const r: { empresa: Empresa; valor: Centavos; porAccion: number; texto: string | null }[] = [];
+  for (const e of p.empresas) {
+    const c = e.financiamiento.cotizacion;
+    const pub = empresaPublicaDe(p, e);
+    const f = e.financiamiento.accionistas.find((a) => a.tipo === 'fundador');
+    if ((e.estado !== 'operando' && e.estado !== 'sinVos') || !c || !pub || pub.estado !== 'cotiza' || !f || f.acciones <= 0) continue;
+    const porAccion = aBolsa(p, e, pub.pais, pub.precio * (c.factorAcciones ?? 1), true);
+    r.push({ empresa: e, valor: redondear(porAccion * f.acciones), porAccion, texto: p.semana < c.lockUpHasta ? `Bloqueo (lock-up): no podés usar tus acciones hasta dentro de ${c.lockUpHasta - p.semana} semanas.` : null });
+  }
+  return r;
 }
 
 /** Cuánto puede prestar un banco a la empresa para la compra (moneda de la empresa). */
@@ -93,17 +125,29 @@ export function honorariosCompra(p: EstadoPartida, x: EmpresaPrivada, precio: Ce
 }
 
 /** Lo que sale de tu bolsillo al cerrar (en tu moneda): la parte del precio que no pone el banco, más honorarios. */
+/** Lo que pone el fondo socio (moneda de la empresa comprada). */
+export function aporteSocio(o: PropuestaCompra): Centavos {
+  return redondear((o.precio - o.deuda) * limitar(o.socio ?? 0, 0, SOCIO_COMPRA.maximo));
+}
+
 export function plataTuyaCompra(p: EstadoPartida, x: EmpresaPrivada, o: PropuestaCompra): { total: Centavos; pasos: string[] } {
   const mf = monedaDe(p.fundador.pais);
   const me = monedaDe(x.pais);
-  const propia = aMonedaFundador(p, x.pais, o.precio - o.deuda);
+  const socio = aporteSocio(o);
+  const acciones = o.acciones ?? 0;
+  const propia = aMonedaFundador(p, x.pais, o.precio - o.deuda - socio - acciones);
   const hon = honorariosCompra(p, x, o.precio);
+  const honSocio = socio > 0 ? deUSD(p, p.fundador.pais, SOCIO_COMPRA.honorariosUSD) : 0;
+  const de = acciones > 0 ? p.empresas.find((y) => y.id === o.accionesDe) : undefined;
   return {
-    total: propia + hon,
+    total: propia + hon + honSocio,
     pasos: [
       `Precio: ${formatoMoneda(o.precio, me)}${o.deuda > 0 ? `, de los que un banco presta ${formatoMoneda(o.deuda, me)} a la empresa (la deuda queda en ella)` : ''}.`,
-      `Ponés vos ${formatoMoneda(propia, mf)}.`,
+      ...(socio > 0 ? [`${fondoSocio(p, x)} pone ${formatoMoneda(socio, me)} y se queda con el ${formatoPorcentaje(o.socio ?? 0, 0)} de la empresa (cobra dividendos y su parte si se vende).`] : []),
+      ...(acciones > 0 ? [`Pagás ${formatoMoneda(acciones, me)} con acciones tuyas${de ? ` de ${de.nombre}` : ''}: los vendedores pasan a ser accionistas de esa empresa.`] : []),
+      `Ponés vos ${formatoMoneda(propia, mf)} en efectivo.`,
       `Abogados, contadores y bancos: ${formatoMoneda(hon, mf)} (${formatoPorcentaje(HONORARIOS_COMPRA.fraccion, 0)} del precio, con un mínimo).`,
+      ...(honSocio > 0 ? [`Armar la sociedad con el fondo: ${formatoMoneda(honSocio, mf)}.`] : []),
       ...(o.earnout > 0 ? [`Si en dos años las ventas crecen lo pactado, la empresa paga ${formatoMoneda(o.earnout, me)} más a los vendedores (earn-out).`] : []),
     ],
   };
@@ -148,6 +192,18 @@ function validarPropuesta(p: EstadoPartida, x: EmpresaPrivada, o: PropuestaCompr
   if (o.deuda > o.precio) return 'La deuda no puede ser más que el precio.';
   if (o.deuda > deudaMaximaCompra(p, x)) return `Un banco presta como mucho ${formatoMoneda(deudaMaximaCompra(p, x), monedaDe(x.pais))} sobre esta empresa (unas ${DEUDA_COMPRA.vecesEbitda} veces lo que gana, menos lo que ya debe).`;
   if (o.earnout > o.precio * EARNOUT.maximo) return `El earn-out puede ser como mucho ${formatoPorcentaje(EARNOUT.maximo, 0)} del precio.`;
+  if (o.socio != null && (!(o.socio >= 0) || o.socio > SOCIO_COMPRA.maximo)) return `Un socio puede poner como mucho el ${formatoPorcentaje(SOCIO_COMPRA.maximo, 0)}: la mayoría tiene que ser tuya.`;
+  if ((o.socio ?? 0) > 0 && !admiteSocio(p, x, o)) return `Los fondos se asocian solo en compras grandes (desde unos ${formatoMoneda(deUSD(p, x.pais, SOCIO_COMPRA.minimoUSD), monedaDe(x.pais))} sin contar la deuda).`;
+  const acciones = o.acciones ?? 0;
+  if (acciones < 0) return 'Montos inválidos.';
+  if (acciones > 0) {
+    const de = empresasParaPagar(p).find((y) => y.empresa.id === o.accionesDe);
+    if (!de) return 'Para pagar con acciones necesitás tener acciones de una empresa tuya que cotice.';
+    if (de.texto) return de.texto;
+    if (acciones > o.precio - o.deuda - aporteSocio(o)) return 'Con acciones podés pagar como mucho lo que no ponen el banco ni el socio.';
+    const enSuMoneda = redondear((acciones * p.mundo.paises[de.empresa.pais].tipoDeCambio) / p.mundo.paises[x.pais].tipoDeCambio);
+    if (enSuMoneda > de.valor) return `Tus acciones de ${de.empresa.nombre} valen ${formatoMoneda(de.valor, monedaDe(de.empresa.pais))}: no alcanzan.`;
+  }
   const tuya = plataTuyaCompra(p, x, o).total;
   if (tuya > p.fundador.caja) return `Tenés que poner ${formatoMoneda(tuya, monedaDe(p.fundador.pais))} y no tenés esa plata.`;
   return null;
@@ -159,7 +215,8 @@ export function ofertarEmpresa(p: EstadoPartida, id: string, o0: PropuestaCompra
   if (!x || x.estado !== 'activa') return { ok: false, mensaje: 'Esa empresa no está en venta.' };
   const finito = (n: unknown) => typeof n === 'number' && Number.isFinite(n);
   if (!finito(o0.precio) || !finito(o0.deuda ?? 0) || !finito(o0.earnout ?? 0)) return { ok: false, mensaje: 'Montos inválidos.' };
-  const o = { precio: redondear(o0.precio), deuda: redondear(o0.deuda ?? 0), earnout: redondear(o0.earnout ?? 0) };
+  if (!finito(o0.acciones ?? 0) || !finito(o0.socio ?? 0)) return { ok: false, mensaje: 'Montos inválidos.' };
+  const o: PropuestaCompra = { precio: redondear(o0.precio), deuda: redondear(o0.deuda ?? 0), earnout: redondear(o0.earnout ?? 0), ...(o0.acciones ? { acciones: redondear(o0.acciones), accionesDe: o0.accionesDe } : {}), ...(o0.socio ? { socio: o0.socio } : {}) };
   const n0 = negociacion(p, id);
   if (n0?.bloqueadaHasta && n0.bloqueadaHasta > p.semana) return { ok: false, mensaje: `Los dueños de ${x.nombre} no quieren saber nada por ahora: probá de nuevo en ${Math.ceil((n0.bloqueadaHasta - p.semana) / 4.33)} meses.` };
   const error = validarPropuesta(p, x, o);
@@ -197,7 +254,7 @@ export function aceptarContraoferta(p: EstadoPartida, id: string): Resultado {
   const u = n?.ofertas.at(-1);
   if (!x || x.estado !== 'activa' || !n || !u || u.respuesta !== 'contraoferta' || !u.contraoferta) return { ok: false, mensaje: 'No hay una contraoferta para aceptar.' };
   if (p.semana - u.semana > NEGOCIACION.semanasContraoferta) return { ok: false, mensaje: 'La contraoferta venció: hacé una oferta nueva.' };
-  const o = { precio: u.contraoferta, deuda: Math.min(u.deuda, deudaMaximaCompra(p, x)), earnout: u.earnout };
+  const o: PropuestaCompra = { precio: u.contraoferta, deuda: Math.min(u.deuda, deudaMaximaCompra(p, x)), earnout: u.earnout, ...(u.acciones ? { acciones: u.acciones, accionesDe: u.accionesDe } : {}), ...(u.socio ? { socio: u.socio } : {}) };
   const error = validarPropuesta(p, x, o);
   if (error) return { ok: false, mensaje: error };
   n.ofertas.push({ semana: p.semana, ...o, respuesta: 'acepta' });
@@ -278,7 +335,9 @@ function cerrarCompra(p: EstadoPartida, x: EmpresaPrivada, o: PropuestaCompra, n
   const mf = monedaDe(p.fundador.pais);
   const tuya = plataTuyaCompra(p, x, o);
   pagar(p, tuya.total);
-  const r = incorporarAlHolding(p, x, o, o.precio - o.deuda, [...tuya.pasos]);
+  if ((o.acciones ?? 0) > 0) pagarConAcciones(p, x, o);
+  const socio = aporteSocio(o);
+  const r = incorporarAlHolding(p, x, o, o.precio - o.deuda - socio, [...tuya.pasos], false, socio > 0 ? { nombre: fondoSocio(p, x), parte: o.socio ?? 0, aportado: socio } : undefined);
   n.estado = 'comprada';
   if (o.earnout > 0) {
     mercadoEmpresas(p).earnouts ??= [];
@@ -299,7 +358,21 @@ function cerrarCompra(p: EstadoPartida, x: EmpresaPrivada, o: PropuestaCompra, n
  * La empresa pasa a tu holding: aparecen sus problemas escondidos, se puede ir gente clave y queda a cargo un
  * gerente. `o.deuda` es la deuda nueva que toma por la compra; `aportado`, lo que pusiste vos (su moneda).
  */
-export function incorporarAlHolding(p: EstadoPartida, x: EmpresaPrivada, o: { precio: Centavos; deuda: Centavos }, aportado: Centavos, pasos: string[], cotizaba = false): { empresa: Empresa; sorpresas: number; pasos: string[] } {
+/** Les pasa a los vendedores acciones tuyas de una empresa que cotiza, al precio de hoy. */
+function pagarConAcciones(p: EstadoPartida, x: EmpresaPrivada, o: PropuestaCompra): void {
+  const de = empresasParaPagar(p).find((y) => y.empresa.id === o.accionesDe);
+  const f = de?.empresa.financiamiento.accionistas.find((a) => a.tipo === 'fundador');
+  if (!de || !f || de.porAccion <= 0) return;
+  const valor = redondear(((o.acciones ?? 0) * p.mundo.paises[de.empresa.pais].tipoDeCambio) / p.mundo.paises[x.pais].tipoDeCambio);
+  const n = Math.min(f.acciones, Math.ceil(valor / de.porAccion));
+  const costo = f.acciones > 0 ? redondear((f.aportado * n) / f.acciones) : 0;
+  f.acciones -= n;
+  f.aportado -= costo;
+  agregarTenencia(p, de.empresa, { nombre: quien(x), tipo: 'inversor', acciones: n, aportado: valor, clase: ORDINARIAS });
+  sincronizarCotizada(p, de.empresa);
+}
+
+export function incorporarAlHolding(p: EstadoPartida, x: EmpresaPrivada, o: { precio: Centavos; deuda: Centavos }, aportado: Centavos, pasos: string[], cotizaba = false, socio?: { nombre: string; parte: number; aportado: Centavos }): { empresa: Empresa; sorpresas: number; pasos: string[] } {
   const az = p.azar.adquisiciones;
   const moneda = monedaDe(x.pais);
   // Los problemas escondidos aparecen ahora (los que ya conocías también pegan: los tenías que descontar del precio).
@@ -356,6 +429,12 @@ export function incorporarAlHolding(p: EstadoPartida, x: EmpresaPrivada, o: { pr
   const gerente = gerenteDeCompra(p, e, x, az, seQuedaGG);
   e.gerencia = { gerente: { ...gerente, desde: p.semana }, objetivo: 'equilibrio', presupuesto: 'normal', riesgo: 'medio', reparto: 0.5, dividendosCobrados: 0, inicio: { semana: p.semana, ventasAnuales: ventas, valor: ext.valor } };
   e.financiamiento.accionistas[0].aportado = aportado;
+  if (socio && socio.parte > 0) {
+    const tuyo = e.financiamiento.accionistas[0];
+    const suyas = Math.round(tuyo.acciones * socio.parte);
+    tuyo.acciones -= suyas;
+    agregarTenencia(p, e, { nombre: socio.nombre, tipo: 'inversor', acciones: suyas, aportado: socio.aportado, clase: ORDINARIAS });
+  }
   p.empresas.push(e);
   x.estado = 'comprada';
   x.empresaId = e.id;

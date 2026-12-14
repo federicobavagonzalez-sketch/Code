@@ -13,6 +13,7 @@ import type { PaisId } from '../../datos/tipos';
 import { TODAS_LAS_CUENTAS, type Cuenta, type Libro } from '../contabilidad/libro';
 import { formatoNumero } from '../nucleo/dinero';
 import { PREFIJO_EVENTO } from '../financiamiento/directorio';
+import { PREFIJO_OFERTA } from '../adquisiciones/venta';
 import { familiaDe } from '../familias';
 import type { Empresa, EstadoPartida, EstadoPais, MovimientosFundador, Suceso } from '../tipos';
 
@@ -85,6 +86,9 @@ export function cambiarMoneda(p: EstadoPartida, pais: PaisId, factor: number): v
     if (p.empresas.find((y) => y.id === eo.empresaId)?.pais !== pais) continue;
     eo.monto = r(eo.monto, factor);
     eo.ventasObjetivo = r(eo.ventasObjetivo, factor);
+  }
+  for (const o of p.mercadoEmpresas?.recibidas ?? []) {
+    if (p.empresas.find((y) => y.id === o.empresaId)?.pais === pais) o.precio = r(o.precio, factor);
   }
   const moneda = PAISES[pais].moneda;
   for (const a of p.ajustes) if (a.moneda === moneda) a.monto = r(a.monto, factor);
@@ -281,6 +285,7 @@ function cambiarEmpresa(p: EstadoPartida, e: Empresa, factor: number): void {
     if (ev.empresaId !== e.id) continue;
     const claves = new Set(Object.keys(EVENTOS.find((x) => x.id === ev.defId)?.montos ?? {}));
     if (ev.defId.startsWith(PREFIJO_EVENTO)) claves.add('consumo');
+    if (ev.defId.startsWith(PREFIJO_OFERTA)) claves.add('precio');
     for (const k of claves) {
       const v = ev.datos[k];
       if (typeof v === 'number') ev.datos[k] = r(v, factor);

@@ -493,6 +493,9 @@ tr.elegida td { background: var(--acento-suave); }
   .tabla-mercado th:nth-child(3), .tabla-mercado td:nth-child(3),
   .tabla-mercado th:nth-child(4), .tabla-mercado td:nth-child(4) { display: none; }
   .tabla-mercado td:first-child { min-width: 0; }
+  .tabla-ofertas th:nth-child(1), .tabla-ofertas td:nth-child(1),
+  .tabla-ofertas th:nth-child(2), .tabla-ofertas td:nth-child(2),
+  .tabla-ofertas th:nth-child(4), .tabla-ofertas td:nth-child(4) { display: none; }
   .tabla-sectores .descripcion-sector { display: none; }
   .ficha-bolsa .metricas { grid-template-columns: 1fr 1fr; }
 }

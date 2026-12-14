@@ -76,3 +76,63 @@ export const FUSION = { sinergia: 0.02, costo: 0.03, choque: 0.35, choqueCrecimi
  * directorio (y cuánto más paga) y cuánto hay que esperar para volver a intentarlo.
  */
 export const OPA = { primaBase: 0.25, pildora: 0.15, conPildora: 0.3, caballero: 0.3, caballeroExtra: 0.08, semanasEspera: 52, amistosaExtra: 0.1 };
+
+// ---------------- Que te compren a vos (Fase 6, parte 4) ----------------
+
+/**
+ * Ofertas por tus empresas (la que manejás y las de tu holding): chance por mes de cada una, tamaño mínimo para que
+ * alguien se interese, cuánto tiene que tener la empresa, cuánto esperan después de un no, semanas para contestar,
+ * primas (una empresa del sector paga más que un magnate porque ahorra costos al juntarlas), la compra de una parte
+ * y la compra solo del equipo (cuánto pagan por persona), y la chance de que mejoren la oferta si pedís más.
+ */
+export const OFERTAS_RECIBIDAS = {
+  porMes: 1 / 30,
+  minimoUSD: 300_000,
+  semanasPrimera: 52,
+  semanasEspera: 26,
+  plazo: 4,
+  primaEmpresa: [0.15, 0.45] as [number, number],
+  primaMagnate: [0.0, 0.25] as [number, number],
+  chanceEmpresa: 0.55,
+  chanceParcial: 0.3,
+  parcialParte: [0.1, 0.25] as [number, number],
+  parcialPrima: [-0.05, 0.12] as [number, number],
+  equipoPorPersonaUSD: [40_000, 110_000] as [number, number],
+  equipoMinimoPersonas: 5,
+  chanceEquipo: 0.4,
+  mejora: 0.5,
+  mejoraSuba: [0.05, 0.15] as [number, number],
+};
+
+/**
+ * Oferta hostil por tu empresa que cotiza (solo si no tenés la mayoría de los votos): chance por mes, cuánto más
+ * probable si la acción cayó, la prima, qué tanto piden los accionistas para vender, el costo de pelear (bancos y
+ * abogados, fracción de lo que vale en la bolsa) y cuánto suben la vara pelear y la píldora venenosa; y el comprador amigo.
+ */
+export const OPA_RECIBIDA = {
+  porMes: 1 / 60,
+  caida: 0.25,
+  prima: [0.25, 0.5] as [number, number],
+  necesita: 0.3,
+  pesoVotos: 0.8,
+  escala: 0.06,
+  costoPelear: 0.005,
+  pelear: 0.1,
+  pildora: 0.15,
+  pildoraCaida: 0.05,
+  caballero: 0.5,
+  caballeroExtra: [0.05, 0.12] as [number, number],
+  semanasEspera: 52,
+};
+
+/** Cuánto vale para cada tipo de dueño un peso pagado con acciones tuyas que cotizan (en vez de plata). */
+export const PESO_ACCIONES: Record<'familia' | 'fundador' | 'fondo' | 'magnate', number> = { familia: 0.8, fundador: 0.9, fondo: 0.85, magnate: 0.9 };
+
+/** Comprar en sociedad: un fondo pone parte de la plata (como mucho esta fracción), solo en compras grandes, y armar la sociedad cuesta. */
+export const SOCIO_COMPRA = { maximo: 0.49, minimoUSD: 1_000_000, honorariosUSD: 20_000 };
+
+/** Fondos que se asocian con vos para comprar (inventados). */
+export const FONDOS_SOCIOS: Record<'AR' | 'US', string[]> = {
+  AR: ['Pampa Capital', 'Cordillera Inversiones', 'Río de la Plata Partners', 'Andes Equity'],
+  US: ['Northfield Capital', 'Bluestone Equity', 'Harbor Lane Partners', 'Granite Peak Capital'],
+};

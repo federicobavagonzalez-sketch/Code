@@ -26,7 +26,7 @@ Lo central: **cada rubro se siente distinto de verdad** (pantallas, precios, cos
 - **2026-12-14: "seguí con lo otro, primero terminá el juego y después profundizá más en agregar rubros o detalles".**
   Se posterga el cierre de la tanda C (parte 6) y la tanda D: ahora van las fases 4 a 9 (bolsa, patrimonio y ranking,
   comprar y vender empresas, mundo, vida y legado, pulido). Con el juego completo se vuelve a rubros y detalles.
-- **Fase 4 — bolsa: terminada el 2026-12-14** (bolsa del mundo, salir a bolsa, vida en la bolsa; los bots también salen). **Fase 5 — patrimonio y ranking: terminada el 2026-12-14** (inversiones, lujos, 100 magnates y ranking, ángel y fondo propio, holding con gerentes; los bots invierten y delegan). **Fase 6 — comprar y vender empresas: en curso** (partes 1 a 3 hechas: mercado de empresas, compra amistosa, compra hostil, integración y fusiones; sigue que te compren a vos). Plan en `docs/PROGRESO.md`.
+- **Fase 4 — bolsa: terminada el 2026-12-14** (bolsa del mundo, salir a bolsa, vida en la bolsa; los bots también salen). **Fase 5 — patrimonio y ranking: terminada el 2026-12-14** (inversiones, lujos, 100 magnates y ranking, ángel y fondo propio, holding con gerentes; los bots invierten y delegan). **Fase 6 — comprar y vender empresas: en curso** (partes 1 a 4 hechas: mercado de empresas, compra amistosa, compra hostil, integración y fusiones, que te compren a vos, pago con acciones y en sociedad; sigue el cierre con bots). Plan en `docs/PROGRESO.md`.
 - Países: Argentina y Estados Unidos. Época: solo el presente (2026). Una empresa a la vez que manejás
   vos; las demás quedan con un gerente en el holding (si el directorio te echa, seguís de accionista y podés fundar otra).
 

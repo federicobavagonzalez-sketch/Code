@@ -378,7 +378,7 @@ export function dejarGerencia(p: EstadoPartida, e: Empresa): { ok: boolean; mens
 
 // ---------------- La empresa sin vos ----------------
 
-function crearExterna(p: EstadoPartida, e: Empresa): EmpresaExterna {
+export function crearExterna(p: EstadoPartida, e: Empresa): EmpresaExterna {
   const m = metricasInversor(p, e);
   const ult = e.historial.slice(-12);
   const er = estadoResultados(sumarMovimientos(ult));
@@ -592,7 +592,7 @@ function diluirSinVos(p: EstadoPartida, e: Empresa, monto: Centavos, pre: Centav
 }
 
 /** Se vende la empresa: cada uno cobra según el waterfall. */
-export function venderSinVos(p: EstadoPartida, e: Empresa, precio: Centavos): Suceso[] {
+export function venderSinVos(p: EstadoPartida, e: Empresa, precio: Centavos, como?: { titulo: string; intro: string; motivo: string }): Suceso[] {
   const moneda = monedaDe(e.pais);
   const w = waterfall(e, precio, p.semana);
   const aportado = e.financiamiento.accionistas.filter((a) => a.tipo === 'fundador').reduce((s, a) => s + a.aportado, 0);
@@ -605,14 +605,14 @@ export function venderSinVos(p: EstadoPartida, e: Empresa, precio: Centavos): Su
   p.fundador.ingresosAcumulados += neto;
   e.estado = 'vendida';
   e.semanaFin = p.semana;
-  e.motivoFin = 'La vendieron los inversores';
+  e.motivoFin = como?.motivo ?? 'La vendieron los inversores';
   if (e.externa) e.externa.valor = precio;
   const arrastre = e.financiamiento.series.some((s) => s.dragAlong);
   return [
     {
       tipo: 'logro',
-      titulo: `Vendieron ${e.nombre} por ${formatoMoneda(precio, moneda)}`,
-      texto: `${arrastre ? 'Los inversores aprobaron la venta y, por el drag-along, tus acciones se vendieron con las de ellos.' : 'Los accionistas aprobaron la venta y vendiste tus acciones junto con los demás.'} Te tocaron ${formatoMoneda(w.fundador, moneda)}; después del impuesto a la ganancia de capital te quedan ${formatoMoneda(neto, moneda)}.`,
+      titulo: como?.titulo ?? `Vendieron ${e.nombre} por ${formatoMoneda(precio, moneda)}`,
+      texto: `${como ? como.intro : arrastre ? 'Los inversores aprobaron la venta y, por el drag-along, tus acciones se vendieron con las de ellos.' : 'Los accionistas aprobaron la venta y vendiste tus acciones junto con los demás.'} Te tocaron ${formatoMoneda(w.fundador, moneda)}; después del impuesto a la ganancia de capital te quedan ${formatoMoneda(neto, monedaDe(p.fundador.pais))}.`,
       frena: true,
       pasos: w.pasos,
     },

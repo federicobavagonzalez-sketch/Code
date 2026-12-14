@@ -9,7 +9,8 @@ import { parteFundador } from '../../motor/financiamiento/waterfall';
 import { fecha, textoFecha } from '../../motor/nucleo/calendario';
 import { formatoMoneda, formatoMonedaCorto, formatoPorcentaje, redondear } from '../../motor/nucleo/dinero';
 import { valuacion, type AccionHolding } from '../../motor/simulacion';
-import type { Empresa, GerenteHolding } from '../../motor/tipos';
+import type { Empresa, GerenteHolding, OfertaRecibida } from '../../motor/tipos';
+import { ofertasRecibidas } from '../../motor/adquisiciones/venta';
 import { CampoMoneda, Segmentado } from '../componentes/basicos';
 import { GraficoLineas } from '../componentes/graficos';
 import { etiquetaMes } from '../componentes/historia';
@@ -31,6 +32,7 @@ export function Holding() {
   const manejada = p.empresas.find((e) => e.estado === 'operando');
   const delegadas = vivas.filter((e) => e.estado === 'sinVos' && e.gerencia);
   const otras = vivas.filter((e) => e.estado === 'sinVos' && !e.gerencia);
+  const recibidas = ofertasRecibidas(p).slice(-12).reverse();
 
   return (
     <div className="pila">
@@ -76,9 +78,40 @@ export function Holding() {
           </div>
         </div>
       )}
+
+      {recibidas.length > 0 && (
+        <div className="tarjeta">
+          <h2>Ofertas que te hicieron</h2>
+          <p className="secundario chico">Magnates y empresas que quisieron comprarte (toda la empresa, una parte o solo el equipo). Las que están por contestar, en Noticias y decisiones.</p>
+          <div className="tabla-cont">
+            <table className="tabla tabla-ofertas">
+              <thead><tr><th>Cuándo</th><th>Empresa</th><th>Quién</th><th>Qué</th><th className="n">Precio</th><th>Cómo terminó</th></tr></thead>
+              <tbody>
+                {recibidas.map((o) => {
+                  const e = p.empresas.find((y) => y.id === o.empresaId);
+                  const m = monedaDe(e?.pais ?? f.pais);
+                  return (
+                    <tr key={o.id}>
+                      <td>{textoFecha(fecha(o.semana, p.anioInicio))}</td>
+                      <td className="fuerte">{o.nombreEmpresa}</td>
+                      <td>{o.comprador}<div className="muychico secundario solo-movil">{o.nombreEmpresa}</div></td>
+                      <td>{TIPO_OFERTA[o.tipo]}{o.tipo === 'parcial' && o.parte ? ` (${formatoPorcentaje(o.parte, 0)})` : ''}</td>
+                      <td className="n">{formatoMonedaCorto(o.tipo === 'parcial' ? redondear(o.precio * (o.parte ?? 0)) : o.precio, m)}</td>
+                      <td>{RESULTADO_OFERTA[o.resultado === 'pendiente' && !p.pendientes.some((x) => x.datos.ofertaId === o.id) ? 'retirada' : o.resultado]}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
+
+const TIPO_OFERTA: Record<OfertaRecibida['tipo'], string> = { total: 'Toda la empresa', parcial: 'Una parte', equipo: 'Solo el equipo', hostil: 'Oferta hostil' };
+const RESULTADO_OFERTA: Record<OfertaRecibida['resultado'], string> = { pendiente: 'Por contestar', aceptada: 'Vendiste', rechazada: 'La rechazaste', retirada: 'La retiraron', vendida: 'Vendiste', fracaso: 'Fracasó', caballero: 'Vendiste a un comprador amigo', noAprobaron: 'Los inversores no aprobaron' };
 
 function Rumbo({ rumbo, onCambio }: { rumbo: RumboGerencia; onCambio: (r: RumboGerencia) => void }) {
   return (

@@ -13,6 +13,7 @@ import { salidaEjecutivo, totalPersonas } from '../empresa/equipo';
 import { gastar, vender } from '../empresa/finanzas';
 import { familiaDe } from '../familias';
 import { PREFIJO_EVENTO, responderDirectorio } from '../financiamiento/directorio';
+import { PREFIJO_OFERTA, responderOferta } from '../adquisiciones/venta';
 import type { Empresa, EstadoPartida, EventoPendiente, Suceso } from '../tipos';
 
 /** Variables comunes a todas las empresas (más las de su familia y su país). */
@@ -155,6 +156,12 @@ export function responderEvento(p: EstadoPartida, eventoId: string, opcionId: st
     if (!ev.opciones.some((o) => o.id === opcionId)) return { ok: false, mensaje: 'Opción desconocida.' };
     p.pendientes = p.pendientes.filter((x) => x.id !== eventoId);
     const r = responderDirectorio(p, ev, opcionId);
+    return { ...r, mensaje: `Elegiste: ${ev.opciones.find((o) => o.id === opcionId)!.texto}. ${r.mensaje}` };
+  }
+  if (ev.defId.startsWith(PREFIJO_OFERTA)) {
+    if (!ev.opciones.some((o) => o.id === opcionId)) return { ok: false, mensaje: 'Opción desconocida.' };
+    p.pendientes = p.pendientes.filter((x) => x.id !== eventoId);
+    const r = responderOferta(p, ev, opcionId);
     return { ...r, mensaje: `Elegiste: ${ev.opciones.find((o) => o.id === opcionId)!.texto}. ${r.mensaje}` };
   }
   const d = EVENTOS.find((x) => x.id === ev.defId);

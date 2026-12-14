@@ -10,7 +10,7 @@
 | 3 | Más rubros (en 4 tandas: A, B, C, D) | **Tandas A y B terminadas** (2026-12-11 y 2026-12-13: 28 rubros jugables); tanda C con 41 rubros; su cierre (parte 6) y la tanda D, postergados el 2026-12-14 para terminar antes el resto del juego |
 | 4 | Bolsa | **Terminada** (2026-12-14) |
 | 5 | Patrimonio y ranking | **Terminada** (2026-12-14) |
-| 6 | Comprar y vender empresas | **En curso**: partes 1 a 3 hechas (mercado, compra amistosa, hostil, integración y fusiones) |
+| 6 | Comprar y vender empresas | **En curso**: partes 1 a 4 hechas (mercado, compra amistosa, hostil, integración y fusiones, que te compren a vos); falta cierre con bots |
 | 7 | Mundo, épocas y rubros de época | Pendiente |
 | 8 | Vida y legado | Pendiente |
 | 9 | Pulido y publicación | Pendiente |
@@ -717,6 +717,40 @@ publicidad), ahorrador 16, precio máximo 8, precio mínimo 3. Ninguna gana siem
   las culturas (−4 puntos de crecimiento y −2 de margen, que se recuperan con el tiempo).
 - Formato de guardado 23 (cuenta "llave" en los libros). Glosario: oferta pública y píldora venenosa.
 - Tests: `pruebas/motor/integracion.test.ts`.
+
+### Parte 4 — que te compren a vos, pago con acciones y en sociedad (2026-12-14)
+
+- `src/motor/adquisiciones/venta.ts`: una vez por mes, cada empresa tuya (la que manejás y las del holding que
+  controlás, con al menos un año) puede recibir una oferta (1 cada 30 meses en promedio, más si crece o es grande;
+  nada por debajo de US$ 300 mil). Llega como decisión pendiente con 4 semanas para contestar:
+  - **Toda la empresa**: una empresa del mismo sector de la bolsa (prima 15% a 45%, porque ahorra costos al
+    juntarlas) o un magnate de los 100 (0 a 25%). Muestra cuánto te tocaría según el waterfall.
+  - **Una parte**: un magnate compra 10% a 25% de la empresa de tus acciones (secundaria, con el impuesto a la
+    ganancia; avisa si perdés la mayoría).
+  - **Solo el equipo**: si la empresa vale poco frente a su gente (desde 5 personas), una empresa del sector paga
+    US$ 40 a 110 mil por persona; el producto se apaga.
+  - Opciones: aceptar, **pedir más** (50%: suben 5% a 15% una sola vez; si no, la retiran) o rechazar (también si
+    no contestás); después de un no, seis meses sin ofertas por esa empresa.
+  - Si no tenés la mayoría de los votos, los inversores aprueban la venta solo si recuperan lo que pusieron.
+- **Oferta hostil** (solo si tu empresa cotiza y no tenés la mayoría de los votos; más probable si la acción cayó
+  25% en el año): prima de 25% a 50%. Podés vender tus acciones, **pelear** (la empresa paga bancos y abogados, 0,5%
+  de lo que vale, y adopta una píldora venenosa que baja la acción 5%), **buscar un comprador amigo** (50%: paga 5% a
+  12% más) o dejar que decidan los accionistas. La chance de éxito sale de la prima frente a lo que suelen pedir
+  (30%), tus votos, la pelea y la píldora, con su "¿de dónde sale?".
+- **Al vender**: la empresa que manejabas pasa a su versión "sin vos" para repartir la plata con el waterfall (tu
+  vesting se acelera); si cotizaba, deja de cotizar. A tu bolsillo, después del impuesto a la ganancia de capital.
+- **Pagar con acciones**: al comprar una empresa privada podés pagar parte con acciones tuyas de una empresa que
+  cotiza (pasado el lock-up, al precio de hoy); los vendedores pasan a ser sus accionistas y les valen algo menos que
+  efectivo (fundador y magnate 0,9; fondo 0,85; familia 0,8).
+- **Comprar en sociedad**: en compras grandes (desde US$ 1 M sin la deuda) un fondo pone hasta el 49% de la plata y
+  se queda con esa parte (dividendos y venta); armar la sociedad cuesta US$ 20 mil.
+- Arreglos de paso: vender acciones a un inversor (secundaria) pasaba la plata a tu bolsillo sin convertir la
+  moneda si la empresa era de otro país; el aviso de venta de una empresa sin vos mostraba tu neto en la moneda
+  equivocada.
+- Pantallas: la decisión en Noticias y decisiones; en Holding, "Ofertas que te hicieron" (en el celular, sin fecha
+  ni tipo); en la ficha de compra, el socio (deslizador) y el pago con acciones.
+- Tests: `pruebas/motor/ventaEmpresas.test.ts` (vender toda, inversores que no aprueban, rechazo y vencimiento,
+  pedir más, parte, equipo, hostil peleando y vendiendo, compra con socio, compra con acciones, guardado).
 
 ## Fase 5 — Patrimonio y ranking (terminada el 2026-12-14)
 

@@ -352,9 +352,11 @@ export function venderSecundaria(p: EstadoPartida, e: Empresa, comprador: string
   const tasa = PAISES[e.pais].impuestos.gananciasCapital;
   const impuesto = redondear(Math.max(0, monto - costo) * tasa);
   const neto = monto - impuesto;
-  p.fundador.caja += neto;
-  p.fundador.mes.otros += neto;
-  p.fundador.ingresosAcumulados += neto;
+  // (en la moneda de la empresa; a tu bolsillo, en la tuya)
+  const netoTuyo = redondear((neto * p.mundo.paises[p.fundador.pais].tipoDeCambio) / p.mundo.paises[e.pais].tipoDeCambio);
+  p.fundador.caja += netoTuyo;
+  p.fundador.mes.otros += netoTuyo;
+  p.fundador.ingresosAcumulados += netoTuyo;
   e.financiamiento.rondas.push({
     id: nuevoId(p, 'r'),
     tipo: 'secundaria',
