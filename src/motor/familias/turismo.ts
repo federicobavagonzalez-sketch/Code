@@ -4,6 +4,7 @@
 // Agencia: cobrás antes de pagar (la plata de los pasajeros trabaja para vos), el margen es fino, los cupos
 // son más baratos pero si no se venden se pierden, y el dólar decide si la gente viaja afuera.
 
+import { mercadoEpoca } from '../mundo/tecnologias';
 import { PAISES } from '../../datos/paises';
 import { RUBRO_AGENCIA_VIAJES } from '../../datos/rubros/agencia-viajes';
 import { RUBRO_HOTEL } from '../../datos/rubros/hotel';
@@ -350,7 +351,7 @@ function demandaPaquetes(p: EstadoPartida, e: Empresa, o: EstadoTurismo): Demand
     const parte = atrUs / Math.max(1e-9, atrUs + atrComp + online);
     let cambio = 1;
     if (e.pais === 'AR') cambio = d.tipo === 'exterior' ? Math.pow(dr, -1.3) : Math.pow(dr, 0.4);
-    const economia = efectoEconomia(ep, D.sensibilidad.economia * (d.publico === 'lujo' ? 1.3 : 1));
+    const economia = efectoEconomia(ep, D.sensibilidad.economia * (d.publico === 'lujo' ? 1.3 : 1)) * mercadoEpoca(p, e.rubro);
     const mercado = (d.pasajerosMes[mv.mes] / 4.33) * economia * cambio * o.golpe.factor;
     const pico = d.pasajerosMes[mv.mes] > promedioPax(d) * 1.3;
     res.push({

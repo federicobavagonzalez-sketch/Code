@@ -11,7 +11,7 @@
 | 4 | Bolsa | **Terminada** (2026-12-14) |
 | 5 | Patrimonio y ranking | **Terminada** (2026-12-14) |
 | 6 | Comprar y vender empresas | **En curso**: partes 1 a 4 hechas (mercado, compra amistosa, hostil, integración y fusiones, que te compren a vos); falta cierre con bots |
-| 7 | Mundo, épocas y rubros de época | **En curso**: parte 1 hecha (épocas e historia económica) |
+| 7 | Mundo, épocas y rubros de época | **En curso**: partes 1 y 2 hechas (épocas e historia económica; tecnologías) |
 | 8 | Vida y legado | Pendiente |
 | 9 | Pulido y publicación | Pendiente |
 
@@ -667,6 +667,28 @@ economía y, desde la parte 2, de las tecnologías.
   al llegar al presente sigue sola; al azar desde 2000 no hay corralito.
 - Recorrido de 1980 a 2028 sin empresa: los tres cambios de moneda, la hiperinflación (4.900% en 1989), el uno a uno,
   la salida de 2002 y el dólar de 2026 cerca de los datos de hoy; el balance cierra todos los años.
+
+### Parte 2 — tecnologías por época (2026-12-14)
+
+- **Datos** (`src/datos/tecnologias.ts`): 15 tecnologías con su año en EE. UU. y cuántos años después llegan a la
+  Argentina (computadora personal, celular, internet, comercio electrónico, cámara digital, banda ancha, nube, redes,
+  smartphone, streaming, billeteras, apps de delivery, auto eléctrico, solar barata, IA generativa); desde qué año
+  existe cada rubro (la columna "Existe" de `RUBROS.md`: SaaS 2000, app 2008, marca online 1997, compraventa 1996,
+  delivery 2010, pagos 1990, cursos online 2012, solar 2005, baterías 2015); y el tamaño del mercado de 13 rubros en
+  cada época respecto de hoy (por ejemplo, el software con licencia era el doble en 2000 y la nube lo achicó; las apps
+  eran el 8% en 2008; las agencias de viajes, casi el doble antes de las agencias online).
+- **Motor** (`src/motor/mundo/tecnologias.ts`): `rubroDisponible` (no se puede fundar un rubro que todavía no existe;
+  tampoco aparecen startups ni empresas en venta de esos rubros), `mercadoEpoca` (multiplica la demanda de esos 13
+  rubros en su familia), y las noticias del año en que llega cada tecnología (primero a EE. UU., después "llega a la
+  Argentina"). Desde 2026 todo vale 1: empezar hoy sigue igual.
+- **Pantallas**: al fundar, los rubros que no existen en tu año aparecen al final, apagados y con el motivo ("llega
+  hacia 2008, con smartphone"), y los que tienen otro tamaño de mercado lo dicen ("Mercado en 1990: 175% del de hoy").
+  En "Vos", la tabla de tecnologías con su año en tu país y si ya llegaron.
+- **Tests**: 2 más en `epocas.test.ts` (en 1990 no hay SaaS ni apps y el mercado de licencias es 1,3 veces el de hoy;
+  de 1990 a 1997 llega internet y se abre la compraventa online).
+- Simplificación declarada: las tecnologías cambian qué rubros existen y el tamaño de sus mercados; los canales y
+  los costos internos de cada familia (por ejemplo, publicidad en redes en 1990) siguen siendo los de hoy. El medio
+  de noticias se juega como diario digital aunque empieces antes de 1996.
 
 ## Fase 6 — Comprar y vender empresas (en curso)
 

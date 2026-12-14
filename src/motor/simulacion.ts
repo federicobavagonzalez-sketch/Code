@@ -70,6 +70,7 @@ import { cierreMesFundador, crearFundador, movimientosVacios, trabajoPosible } f
 import { avanzarClima, avanzarEconomia, crearMundo } from './mundo/economia';
 import { revisarCambioDeMoneda } from './mundo/moneda';
 import { aplicarEpoca } from './mundo/historia';
+import { noticiasTecnologia, rubroDisponible } from './mundo/tecnologias';
 import { EPOCAS } from '../datos/epocas';
 import { crearFlujos } from './nucleo/azar';
 import { textoFecha } from './nucleo/calendario';
@@ -182,6 +183,8 @@ export function validarEmpresa(p: EstadoPartida, c: ConfigEmpresa): string | nul
   const f = p.fundador;
   const rubro = RUBROS[c.rubro];
   if (!rubro) return 'Elegí un rubro.';
+  const disponible = rubroDisponible(p, c.rubro);
+  if (!disponible.ok) return disponible.motivo;
   if (empresasActivas(p).length >= 1) return 'Ya manejás una empresa: para fundar otra, cerrala, vendela o dejala a cargo de un gerente (pantalla Holding).';
   const nombre = (c.nombre ?? '').trim();
   if (nombre.length < 2 || nombre.length > 40) return 'El nombre tiene que tener entre 2 y 40 letras.';
@@ -976,7 +979,7 @@ export function semanaEnEstado(p: EstadoPartida): Suceso[] {
     for (const m of e.mercados) if (m.ciudadId) tuyas.add(m.ciudadId);
   }
   const clima = avanzarClima(p.mundo, f, p.azar.mundo).filter((s) => !s.ciudadId || tuyas.has(s.ciudadId));
-  const mundo = [...avanzarEconomia(p.mundo, f, p.azar.mundo), ...clima];
+  const mundo = [...avanzarEconomia(p.mundo, f, p.azar.mundo), ...clima, ...noticiasTecnologia(p, f)];
   // La bolsa: precios de la semana y, a fin de trimestre, resultados y dividendos (los tuyos se cobran).
   const bolsa = semanaBolsa(p.mundo, p.bolsa, f, p.azar.bolsa, new Set(p.fundador.cartera.map((x) => x.empresaId)));
   mundo.push(...bolsa.sucesos, ...cobrarDividendos(p, bolsa.dividendos));

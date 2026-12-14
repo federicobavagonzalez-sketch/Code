@@ -8,6 +8,7 @@
 // "plata de clientes" (pasivo) hasta que se le paga, una o dos semanas después. Tu ingreso es la comisión, el
 // envío, la publicidad y las suscripciones; los cupones son marketing; los repartidores, costo de cada pedido.
 
+import { mercadoEpoca } from '../mundo/tecnologias';
 import type { DatosNodoPlataforma, DatosRubroPlataforma, DatosServicioPlataforma } from '../../datos/tipos';
 import { estadoResultados, mover, sumarMovimientos } from '../contabilidad/libro';
 import { aUSD, ciudad, datosPais, desdeUSD, fechaDe, limitar, monedaDe, RUBROS } from '../contexto';
@@ -231,7 +232,7 @@ function semana(p: EstadoPartida, e: Empresa, az: EstadoAzar): Suceso[] {
 
   const abiertos = nodosAbiertos(o);
   o.semana = { pedidos: 0, perdidos: 0, gmv: 0, usoSistema: 0 };
-  const econ = efectoEconomia(p.mundo.paises[e.pais], D.sensibilidad.economia);
+  const econ = efectoEconomia(p.mundo.paises[e.pais], D.sensibilidad.economia) * mercadoEpoca(p, e.rubro);
   const f = fechaDe(p);
   const estacion = delivery
     ? (f.mes >= 5 && f.mes <= 7) === (e.pais === 'AR') ? 1.1 : 0.94 // en invierno se pide más

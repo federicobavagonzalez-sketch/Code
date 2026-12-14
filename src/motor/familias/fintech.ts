@@ -8,6 +8,7 @@
 // cobrar; lo que debés a ahorristas, usuarios de la billetera y comercios es "plata de clientes" (pasivo);
 // las líneas de bancos y los fideicomisos, "fondeo".
 
+import { mercadoEpoca } from '../mundo/tecnologias';
 import type { DatosBandaPuntaje, DatosLicencia, DatosProductoCredito, DatosRubroFintech, DatosSegmentoComercio } from '../../datos/tipos';
 import { estadoResultados, mover, registrar, sumarMovimientos, totalActivo, totalPatrimonio } from '../contabilidad/libro';
 import { aUSD, ciudad, datosPais, desdeUSD, deUSD, fechaDe, limitar, monedaDe, nuevoId, RUBROS } from '../contexto';
@@ -448,7 +449,7 @@ function semana(p: EstadoPartida, e: Empresa, az: EstadoAzar): Suceso[] {
   if (o.semanasShockFraude > 0 && --o.semanasShockFraude <= 0) o.shockFraude = 1;
 
   o.semana = semanaVacia();
-  const econ = efectoEconomia(p.mundo.paises[e.pais], D.sensibilidad.economia);
+  const econ = efectoEconomia(p.mundo.paises[e.pais], D.sensibilidad.economia) * mercadoEpoca(p, e.rubro);
 
   // Marca: canales, boca en boca.
   const adultos = datosPais(e.pais).poblacion * 0.7;

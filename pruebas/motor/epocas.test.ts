@@ -2,7 +2,9 @@ import { describe, expect, test } from 'vitest';
 import { avanzarSemana, nuevaPartida } from '../../src/motor/simulacion';
 import { dolarHistorico, faseHistorica, indiceInicialEpoca } from '../../src/motor/mundo/historia';
 import type { EstadoPartida } from '../../src/motor/tipos';
-import { invariantes } from '../ayudas';
+import { configEmpresa, invariantes } from '../ayudas';
+import { mercadoEpoca, rubroDisponible } from '../../src/motor/mundo/tecnologias';
+import { validarEmpresa } from '../../src/motor/simulacion';
 
 function avanzar(p: EstadoPartida, semanas: number, alCerrarAnio?: (p: EstadoPartida) => void): { p: EstadoPartida; titulos: string[] } {
   const titulos: string[] = [];
@@ -79,5 +81,35 @@ describe('Épocas e historia económica', () => {
     expect(p.mundo.paises.AR.tipoDeCambio).toBeCloseTo(1, 5);
     const r = avanzar(p, 30);
     expect(r.titulos).not.toContain('Corralito y caída del gobierno');
+  });
+
+  test('tecnologías: en 1990 no hay software en la nube ni apps; el mercado de las licencias era más grande', () => {
+    const p = nuevaPartida({ semilla: 'ep-6', nombre: 'Ana', pais: 'US', trasfondo: 'heredero', anio: 1990 });
+    expect(rubroDisponible(p, 'saas').ok).toBe(false);
+    expect(rubroDisponible(p, 'app').ok).toBe(false);
+    expect(rubroDisponible(p, 'restaurante').ok).toBe(true);
+    expect(validarEmpresa(p, configEmpresa(p, 'saas'))).toMatch(/Todavía no existe/);
+    expect(validarEmpresa(p, configEmpresa(p, 'restaurante'))).toBeNull();
+    expect(mercadoEpoca(p, 'licencias')).toBeCloseTo(1.3, 5);
+    expect(mercadoEpoca(p, 'restaurante')).toBe(1);
+    const hoy = nuevaPartida({ semilla: 'ep-6', nombre: 'Ana', pais: 'US', trasfondo: 'heredero' });
+    for (const r of ['saas', 'app', 'licencias', 'delivery'] as const) {
+      expect(rubroDisponible(hoy, r).ok).toBe(true);
+      expect(mercadoEpoca(hoy, r)).toBe(1);
+    }
+    // Ninguna empresa en venta ni startup de un rubro que todavía no existe.
+    const futuros = new Set(['saas', 'app', 'marcaOnline', 'compraventa', 'delivery', 'cursosOnline', 'solar', 'baterias']);
+    for (const x of p.mercadoEmpresas?.privadas ?? []) expect(futuros.has(x.rubro)).toBe(false);
+  });
+
+  test('de 1994 a 1997 llega internet al diario y se abren rubros nuevos', () => {
+    let p = nuevaPartida({ semilla: 'ep-7', nombre: 'Ana', pais: 'AR', trasfondo: 'heredero', anio: 1990 });
+    p.mundo.historia = undefined;
+    const r = avanzar(p, 52 * 8);
+    p = r.p;
+    expect(r.titulos).toContain('Internet llega a las casas');
+    expect(r.titulos).toContain('Internet comercial: llega a la Argentina');
+    expect(rubroDisponible(p, 'compraventa').ok).toBe(true);
+    expect(mercadoEpoca(p, 'compraventa')).toBeGreaterThan(0.03);
   });
 });

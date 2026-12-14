@@ -5,6 +5,7 @@
 // sector por cada peso de ganancia, con un descuento por ser privadas. Algunas esconden problemas (deudas, juicios,
 // un cliente que se va, números inflados) que solo aparecen con una due diligence o después de comprarlas.
 
+import { rubroDisponible } from '../mundo/tecnologias';
 import { DESCUENTO_PRIVADA, DUENIOS_PRIVADA, EMPRESAS_PRIVADAS, CARGOS_CLAVE, PROBLEMAS_OCULTOS, SUFIJOS_PRIVADA } from '../../datos/mercadoEmpresas';
 import { MAGNATES } from '../../datos/magnates';
 import { NOMBRES } from '../../datos/nombres';
@@ -68,7 +69,7 @@ function elegirDuenio(az: EstadoAzar): (typeof DUENIOS_PRIVADA)[number] {
 
 /** Una empresa privada nueva. `chica`: recién nacida (las que aparecen con los años arrancan chicas). */
 export function nuevaPrivada(p: EstadoPartida, az: EstadoAzar, pais: PaisId, chica = false): EmpresaPrivada {
-  const rubros = Object.keys(RUBROS) as RubroId[];
+  const rubros = (Object.keys(RUBROS) as RubroId[]).filter((x) => rubroDisponible(p, x).ok);
   const rubro = elegir(az, rubros);
   const S = sector(sectorDeRubro(rubro));
   const D = EMPRESAS_PRIVADAS[pais];

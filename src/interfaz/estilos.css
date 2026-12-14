@@ -266,6 +266,8 @@ input[type='range'] { width: 100%; accent-color: var(--acento); }
   padding: 12px 14px; cursor: pointer; display: flex; flex-direction: column; gap: 4px;
 }
 .opcion:hover { border-color: var(--acento); }
+.opcion:disabled { opacity: 0.55; cursor: not-allowed; background: transparent; }
+.opcion:disabled:hover { border-color: var(--borde-fuerte); }
 .opcion.activo { border-color: var(--acento); background: var(--acento-suave); box-shadow: inset 0 0 0 1px var(--acento); }
 .opcion .t { font-weight: 650; }
 .opcion .d { font-size: 0.86rem; color: var(--tinta-2); }

@@ -4,6 +4,7 @@
 // laboratorio cobra por adelantado y tarda meses (la plata queda atrapada en stock); cada pedido
 // paga envío, empaque y armado; parte se devuelve; y la ganancia está en los clientes que vuelven.
 
+import { mercadoEpoca } from '../mundo/tecnologias';
 import { PAISES } from '../../datos/paises';
 import { RUBRO_MARCA_ONLINE } from '../../datos/rubros/marca-online';
 import type { DatosProductoOnline } from '../../datos/tipos';
@@ -348,7 +349,7 @@ function semana(p: EstadoPartida, e: Empresa, az: EstadoAzar): Suceso[] {
   if (oferta && !of.includes(sdaDe(sda - 1)) && activos(o).length > 0) {
     sucesos.push({ tipo: 'empresa', titulo: `Empieza el ${nombreOfertas(e, sda)}`, texto: `Esta semana muchísima gente sale a comprar con descuento${o.descuentoOfertas > 0 ? ` y tu tienda tiene ${formatoPorcentaje(o.descuentoOfertas, 0)} en todo` : ', pero tu tienda no tiene descuento'}. Los anuncios también salen más caros: todas las marcas pujan a la vez.`, frena: false });
   }
-  const audiencia = dp.poblacion * D.fraccionNicho * D.enMercadoSemanal * D.pesoSegmento[e.segmento] * dp.comprasOnlineRelativas * estacionalidadAudiencia(e, sda) * efectoEconomia(ep, D.sensibilidad.economia) * (oferta ? D.ofertas.audiencia : 1);
+  const audiencia = dp.poblacion * D.fraccionNicho * D.enMercadoSemanal * D.pesoSegmento[e.segmento] * dp.comprasOnlineRelativas * estacionalidadAudiencia(e, sda) * efectoEconomia(ep, D.sensibilidad.economia) * mercadoEpoca(p, e.rubro) * (oferta ? D.ofertas.audiencia : 1);
   const k = e.marketing.conocimiento;
 
   // 5) Anuncios: la subasta. Sin fotos y videos nuevos la gente se cansa y cada visita sale más cara.

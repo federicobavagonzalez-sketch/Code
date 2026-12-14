@@ -8,6 +8,7 @@
 // y listo para construir se vende o se construye con deuda del propio proyecto. Andando casi no tiene costos: el sol
 // produce de día y más en verano; las baterías ganan con la diferencia de precio entre horas y con lo que paga la red.
 
+import { mercadoEpoca } from '../mundo/tecnologias';
 import { RUBRO_BATERIAS } from '../../datos/rubros/baterias';
 import { RUBRO_PETROLEO } from '../../datos/rubros/petroleo';
 import { RUBRO_SOLAR } from '../../datos/rubros/solar';
@@ -813,7 +814,7 @@ export function demandaInstalacion(p: EstadoPartida, e: Empresa, o: EstadoEnergi
   const R = datosRen(e);
   if (!R.instalacion) return 0;
   const ep = p.mundo.paises[e.pais];
-  return R.instalacion.maximo * (1 + Math.min(20, o.experiencia) * 0.05 + e.marketing.conocimiento * 3) * efectoEconomia(ep, 0.8) * o.golpe.factor;
+  return R.instalacion.maximo * (1 + Math.min(20, o.experiencia) * 0.05 + e.marketing.conocimiento * 3) * efectoEconomia(ep, 0.8) * mercadoEpoca(p, e.rubro) * o.golpe.factor;
 }
 
 /** Técnicos que hacen falta para mantener los parques andando. */

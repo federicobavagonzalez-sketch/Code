@@ -3,6 +3,7 @@
 // presupuesto, y se cobra mantenimiento todos los años. Ventas de meses, cobros a 60–90 días y un mercado
 // que se achica porque la nube deja vieja la licencia.
 
+import { mercadoEpoca } from '../mundo/tecnologias';
 import { RUBRO_LICENCIAS } from '../../datos/rubros/licencias';
 import type { DatosFuncion } from '../../datos/tipos';
 import { estadoResultados, sumarMovimientos } from '../contabilidad/libro';
@@ -216,7 +217,7 @@ function semana(p: EstadoPartida, e: Empresa, az: EstadoAzar): Suceso[] {
 
   // 2) Mercado: concesionarias que cambian de sistema esta semana.
   const fm = factorMercado(p, o);
-  const econ = efectoEconomia(ep, D.sensibilidad.economia);
+  const econ = efectoEconomia(ep, D.sensibilidad.economia) * mercadoEpoca(p, e.rubro);
   const estac = D.estacionalidad[f.mes];
   const potencialPyme = o.vendeA.pymes ? dp.pymes * D.fraccionNicho * D.pesoSegmento[e.segmento] : 0;
   const potencialGrande = o.vendeA.grandes ? dp.empresasGrandes * D.fraccionGrandes : 0;

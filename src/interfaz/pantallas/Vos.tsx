@@ -8,6 +8,8 @@ import { fechaDe, monedaDe, RUBROS } from '../../motor/contexto';
 import { costoDeVidaHoy, edadFundador, tasaDeudaPersonal, trabajoPosible } from '../../motor/fundador';
 import { textoFase } from '../../motor/mundo/economia';
 import { indiceDesdeElInicio } from '../../motor/mundo/moneda';
+import { anioTecnologia, tecnologiaLlego } from '../../motor/mundo/tecnologias';
+import { TECNOLOGIAS } from '../../datos/tecnologias';
 import { fecha, textoFecha } from '../../motor/nucleo/calendario';
 import { formatoMoneda, formatoMonedaCorto, formatoNumero, formatoPorcentaje } from '../../motor/nucleo/dinero';
 import { parteFundador } from '../../motor/financiamiento/waterfall';
@@ -164,6 +166,29 @@ export function Vos() {
           <p className="secundario muychico" style={{ marginTop: 6 }}>Hoy es {textoFecha(fechaDe(p))}.{p.mundo.historia ? ` La economía sigue la historia aproximada hasta ${p.mundo.historia.hasta}; después, nadie sabe.` : p.anioInicio < 2026 ? ' La economía es al azar desde que empezaste.' : ''}</p>
         </div>
       </div>
+
+      {p.anioInicio < 2026 && (
+        <div className="tarjeta">
+          <h2>Tecnologías</h2>
+          <p className="secundario chico">Cada tecnología nueva abre rubros y agranda (o achica) mercados. Las fechas son las de {dp.nombre}.</p>
+          <div className="tabla-cont">
+            <table className="tabla" style={{ marginTop: 6 }}>
+              <tbody>
+                {[...TECNOLOGIAS].sort((a, b) => anioTecnologia(a.id, f.pais) - anioTecnologia(b.id, f.pais)).map((t) => {
+                  const llego = tecnologiaLlego(p, t.id, f.pais);
+                  return (
+                    <tr key={t.id} className={llego ? '' : 'secundario'}>
+                      <td>{t.nombre}</td>
+                      <td className="n">{anioTecnologia(t.id, f.pais)}</td>
+                      <td className="n">{llego ? 'Ya llegó' : 'Todavía no'}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       <div className="tarjeta">
         <h2>Logros ({p.logros.length} de {LOGROS.length})</h2>

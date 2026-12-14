@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { PAISES } from '../../datos/paises';
 import type { DatosRubroBiotec, DatosRubroGastronomia, DatosRubroIndustria, DatosRubroOnline, DatosRubroRapida, DatosRubroRopa, DatosRubroSuper, DatosRubroTurismo, RubroId, Segmento } from '../../datos/tipos';
 import { desdeUSD, importadoUSD, monedaDe, RUBROS } from '../../motor/contexto';
+import { anioActual, mercadoEpoca, rubroDisponible } from '../../motor/mundo/tecnologias';
 import { costoDeVidaHoy } from '../../motor/fundador';
 import { destino, destinosDe } from '../../motor/familias/turismo';
 import { formatoMoneda, formatoPorcentaje } from '../../motor/nucleo/dinero';
@@ -76,8 +77,12 @@ export function FundarEmpresa() {
   const moneda = monedaDe(f.pais);
   const dp = PAISES[f.pais];
   const [paso, setPaso] = useState(0);
-  const [rubro, setRubro] = useState<RubroId>('saas');
+  const todos = Object.keys(RUBROS) as RubroId[];
+  const disponibles = todos.filter((id) => rubroDisponible(p, id).ok);
+  const noDisponibles = todos.filter((id) => !rubroDisponible(p, id).ok);
+  const [rubro, setRubro] = useState<RubroId>(disponibles.includes('saas') ? 'saas' : disponibles[0]);
   const r = RUBROS[rubro];
+  const anio = Math.floor(anioActual(p));
   const fabrica = r.familia === 'industria';
   const bio = r.familia === 'biotec';
   const [modelo, setModelo] = useState(r.modelos[0].id);
@@ -176,16 +181,33 @@ export function FundarEmpresa() {
           <h2>¿De qué es tu empresa?</h2>
           <p className="secundario chico" style={{ marginBottom: 10 }}>Cada rubro se juega distinto: otras pantallas, otros costos, otros riesgos y otra forma de valer.</p>
           <div className="opciones">
-            {(Object.keys(RUBROS) as RubroId[]).map((id) => (
-              <button key={id} className={`opcion ${rubro === id ? 'activo' : ''}`} onClick={() => elegirRubro(id)}>
-                <span className="t">{RUBROS[id].nombre}</span>
-                <span className="d">{RUBROS[id].nicho}</span>
-                <span className="d">{RUBROS[id].descripcion}</span>
-                <span className="d">Lo que sabés del rubro: <b>{f.conocimiento[RUBROS[id].familia]}/100</b></span>
-              </button>
-            ))}
+            {disponibles.map((id) => {
+              const epoca = mercadoEpoca(p, id);
+              return (
+                <button key={id} className={`opcion ${rubro === id ? 'activo' : ''}`} onClick={() => elegirRubro(id)}>
+                  <span className="t">{RUBROS[id].nombre}</span>
+                  <span className="d">{RUBROS[id].nicho}</span>
+                  <span className="d">{RUBROS[id].descripcion}</span>
+                  <span className="d">Lo que sabés del rubro: <b>{f.conocimiento[RUBROS[id].familia]}/100</b></span>
+                  {Math.abs(epoca - 1) > 0.05 && <span className="d">Mercado en {anio}: <b>{formatoPorcentaje(epoca, 0)}</b> del de hoy{epoca < 1 ? ' (la tecnología recién empieza)' : ''}</span>}
+                </button>
+              );
+            })}
           </div>
           <p className="nota" style={{ marginTop: 12 }}>{QUE_TIENE[rubro] ?? r.descripcion}</p>
+          {noDisponibles.length > 0 && (
+            <>
+              <h3 style={{ marginTop: 14 }}>Todavía no existen en {anio}</h3>
+              <div className="opciones" style={{ marginTop: 6 }}>
+                {noDisponibles.map((id) => (
+                  <button key={id} className="opcion" disabled>
+                    <span className="t">{RUBROS[id].nombre}</span>
+                    <span className="d">{rubroDisponible(p, id).motivo}</span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
         </div>
       )}
 

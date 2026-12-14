@@ -4,6 +4,7 @@
 // Cursos online: el catálogo es el producto (se graba una vez y se vende muchas veces, pero envejece); casi nadie
 // termina lo que compra; las plataformas gigantes venden barato; las empresas compran licencias por empleado.
 
+import { mercadoEpoca } from '../mundo/tecnologias';
 import { RUBRO_COLEGIO } from '../../datos/rubros/colegio';
 import { RUBRO_CURSOS_ONLINE } from '../../datos/rubros/cursos-online';
 import type { DatosRubroEducacion, DatosTemaCurso, NivelEscolar } from '../../datos/tipos';
@@ -193,7 +194,7 @@ function demandaTemas(p: EstadoPartida, e: Empresa, o: EstadoEducacion): Demanda
     const parte = atrUs / Math.max(1e-9, atrUs + atrComp + gigantes);
     // (lo que está de moda crece rápido unos años y después se estabiliza: como mucho se duplica)
     const crecimiento = Math.min(2, Math.pow(1 + t.tendencia, aniosDesdeInicio(p)));
-    const economia = efectoEconomia(ep, D.sensibilidad.economia);
+    const economia = efectoEconomia(ep, D.sensibilidad.economia) * mercadoEpoca(p, e.rubro);
     const mercado = t.demandaSemanal[e.pais] * crecimiento * economia * o.golpe.factor * (D.pesoSegmento[e.segmento] / 0.4);
     res.push({
       temaId: t.id,

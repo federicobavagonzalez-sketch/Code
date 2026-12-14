@@ -2,6 +2,7 @@
 // Embudo: instalación → prueba gratis → suscripción. La tienda de apps cobra por vos y se queda con una parte.
 // Las reseñas mueven todo: con buena calificación, los anuncios rinden más y la tienda te muestra sola.
 
+import { mercadoEpoca } from '../mundo/tecnologias';
 import { RUBRO_APP } from '../../datos/rubros/app';
 import type { DatosFuncionApp } from '../../datos/tipos';
 import { estadoResultados, sumarMovimientos } from '../contabilidad/libro';
@@ -308,7 +309,7 @@ function semana(p: EstadoPartida, e: Empresa, az: EstadoAzar): Suceso[] {
   // 2) Mercado: gente que busca una app del nicho esta semana (a la que tu app llega).
   const alcance = alcancePlataforma(e, o);
   const interesados = dp.poblacion * dp.adopcionCelular * D.fraccionNicho * D.pesoSegmento[e.segmento];
-  const buscan = (interesados * D.enMercadoAnual) / 52 * D.estacionalidad[f.mes] * efectoEconomia(ep, D.sensibilidad.economia) * alcance;
+  const buscan = (interesados * D.enMercadoAnual) / 52 * D.estacionalidad[f.mes] * efectoEconomia(ep, D.sensibilidad.economia) * mercadoEpoca(p, e.rubro) * alcance;
 
   const ref = precioRef(p, e);
   const precioRel = ref > 0 ? precioMesPromedio(o) / ref : 1;

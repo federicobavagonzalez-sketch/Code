@@ -8,6 +8,7 @@
 // Cada mes, si lo que hay en el depósito vale menos de lo que costó (porque bajó el precio), se desvaloriza.
 // La preventa se cobra antes y queda como "ingresos diferidos" hasta que se entrega el aparato.
 
+import { mercadoEpoca } from '../mundo/tecnologias';
 import { PAISES } from '../../datos/paises';
 import type { DatosFabricaHardware, DatosLineaHardware, DatosRubroHardware } from '../../datos/tipos';
 import { estadoResultados, mover, sumarMovimientos } from '../contabilidad/libro';
@@ -549,7 +550,7 @@ function semana(p: EstadoPartida, e: Empresa, az: EstadoAzar): Suceso[] {
   atrComp *= o.competenciaExtra;
   // Cuando les sacás mercado, las marcas grandes reaccionan (bajan precios, pagan más góndola, copian).
   atrComp *= 1 + REACCION_GIGANTES * (m0.participacion ?? 0);
-  const econ = efectoEconomia(p.mundo.paises[e.pais], D.sensibilidad.economia);
+  const econ = efectoEconomia(p.mundo.paises[e.pais], D.sensibilidad.economia) * mercadoEpoca(p, e.rubro);
   const resenas = 3 + o.reputacion / 50;
   const nuevos: { m: ModeloHardware; demanda: number; preventa: boolean; estimada: number }[] = [];
   const espera = o.modelos.some((m) => m.preventaAbierta && m.estado !== 'venta') ? esperaModelos(p, e) : {};

@@ -2,6 +2,7 @@
 // Vos podés poner plata como ángel si te invitan a sus rondas, y armar tu propio fondo de capital de riesgo con plata
 // de terceros: cobrás una comisión por año y una parte de las ganancias (carry). Montos de las startups en dólares.
 
+import { rubroDisponible } from '../mundo/tecnologias';
 import { PAISES } from '../../datos/paises';
 import {
   AJUSTE_PAIS_STARTUP,
@@ -101,7 +102,8 @@ function nombreNuevo(p: EstadoPartida, az: EstadoAzar): string {
 
 function crearStartup(p: EstadoPartida, az: EstadoAzar, pais: PaisId, etapa: EtapaStartupId | null): Startup {
   const st = estadoStartups(p);
-  const r = elegir(az, RUBROS_STARTUP);
+  const posibles = RUBROS_STARTUP.filter((x) => rubroDisponible(p, x.rubro).ok);
+  const r = elegir(az, posibles.length ? posibles : RUBROS_STARTUP);
   const n = NOMBRES[pais];
   const persona = () => `${elegir(az, n.nombres)} ${elegir(az, n.apellidos)}`;
   const uno = persona();

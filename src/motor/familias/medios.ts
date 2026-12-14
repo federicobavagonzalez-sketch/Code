@@ -7,6 +7,7 @@
 // Noticias: periodistas que publican; la audiencia llega por buscadores y redes (que cambian sin aviso); la
 // publicidad paga poco por página; las suscripciones, si hay muro; la credibilidad tarda en ganarse y se pierde rápido.
 
+import { mercadoEpoca } from '../mundo/tecnologias';
 import { RUBRO_CINE } from '../../datos/rubros/cine';
 import { RUBRO_NOTICIAS } from '../../datos/rubros/noticias';
 import { RUBRO_VIDEOJUEGOS } from '../../datos/rubros/videojuegos';
@@ -233,7 +234,7 @@ export function copiasPrimerAnio(p: EstadoPartida, e: Empresa, o: EstadoMedios, 
   const precioEf = x.modelo === 'gratis' ? 1 : Math.pow(Math.max(0.2, x.precio), elast);
   const sat = 1 - 0.35 * g.saturacion;
   const crec = crecimientoGenero(p, g);
-  const econ = efectoEconomia(p.mundo.paises.US, D.sensibilidad.economia);
+  const econ = efectoEconomia(p.mundo.paises.US, D.sensibilidad.economia) * mercadoEpoca(p, e.rubro);
   const calidadF = Math.exp((calidad - 60) / 10.5);
   const bruto = t.copiasBase * g.demanda * crec * pl.ventas * calidadF * hype * precioEf * sat * econ * o.golpe.factor;
   // Un techo suave: ni el éxito más grande vende más que una parte de la gente que juega ese género en esa plataforma.

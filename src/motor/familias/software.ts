@@ -1,6 +1,7 @@
 // Familia 1 · Software — rubro SaaS (facturación y cobranzas para pymes).
 // Atender un cliente más casi no cuesta; conseguirlo, sí. La plata entra de a poco cada mes.
 
+import { mercadoEpoca } from '../mundo/tecnologias';
 import { RUBRO_SAAS } from '../../datos/rubros/saas';
 import type { DatosFuncion } from '../../datos/tipos';
 import { estadoResultados, sumarMovimientos } from '../contabilidad/libro';
@@ -307,7 +308,7 @@ function semana(p: EstadoPartida, e: Empresa, az: EstadoAzar): Suceso[] {
   const precioRel = refPyme > 0 ? arpa / refPyme : 1;
   const elasticidad = D.elasticidad[e.segmento];
   const potencial = dp.pymes * dp.adopcionNube * D.fraccionNicho * D.pesoSegmento[e.segmento];
-  const compradores = (potencial * D.enMercadoAnual) / 52 * efectoEconomia(ep, D.sensibilidad.economia);
+  const compradores = (potencial * D.enMercadoAnual) / 52 * efectoEconomia(ep, D.sensibilidad.economia) * mercadoEpoca(p, e.rubro);
   let alcanceMarca = 0;
   let contactos = 0;
   for (const c of D.canales) {
