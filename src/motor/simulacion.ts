@@ -17,6 +17,7 @@ import {
   tomarPrestamoAcciones,
   venderInversion,
 } from './patrimonio/inversiones';
+import { comprarLujo, mesLujos, venderLujo } from './patrimonio/lujos';
 import { crearBolsa, semanaBolsa } from './bolsa/mercado';
 import { dividendoCotizada, semanaVidaBolsa } from './bolsa/cotizada';
 import { costosBolsaMes, semanaCotizada } from './bolsa/salida';
@@ -474,7 +475,9 @@ export type AccionPatrimonio =
   | { tipo: 'vender'; id: string; parte?: number }
   | { tipo: 'cancelarVenta'; id: string }
   | { tipo: 'tomarPrestamo'; monto: number }
-  | { tipo: 'devolverPrestamo'; monto: number };
+  | { tipo: 'devolverPrestamo'; monto: number }
+  | { tipo: 'comprarLujo'; lujoId: string }
+  | { tipo: 'venderLujo'; id: string };
 
 function accionPatrimonio(p: EstadoPartida, a: AccionPatrimonio): ResultadoAccion {
   const montoOk = (x: unknown) => esNumero(x) && x > 0;
@@ -497,6 +500,10 @@ function accionPatrimonio(p: EstadoPartida, a: AccionPatrimonio): ResultadoAccio
       return montoOk(a.monto) ? tomarPrestamoAcciones(p, a.monto) : { ok: false, mensaje: 'Monto inválido.' };
     case 'devolverPrestamo':
       return montoOk(a.monto) ? devolverPrestamoAcciones(p, a.monto) : { ok: false, mensaje: 'Monto inválido.' };
+    case 'comprarLujo':
+      return comprarLujo(p, a.lujoId);
+    case 'venderLujo':
+      return venderLujo(p, a.id);
     default:
       return { ok: false, mensaje: 'Acción desconocida.' };
   }
@@ -928,7 +935,7 @@ export function semanaEnEstado(p: EstadoPartida): Suceso[] {
   todos.push(...patrimonio);
 
   if (f.esFinDeMes) {
-    const personales = [...mesPatrimonio(p, p.azar.patrimonio), ...cierreMesFundador(p, () => patrimonioNeto(p)), ...revisarLogros(p)];
+    const personales = [...mesPatrimonio(p, p.azar.patrimonio), ...mesLujos(p, p.azar.patrimonio, f.esFinDeAnio, () => patrimonioNeto(p)), ...cierreMesFundador(p, () => patrimonioNeto(p)), ...revisarLogros(p)];
     agregarNoticias(p, personales);
     todos.push(...personales);
     // Con el mes ya cerrado en todos los libros, si algún país le saca ceros a su moneda, es ahora.
@@ -972,7 +979,7 @@ export function textoSemana(p: EstadoPartida): string {
 /** Resumen de los movimientos de tu bolsillo (para el control de "plata que no sale de la nada"). */
 export function controlFundador(p: EstadoPartida): Centavos {
   const m = p.fundador.mes;
-  return m.cajaInicial + m.sueldoNeto + m.dividendosNetos - m.costoDeVida - m.intereses + m.otros + (m.inversiones ?? 0) + (m.rentas ?? 0) + (m.prestamos ?? 0) - p.fundador.caja;
+  return m.cajaInicial + m.sueldoNeto + m.dividendosNetos - m.costoDeVida - m.intereses + m.otros + (m.inversiones ?? 0) + (m.rentas ?? 0) + (m.prestamos ?? 0) + (m.lujos ?? 0) - p.fundador.caja;
 }
 
 export { area, marcaVigente, mesesDeCaja, movimientosVacios, patrimonioEnEmpresas, patrimonioNeto, totalAcciones, valuacion };

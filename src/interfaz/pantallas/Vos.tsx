@@ -35,7 +35,7 @@ export function Vos() {
   const hist = f.historial.slice(-60);
   const sinVos = p.empresas.filter((x) => x.estado === 'sinVos' && x.externa);
   const posible = !e && !f.trabajo ? trabajoPosible(p) : null;
-  const cajaFinal = m.cajaInicial + m.sueldoNeto + m.dividendosNetos - m.costoDeVida - m.intereses + m.otros + (m.inversiones ?? 0) + (m.rentas ?? 0) + (m.prestamos ?? 0);
+  const cajaFinal = m.cajaInicial + m.sueldoNeto + m.dividendosNetos - m.costoDeVida - m.intereses + m.otros + (m.inversiones ?? 0) + (m.rentas ?? 0) + (m.prestamos ?? 0) + (m.lujos ?? 0);
 
   return (
     <div className="pila">
@@ -94,9 +94,10 @@ export function Vos() {
                 <tr><td>+ Dividendos</td><td className="n">{formatoMoneda(m.dividendosNetos, moneda)}</td></tr>
                 <tr><td>− Costo de vida</td><td className="n neg">{formatoMoneda(-m.costoDeVida, moneda)}</td></tr>
                 <tr><td>− Intereses de deudas (o + rendimiento de ahorros)</td><td className={`n ${m.intereses > 0 ? 'neg' : ''}`}>{formatoMoneda(-m.intereses, moneda)}</td></tr>
-                {(m.inversiones ?? 0) !== 0 && <tr><td>± Compras y ventas de acciones e inversiones</td><td className={`n ${(m.inversiones ?? 0) < 0 ? 'neg' : ''}`}>{formatoMoneda(m.inversiones ?? 0, moneda)}</td></tr>}
+                {(m.inversiones ?? 0) !== 0 && <tr><td>± Compras y ventas de acciones, inversiones y bienes</td><td className={`n ${(m.inversiones ?? 0) < 0 ? 'neg' : ''}`}>{formatoMoneda(m.inversiones ?? 0, moneda)}</td></tr>}
                 {(m.rentas ?? 0) !== 0 && <tr><td>± Intereses de plazos fijos y bonos, alquileres</td><td className={`n ${(m.rentas ?? 0) < 0 ? 'neg' : ''}`}>{formatoMoneda(m.rentas ?? 0, moneda)}</td></tr>}
                 {(m.prestamos ?? 0) !== 0 && <tr><td>± Préstamo con tus acciones</td><td className={`n ${(m.prestamos ?? 0) < 0 ? 'neg' : ''}`}>{formatoMoneda(m.prestamos ?? 0, moneda)}</td></tr>}
+                {(m.lujos ?? 0) !== 0 && <tr><td>± Mantenimiento de tus lujos{(p.fundador.lujos ?? []).some((x) => x.temporada !== undefined) ? ' y tu equipo' : ''}</td><td className={`n ${(m.lujos ?? 0) < 0 ? 'neg' : ''}`}>{formatoMoneda(m.lujos ?? 0, moneda)}</td></tr>}
                 <tr><td>± Otros (aportes, pagos de deudas, garantías)</td><td className={`n ${m.otros < 0 ? 'neg' : ''}`}>{formatoMoneda(m.otros, moneda)}</td></tr>
                 <tr className="total"><td>Al terminar el mes</td><td className="n">{formatoMoneda(cajaFinal, moneda)}</td></tr>
               </tbody>

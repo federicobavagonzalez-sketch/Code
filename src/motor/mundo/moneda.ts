@@ -319,6 +319,7 @@ function escalarMovimientosFundador(m: MovimientosFundador, factor: number): voi
   if (m.inversiones) m.inversiones = r(m.inversiones, factor);
   if (m.rentas) m.rentas = r(m.rentas, factor);
   if (m.prestamos) m.prestamos = r(m.prestamos, factor);
+  if (m.lujos) m.lujos = r(m.lujos, factor);
   m.cajaInicial = r(m.cajaInicial, factor);
 }
 
@@ -337,13 +338,14 @@ function cambiarFundador(p: EstadoPartida, factor: number): void {
   const m = f.mes;
   escalarMovimientosFundador(m, factor);
   // Caja inicial del mes = caja de hoy − lo que entró + lo que salió (así el control sigue en cero).
-  m.cajaInicial = f.caja - m.sueldoNeto - m.dividendosNetos + m.costoDeVida + m.intereses - m.otros - (m.inversiones ?? 0) - (m.rentas ?? 0) - (m.prestamos ?? 0);
+  m.cajaInicial = f.caja - m.sueldoNeto - m.dividendosNetos + m.costoDeVida + m.intereses - m.otros - (m.inversiones ?? 0) - (m.rentas ?? 0) - (m.prestamos ?? 0) - (m.lujos ?? 0);
   for (const x of f.cartera) x.costo = r(x.costo, factor);
   // Plazos fijos, lo que te costaron tus inversiones y el préstamo con tus acciones están en tu moneda.
   for (const x of f.inversiones ?? []) {
     if (x.tipo === 'plazoFijo') x.monto = r(x.monto, factor);
     else x.costo = r(x.costo, factor);
   }
+  for (const x of f.lujos ?? []) x.costo = r(x.costo, factor);
   if (f.prestamoAcciones) f.prestamoAcciones.monto = r(f.prestamoAcciones.monto, factor);
 }
 

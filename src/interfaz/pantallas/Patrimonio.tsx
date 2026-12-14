@@ -2,6 +2,7 @@
 // y el préstamo con tus acciones como garantía.
 
 import { useState } from 'react';
+import { CATEGORIAS_LUJO, LUJOS, type CategoriaLujo } from '../../datos/lujos';
 import { BONOS, INMUEBLES, INMUEBLES_PAIS, ORO, PLAZO_FIJO } from '../../datos/inversiones';
 import { PAISES } from '../../datos/paises';
 import type { PaisId } from '../../datos/tipos';
@@ -23,6 +24,7 @@ import {
   tasaPrestamoAcciones,
   valorInversion,
 } from '../../motor/patrimonio/inversiones';
+import { costoCompraLujo, datosLujo, factorVivienda, mantenimientoMensual, simularVentaLujo, valorLujo, valorLujos } from '../../motor/patrimonio/lujos';
 import type { AccionPatrimonio } from '../../motor/simulacion';
 import type { InversionPersonal } from '../../motor/tipos';
 import { CampoMoneda, Interruptor, Pestanas, Segmentado, Termino, Valor } from '../componentes/basicos';
@@ -133,7 +135,71 @@ export function Patrimonio() {
         {tipo === 'inmueble' && <NuevoInmueble accion={accion} />}
       </div>
 
+      <Lujos accion={accion} />
+
       <PrestamoAcciones accion={accion} />
+    </div>
+  );
+}
+
+function Lujos({ accion }: { accion: (a: AccionPatrimonio) => void }) {
+  const { partida: p } = useJuego();
+  const f = p.fundador;
+  const moneda = monedaDe(f.pais);
+  const [cat, setCat] = useState<CategoriaLujo>('casa');
+  const tuyos = f.lujos ?? [];
+  const mantenimiento = tuyos.reduce((t, x) => t + mantenimientoMensual(p, x), 0);
+  return (
+    <div className="tarjeta pila">
+      <h2>Lujos</h2>
+      <p className="secundario chico">Suman a tu patrimonio, pero casi todos pierden valor y cuestan mantenerlos; algunos se valorizan. Te dan reputación y contactos (hasta un tope) y, si a tu empresa le va mal, críticas.</p>
+      {tuyos.length > 0 && (
+        <>
+          <p className="chico">Valen <b>{formatoMoneda(valorLujos(p), moneda)}</b> y mantenerlos te cuesta <b>{formatoMoneda(mantenimiento, moneda)}</b> por mes.{factorVivienda(p) < 1 ? ' Vivís en casa propia: no pagás alquiler.' : ''}</p>
+          <div className="pila">
+            {tuyos.map((x) => {
+              const d = datosLujo(x.lujoId);
+              const v = simularVentaLujo(p, x);
+              const valor = valorLujo(p, x);
+              return (
+                <div key={x.id} className="nota fila" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+                  <div style={{ minWidth: 200, flex: '1 1 240px' }}>
+                    <div className="fuerte">{d.nombre}</div>
+                    <div className="muychico secundario">
+                      {d.mantenimiento > 0 ? `Mantenimiento ${formatoMoneda(mantenimientoMensual(p, x), moneda)} por mes` : 'Pone plata todos los meses para pagar sueldos'}
+                      {x.temporada !== undefined && x.semana < p.semana - 52 ? ` · última temporada: ${x.temporada >= 0.3 ? 'buena' : x.temporada <= -0.3 ? 'mala' : 'del montón'}` : ''}
+                    </div>
+                  </div>
+                  <div style={{ textAlign: 'right' }}>
+                    <div className="num fuerte"><Valor texto={formatoMoneda(valor, moneda)} titulo={`Si vendés hoy: ${d.nombre}`} pasos={v.pasos} /></div>
+                    <div className={`muychico ${valor < x.costo ? 'neg' : 'secundario'}`}>{valor >= x.costo ? '+' : '−'} {formatoMoneda(Math.abs(valor - x.costo), moneda)} contra lo que pagaste</div>
+                  </div>
+                  <button className="boton chico" onClick={() => accion({ tipo: 'venderLujo', id: x.id })}>Vender</button>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
+      <Pestanas<CategoriaLujo> opciones={(Object.keys(CATEGORIAS_LUJO) as CategoriaLujo[]).map((id) => ({ id, nombre: CATEGORIAS_LUJO[id] }))} valor={cat} onCambio={setCat} />
+      <div className="grilla dos">
+        {LUJOS.filter((d) => d.categoria === cat).map((d) => {
+          const c = costoCompraLujo(p, d);
+          return (
+            <div key={d.id} className="nota pila" style={{ gap: 6 }}>
+              <div className="fila" style={{ justifyContent: 'space-between', gap: 8 }}>
+                <span className="fuerte">{d.nombre}</span>
+                <span className="num fuerte">{formatoMonedaCorto(c.total, moneda)}</span>
+              </div>
+              <div className="muychico">{d.descripcion}</div>
+              <div className="muychico secundario">
+                {d.realAnual < 0 ? `Pierde ${formatoPorcentaje(-d.realAnual, 0)} por año` : `Se valoriza ${formatoPorcentaje(d.realAnual, 1)} por año`} · {d.resultadoAnual !== undefined ? `pierde ${formatoPorcentaje(-d.resultadoAnual, 0)} de su valor por año en caja` : `mantenimiento ${formatoPorcentaje(d.mantenimiento, 1)} por año`} · reputación +{formatoNumero(d.prestigio, 1)}{d.contactos > 0 ? ` · contactos +${d.contactos}` : ''}{d.vivienda ? ' · vivís ahí' : ''}
+              </div>
+              <div><button className="boton chico" disabled={c.total > f.caja} onClick={() => accion({ tipo: 'comprarLujo', lujoId: d.id })}>{c.total > f.caja ? 'No te alcanza' : 'Comprar'}</button></div>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

@@ -280,6 +280,7 @@ export function invariantes(p: EstadoPartida): string[] {
     if (nums.some((n) => !Number.isFinite(n) || n < 0)) problemas.push(`Fundador: inversión ${x.tipo} con números inválidos (${nums.join(', ')})`);
     if (x.tipo === 'plazoFijo' && !Number.isInteger(x.monto)) problemas.push('Fundador: plazo fijo con centavos no enteros');
   }
+  for (const x of p.fundador.lujos ?? []) if (!(Number.isFinite(x.valorUSD) && x.valorUSD > 0 && Number.isInteger(x.costo))) problemas.push(`Fundador: lujo ${x.lujoId} con números inválidos`);
   if (p.fundador.prestamoAcciones && !(Number.isInteger(p.fundador.prestamoAcciones.monto) && p.fundador.prestamoAcciones.monto >= 0)) problemas.push('Fundador: préstamo con acciones inválido');
   if (p.bolsa.oro && !(p.bolsa.oro.precioUSD > 0 && Number.isFinite(p.bolsa.oro.precioUSD))) problemas.push(`Oro con precio inválido (${p.bolsa.oro.precioUSD})`);
   const ctrl = controlFundador(p);

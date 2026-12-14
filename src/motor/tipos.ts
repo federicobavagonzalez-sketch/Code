@@ -80,6 +80,11 @@ export interface Fundador {
   cartera: PosicionBolsa[];
   /** Plazos fijos, bonos, oro e inmuebles (Fase 5). */
   inversiones?: InversionPersonal[];
+  /** Casas, autos, yates, aviones, arte, islas y equipos deportivos (Fase 5). */
+  lujos?: TenenciaLujo[];
+  /** Reputación y contactos que ya te dieron los lujos (tienen tope). */
+  prestigioLujos?: number;
+  contactosLujos?: number;
   /** Préstamo del banco con tus acciones como garantía (moneda de tu país). */
   prestamoAcciones?: { monto: Centavos; semana: number } | null;
 }
@@ -138,6 +143,20 @@ export interface TenenciaInmueble {
   ventaEn?: number;
 }
 
+/** Un bien de lujo tuyo. Su valor está en dólares. */
+export interface TenenciaLujo {
+  id: string;
+  lujoId: string;
+  valorUSD: number;
+  costo: Centavos;
+  semana: number;
+  /** Reputación y contactos que te dio al comprarlo (para saber cuánto se pierde al venderlo). */
+  prestigio: number;
+  contactos: number;
+  /** Equipo deportivo: cómo le fue en la última temporada (−1 a 1). */
+  temporada?: number;
+}
+
 export type InversionPersonal = PlazoFijo | TenenciaBono | TenenciaOro | TenenciaInmueble;
 
 /** Acciones de una empresa de la bolsa que tenés a tu nombre. */
@@ -161,6 +180,8 @@ export interface MovimientosFundador {
   inversiones?: Centavos;
   /** Intereses de plazos fijos y bonos, alquileres netos de gastos e impuestos (positivo = cobraste). */
   rentas?: Centavos;
+  /** Mantenimiento de tus lujos y resultado de tu equipo deportivo (negativo = pagaste). */
+  lujos?: Centavos;
   /** Préstamo con tus acciones: lo que te prestaron (positivo) y lo que devolviste o pagaste de intereses (negativo). */
   prestamos?: Centavos;
   cajaInicial: Centavos;

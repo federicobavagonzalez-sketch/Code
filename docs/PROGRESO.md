@@ -9,7 +9,7 @@
 | 2 | Financiamiento completo | **Terminada** (2026-12-10) |
 | 3 | Más rubros (en 4 tandas: A, B, C, D) | **Tandas A y B terminadas** (2026-12-11 y 2026-12-13: 28 rubros jugables); tanda C con 41 rubros; su cierre (parte 6) y la tanda D, postergados el 2026-12-14 para terminar antes el resto del juego |
 | 4 | Bolsa | **Terminada** (2026-12-14) |
-| 5 | Patrimonio y ranking | **En curso** (desde el 2026-12-14): parte 1 hecha |
+| 5 | Patrimonio y ranking | **En curso** (desde el 2026-12-14): partes 1 y 2 hechas |
 | 6 | Comprar y vender empresas | Pendiente |
 | 7 | Mundo, épocas y rubros de época | Pendiente |
 | 8 | Vida y legado | Pendiente |
@@ -629,11 +629,29 @@ publicidad), ahorrador 16, precio máximo 8, precio mínimo 3. Ninguna gana siem
 Plan (un commit por parte):
 
 1. **Patrimonio e inversiones simples** — hecha.
-2. **Lujos**: casas, autos, aviones, barcos, arte. Cuestan, tienen mantenimiento, y algunos suben de valor y dan reputación.
+2. **Lujos** — hecha.
 3. **Los 100 magnates inventados y el ranking**: cada uno con su historia, sus empresas y su fortuna que se mueve con la bolsa y la economía; tu puesto.
 4. **Inversor ángel y fondo propio**: poner plata en startups de otros (con su riesgo) y armar tu propio fondo con plata de terceros.
 5. **Holding con gerentes**: tener varias empresas a la vez, dejando a un gerente a cargo de las que no manejás.
 6. **Bots, calibración y cierre de la fase**.
+
+### Parte 2 — lujos (2026-12-14)
+
+- 18 lujos inventados en 8 categorías (casas, autos, relojes, yates, aviones, arte, islas y equipos deportivos), en
+  `src/datos/lujos.ts`, con precio, gastos de compra y venta, mantenimiento por año, cuánto se gastan o valorizan,
+  cuánto se sacude su precio, reputación, contactos y qué tan ostentosos son.
+- Casi todos pierden valor (un auto, un sexto por año; un yate, 7%) y cuestan mantenerlos (yates 10% por año, jets
+  8–12%); el arte de un maestro, los autos clásicos y los equipos de una liga que crece se valorizan, con riesgo.
+- **Reputación y contactos** al comprar, con tope (12 de reputación y 15 de contactos entre todos los lujos); al vender
+  se pierde la mitad de la reputación.
+- **Casa propia donde vivís**: tu costo de vida baja 25% (ya no pagás alquiler).
+- **Equipos deportivos**: ponen plata todos los meses; cada año una temporada buena o mala mueve su valor, su caja y
+  tu reputación.
+- **Críticas**: si tu empresa pierde plata o despide gente, o si los lujos son más del 40% de lo que tenés, los diarios
+  te critican (reputación −3; si la empresa tiene inversores, el directorio te tiene menos confianza).
+- Entran al patrimonio como ilíquidos; en una quiebra personal se entregan. Sección "Lujos" en la pantalla de
+  Patrimonio; el mantenimiento aparece en tu bolsillo del mes (pantalla Vos).
+- Tests: `pruebas/motor/lujos.test.ts`.
 
 ### Parte 1 — patrimonio e inversiones simples (2026-12-14)
 

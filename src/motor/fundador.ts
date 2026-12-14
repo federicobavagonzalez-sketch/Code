@@ -6,6 +6,7 @@ import { TRASFONDOS } from '../datos/trasfondos';
 import type { DatosTrasfondo, PuestoId } from '../datos/tipos';
 import { centavosHoy, limitar, monedaDe } from './contexto';
 import { entregarInversiones, tasaCuenta } from './patrimonio/inversiones';
+import { entregarLujos, factorVivienda } from './patrimonio/lujos';
 import { centavos, formatoMoneda, redondear, type Centavos } from './nucleo/dinero';
 import type { EstadoPartida, Fundador, MovimientosFundador, PaisId, Suceso } from './tipos';
 
@@ -22,7 +23,7 @@ function usdAPais(usd: number, pais: PaisId): Centavos {
 }
 
 export function movimientosVacios(cajaInicial: Centavos): MovimientosFundador {
-  return { sueldoNeto: 0, dividendosNetos: 0, costoDeVida: 0, intereses: 0, otros: 0, inversiones: 0, rentas: 0, prestamos: 0, cajaInicial };
+  return { sueldoNeto: 0, dividendosNetos: 0, costoDeVida: 0, intereses: 0, otros: 0, inversiones: 0, rentas: 0, prestamos: 0, lujos: 0, cajaInicial };
 }
 
 export function crearFundador(nombre: string, pais: PaisId, trasfondoId: string, edad?: number): Fundador {
@@ -67,7 +68,8 @@ export function costoDeVidaPleno(p: EstadoPartida): Centavos {
 
 /** Lo que gastás por mes para vivir hoy: tu costo de vida por tu nivel de vida actual. */
 export function costoDeVidaHoy(p: EstadoPartida): Centavos {
-  return redondear(costoDeVidaPleno(p) * (p.fundador.nivelDeVida ?? 1));
+  // Si vivís en una casa propia no pagás alquiler.
+  return redondear(costoDeVidaPleno(p) * (p.fundador.nivelDeVida ?? 1) * factorVivienda(p));
 }
 
 /** El sueldo bruto que tu empresa tendría que pagarte para cubrir tu costo de vida de siempre. */
@@ -210,7 +212,7 @@ export function cierreMesFundador(p: EstadoPartida, patrimonio: () => Centavos):
       const cancelada = f.deuda;
       f.caja -= enCuenta;
       // También se entregan plazos fijos, bonos, oro e inmuebles (se venden para pagarles a los acreedores).
-      const entregado = enCuenta + entregarInversiones(p);
+      const entregado = enCuenta + entregarInversiones(p) + entregarLujos(p);
       f.mes.otros -= enCuenta;
       f.deuda = 0;
       f.quiebraPersonal = p.semana;

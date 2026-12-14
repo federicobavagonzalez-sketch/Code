@@ -8,6 +8,7 @@ import { PAISES } from '../../datos/paises';
 import type { PaisId } from '../../datos/tipos';
 import { aMonedaFundador, empresaPublica, valorCartera, venderAcciones } from '../bolsa/cartera';
 import { venderEnBolsa } from '../bolsa/cotizada';
+import { valorLujos } from './lujos';
 import { empresaPublicaDe } from '../bolsa/salida';
 import { limitar, monedaDe, nuevoId } from '../contexto';
 import { valuacion } from '../empresa/valuacion';
@@ -687,6 +688,8 @@ export function balancePersonal(p: EstadoPartida): BalancePersonal {
   };
   for (const x of f.inversiones ?? []) porTipo[x.tipo].valor += valorInversion(p, x);
   for (const [id, l] of Object.entries(porTipo)) if (l.valor > 0) activos.push({ id, ...l });
+  const enLujos = valorLujos(p);
+  if (enLujos > 0) activos.push({ id: 'lujos', nombre: 'Lujos (casas, autos, arte…)', valor: enLujos, liquido: false, nota: 'Venderlos lleva tiempo y comisiones; casi todos pierden valor.' });
   const cartera = valorCartera(p);
   if (cartera > 0) activos.push({ id: 'cartera', nombre: 'Acciones en la bolsa', valor: cartera, liquido: true, nota: 'Se venden en el día.' });
   for (const e of empresasConAcciones(p)) {
