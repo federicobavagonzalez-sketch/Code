@@ -167,13 +167,13 @@ export function ajustesGerencia(e: Empresa): { crecimiento: number; margen: numb
   const pres = (apretado ? PRESUPUESTO.chico : PRESUPUESTO[g.presupuesto]) - PRESUPUESTO.normal;
   let crecimiento = pres * (0.4 + 0.8 * h) + (h - 0.5) * 0.06;
   let margen = -pres + (h - 0.5) * 0.1;
-  if (g.objetivo === 'crecer') { crecimiento += 0.03; margen -= 0.02; }
+  if (g.objetivo === 'crecer') { crecimiento += 0.02; margen -= 0.02; }
   if (g.objetivo === 'ganancias') { crecimiento -= 0.03; margen += 0.03; }
   if (apretado) margen += 0.02 + 0.04 * h;
   let ruido = { bajo: 0.6, medio: 1, alto: 1.7 }[g.riesgo];
-  if (g.riesgo === 'alto') crecimiento += 0.03;
+  if (g.riesgo === 'alto') crecimiento += 0.015;
   if (g.riesgo === 'bajo') crecimiento -= 0.02;
-  if (g.gerente.estilo === 'agresivo') { crecimiento += 0.02; ruido *= 1.3; }
+  if (g.gerente.estilo === 'agresivo') { crecimiento += 0.01; ruido *= 1.3; }
   if (g.gerente.estilo === 'cauteloso') { crecimiento -= 0.015; ruido *= 0.75; }
   // Los primeros meses, el gerente nuevo todavía está aprendiendo.
   if (e.externa && (e.externa.historial.at(-1)?.semana ?? 0) - g.gerente.desde < 13) crecimiento -= 0.02;

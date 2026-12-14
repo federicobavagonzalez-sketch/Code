@@ -451,8 +451,12 @@ export function mesExterna(p: EstadoPartida, e: Empresa): Suceso[] {
   // Un marketplace grande ya cubrió sus ciudades: crece menos que un software.
   // Si la maneja un gerente de tu holding, su habilidad y el rumbo que le fijaste mueven los objetivos.
   const aj = ajustesGerencia(e);
-  const objetivo = (x.recurrente ? (e.familia === 'plataformas' ? 0.12 : 0.25) : 0.06) + aj.crecimiento;
-  x.crecimiento = limitar(x.crecimiento + (objetivo - x.crecimiento) * 0.04 + normal(az) * 0.02 * aj.ruido + (humorPara(p, e) - 1) * 0.005, -0.5, 2);
+  // Cuanto más grande, más le cuesta crecer (ya ganó buena parte de su mercado): el objetivo se achica con las ventas, y
+  // lo que suma un buen gerente también (mover una empresa enorme cuesta más).
+  const ventasUSD = x.ventasAnuales / 100 / p.mundo.paises[e.pais].tipoDeCambio;
+  const saturacion = 1 / (1 + ventasUSD / (x.recurrente ? 100e6 : 50e6));
+  const objetivo = (x.recurrente ? (e.familia === 'plataformas' ? 0.12 : 0.25) : 0.06) * saturacion + (aj.crecimiento > 0 ? aj.crecimiento * (0.3 + 0.7 * saturacion) : aj.crecimiento);
+  x.crecimiento = limitar(x.crecimiento + (objetivo - x.crecimiento) * 0.08 + normal(az) * 0.015 * aj.ruido + (humorPara(p, e) - 1) * 0.005, -0.5, 2);
   x.ventasAnuales = redondear(x.ventasAnuales * Math.pow(1 + x.crecimiento, 1 / 12) * infl);
   const margenObjetivo = (x.recurrente ? 0.2 : 0.1) - Math.max(0, x.crecimiento - 0.5) * 0.3 + aj.margen;
   x.margen = limitar(x.margen + (margenObjetivo - x.margen) * 0.03 + normal(az) * 0.005 * aj.ruido, -1.5, 0.45);
