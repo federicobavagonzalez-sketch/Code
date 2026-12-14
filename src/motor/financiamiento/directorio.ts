@@ -340,6 +340,8 @@ export function despedirFundador(p: EstadoPartida, e: Empresa, voluntario: boole
   e.motivoFin = voluntario ? 'Diste un paso al costado' : 'Te echaron de gerente general';
   e.politicas.sueldoFundador = 0;
   fin.proceso = null;
+  // Una salida a bolsa a medio preparar se frena: la decide el nuevo gerente (y la empresa sigue sin vos).
+  fin.salida = null;
   for (const t of fin.termSheets) if (t.estado === 'ofrecido' || t.estado === 'diligencia') t.estado = 'retirado';
   fin.campania = null;
   p.pendientes = p.pendientes.filter((x) => x.empresaId !== e.id);

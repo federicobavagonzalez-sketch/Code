@@ -53,11 +53,13 @@ export function probarRubro(rubro: RubroId): ResultadoBot[] {
   const rotas = resultados.filter((r) => r.problemas.length > 0).map((r) => `${r.perfil} ${r.pais} ${r.semilla}: ${r.problemas[0]}`);
   expect(rotas).toEqual([]);
 
-  // 2) Números con sentido: finitos y en una escala creíble para la Fase 1 (sin bolsa ni fondos).
+  // 2) Números con sentido: finitos y en una escala creíble. Con la bolsa (Fase 4), un éxito enorme puede valer miles
+  // de millones (una empresa de delivery que vende US$ 4.000 millones por año); más de US$ 20.000 millones en 30 años
+  // ya sería absurdo.
   for (const r of resultados) {
     expect(Number.isFinite(r.patrimonioUSD), `${r.perfil} ${r.pais} ${r.semilla}`).toBe(true);
     expect(Number.isFinite(r.maximoUSD)).toBe(true);
-    expect(r.maximoUSD, `${r.perfil} ${r.pais} ${r.semilla}: patrimonio absurdo`).toBeLessThan(5e9);
+    expect(r.maximoUSD, `${r.perfil} ${r.pais} ${r.semilla}: patrimonio absurdo`).toBeLessThan(2e10);
     expect(r.patrimonioUSD, `${r.perfil} ${r.pais} ${r.semilla}: deuda personal absurda`).toBeGreaterThan(-5e6);
   }
 

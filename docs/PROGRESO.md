@@ -8,7 +8,7 @@
 | 1 | Primer juego jugable (SaaS, aires, restaurante) | **Terminada** (2026-12-09); OK para seguir ("segui") |
 | 2 | Financiamiento completo | **Terminada** (2026-12-10) |
 | 3 | Más rubros (en 4 tandas: A, B, C, D) | **Tandas A y B terminadas** (2026-12-11 y 2026-12-13: 28 rubros jugables); tanda C con 41 rubros; su cierre (parte 6) y la tanda D, postergados el 2026-12-14 para terminar antes el resto del juego |
-| 4 | Bolsa | **En curso** (partes 1, 2 y 3 hechas) |
+| 4 | Bolsa | **Terminada** (2026-12-14) |
 | 5 | Patrimonio y ranking | Pendiente |
 | 6 | Comprar y vender empresas | Pendiente |
 | 7 | Mundo, épocas y rubros de época | Pendiente |
@@ -624,7 +624,7 @@ publicidad), ahorrador 16, precio máximo 8, precio mínimo 3. Ninguna gana siem
 - **Ropa en Argentina** con hiperinflación casi nadie sobrevive; marcas chicas online en Argentina, lo mismo.
 - **Trasfondo gastronómico** con poca plata: no alcanza para abrir sin préstamo o socios (como en la realidad).
 
-## Fase 4 — Bolsa (en curso)
+## Fase 4 — Bolsa (terminada el 2026-12-14)
 
 Pedido del 2026-12-14: "seguí con lo otro, primero terminá el juego y después profundizá más en agregar rubros o
 detalles". Se posterga el cierre de la tanda C y la tanda D; van las fases 4 a 9.
@@ -722,6 +722,24 @@ Plan (un commit por parte):
   "¿de dónde sale?". Prospecto con la opción de voto múltiple. Nueve términos nuevos en el glosario.
 - **Tests**: `pruebas/motor/vida-bolsa.test.ts` (venta con bloqueo, ventana e impuesto; recompra, emisión, split que
   sobrevive al fin de mes y proyección; voto múltiple; activista hasta la asamblea; deslistado).
+
+### Parte 4 — bots, calibración y cierre (2026-12-14)
+
+- **Los bots salen a bolsa**: todos menos el ahorrador, cuando cumplen lo de tamaño (ventas y valor), con el banco
+  de más llegada que los acepte, 15% de acciones nuevas y el precio más alto con pedidos de sobra (si no hay,
+  postergan). El agresivo pide voto múltiple. Ya cotizando, los que buscan inversores, los agresivos y el de azar
+  venden algo de lo suyo una vez por año en la ventana; todos contestan a los activistas según los votos y agrupan
+  acciones si la bolsa avisa.
+- **Resultado** (`npm run bots`, 4.428 partidas de 30 años, 41 rubros): 194 partidas salieron a bolsa,
+  sobre todo en dispositivos médicos, delivery, pagos, desarrolladoras, electrónica, compraventa y alarmas; casi
+  ninguna en restaurantes, comercios o colegios (no llegan al tamaño). Sin reglas rotas. En software, los que buscan
+  inversores llegan a empresas de US$ 700–1.000 millones de ventas y patrimonios de US$ 1.000–1.800 millones.
+- **Ajuste**: el tope de "patrimonio absurdo" de los bots pasa de US$ 5.000 a 20.000 millones: una empresa de
+  delivery que sigue creciendo sin vos (US$ 4.300 millones de ventas) deja al fundador con US$ 14.000 millones,
+  que es un éxito enorme pero posible. Si el directorio te echa a mitad de la preparación, la salida a bolsa se frena.
+- **Pendiente para mirar jugando**: los bancos que cotizan se valúan por su ganancia como las demás (en la realidad
+  se miran por su patrimonio); las empresas que siguen sin vos no salen a bolsa solas.
+
 
 ## Fase 3 — Más rubros, tanda C (en curso)
 
@@ -1200,6 +1218,23 @@ por gastar poco), precio máximo 16, precio mínimo 11. Ninguna gana siempre. Po
 - **Laboratorio:** el que gasta poco gana seguido (el negocio es de volumen con costos fijos altos).
 - Siguen los de la tanda A (los bots no arman cadenas de locales; licencias y medicamentos desde la Argentina) y
   los de la parte 6 (constructora con poca plata en la Argentina; terrenos grandes sin fideicomiso).
+
+## Lista "Cómo sé que está bien hecho" — estado al cerrar la Fase 4
+
+| Punto | Estado | Cómo se verifica |
+| --- | --- | --- |
+| Dos rubros distintos no comparten pantalla ni decisiones de precio | ✅ (41 rubros) | Cada familia tiene su pantalla, sus decisiones, su escena y su valuación |
+| SaaS bien manejado llega a ~US$ 100 M de ARR en 7–10 años | ✅ en EE. UU. | Bots "inversores"; y ahora puede salir a bolsa |
+| Aires: gana antes, crece más lento, escala por sucursales/franquicias/compras | ✅ en parte | Comprar empresas, Fase 6 |
+| Restaurante: gana poco por local y crece de a un local | ✅ | Bots: casi nunca llega a la bolsa |
+| Biotecnológica: vale miles de millones sin vender y puede caer casi a cero | ✅ | Test del candidato en fase III; sale a bolsa sin ventas (36 salidas de dispositivos en los bots) |
+| Ninguna estrategia fija domina | ✅ | `npm run bots` (4.428 partidas, 41 rubros); cada rubro premia otra cosa |
+| Se puede quebrar y te pueden echar | ✅ | Quiebras en todos los rubros; el directorio echa; ahora también te saca la bolsa y aparecen activistas (con voto múltiple no te echan) |
+| Ningún número importante sin explicación | ✅ | Test "cada número se explica"; la bolsa con "¿de dónde sale?" en precio, venta, recompra, emisión y asamblea |
+| Dilución y waterfall = cuenta a mano | ✅ | Igual que en la Fase 2; la salida a bolsa reusa ese cálculo |
+| Llegar al top 100 lleva décadas | Pendiente | Fase 5 |
+| Un trimestre con el mundo completo < 2 s | ✅ con la bolsa | Test de rendimiento; se vuelve a medir con los 100 magnates (Fase 5) |
+| Partida exportada abre igual en compu y celular | ✅ | Test exportar → importar → seguir |
 
 ## Lista "Cómo sé que está bien hecho" — estado al cerrar la Fase 3 (tanda B)
 
