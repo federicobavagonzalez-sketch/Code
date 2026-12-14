@@ -202,6 +202,14 @@ export const MIGRACIONES: Record<number, (x: Objeto) => Objeto> = {
     if (f && !Array.isArray(f.cartera)) f.cartera = [];
     return x;
   },
+  // 18 → 19 (Fase 5, patrimonio): el azar de tus inversiones y la lista de inversiones personales.
+  18: (x) => {
+    const az = x.azar as Record<string, EstadoAzar> | undefined;
+    if (az && !az.patrimonio) az.patrimonio = crearAzar(`${String(x.semilla)}::patrimonio`);
+    const f = x.fundador as Objeto | undefined;
+    if (f && !Array.isArray(f.inversiones)) f.inversiones = [];
+    return x;
+  },
 };
 
 export function migrar(datos: Record<string, unknown>, hasta = VERSION_FORMATO, migraciones = MIGRACIONES): Record<string, unknown> {

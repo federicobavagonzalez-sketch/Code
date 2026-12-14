@@ -1,7 +1,22 @@
 // La simulación: crear una partida, fundar una empresa, aplicar tus decisiones y avanzar el
 // tiempo. Todo es determinista: con la misma semilla y las mismas decisiones, pasa lo mismo.
 
-import { cobrarDividendos, comprarAcciones, valorCartera, venderAcciones } from './bolsa/cartera';
+import { cobrarDividendos, comprarAcciones, venderAcciones } from './bolsa/cartera';
+import {
+  cambiarRenovacion,
+  cancelarVentaInmueble,
+  comprarBono,
+  comprarInmueble,
+  comprarOro,
+  devolverPrestamoAcciones,
+  invertirPlazoFijo,
+  mesPatrimonio,
+  patrimonioEnEmpresas,
+  patrimonioNeto,
+  semanaPatrimonio,
+  tomarPrestamoAcciones,
+  venderInversion,
+} from './patrimonio/inversiones';
 import { crearBolsa, semanaBolsa } from './bolsa/mercado';
 import { dividendoCotizada, semanaVidaBolsa } from './bolsa/cotizada';
 import { costosBolsaMes, semanaCotizada } from './bolsa/salida';
@@ -41,7 +56,6 @@ import { familiaDe } from './familias';
 import { accionFinanciamiento, semanaFinanciamiento, type AccionFinanciamiento } from './financiamiento/acciones';
 import { crearFinanciamiento } from './financiamiento/capital';
 import { aprobacion, mesExterna, semanaDirectorio } from './financiamiento/directorio';
-import { parteFundador } from './financiamiento/waterfall';
 import { marcaVigente, mesesDeCaja, valuacion } from './empresa/valuacion';
 import { cierreMesFundador, crearFundador, movimientosVacios, trabajoPosible } from './fundador';
 import { avanzarClima, avanzarEconomia, crearMundo } from './mundo/economia';
@@ -446,8 +460,47 @@ export type Accion =
   | { tipo: 'buscarTrabajo' }
   | { tipo: 'bolsa'; operacion: 'comprar' | 'vender'; empresaId: string; acciones: number }
   | { tipo: 'dejarTrabajo' }
+  | { tipo: 'patrimonio'; accion: AccionPatrimonio }
   | { tipo: 'familia'; empresaId: string; accion: Record<string, unknown> }
   | { tipo: 'financiamiento'; empresaId: string; accion: AccionFinanciamiento };
+
+/** Tus inversiones personales (Fase 5). Los montos van en tu moneda, en centavos. */
+export type AccionPatrimonio =
+  | { tipo: 'plazoFijo'; monto: number; semanas: number; renovar: boolean }
+  | { tipo: 'renovar'; id: string; renovar: boolean }
+  | { tipo: 'bono'; bonoId: string; monto: number }
+  | { tipo: 'oro'; monto: number }
+  | { tipo: 'inmueble'; inmuebleId: string }
+  | { tipo: 'vender'; id: string; parte?: number }
+  | { tipo: 'cancelarVenta'; id: string }
+  | { tipo: 'tomarPrestamo'; monto: number }
+  | { tipo: 'devolverPrestamo'; monto: number };
+
+function accionPatrimonio(p: EstadoPartida, a: AccionPatrimonio): ResultadoAccion {
+  const montoOk = (x: unknown) => esNumero(x) && x > 0;
+  switch (a.tipo) {
+    case 'plazoFijo':
+      return montoOk(a.monto) ? invertirPlazoFijo(p, a.monto, a.semanas, !!a.renovar) : { ok: false, mensaje: 'Monto inválido.' };
+    case 'renovar':
+      return cambiarRenovacion(p, a.id, !!a.renovar);
+    case 'bono':
+      return montoOk(a.monto) ? comprarBono(p, a.bonoId, a.monto) : { ok: false, mensaje: 'Monto inválido.' };
+    case 'oro':
+      return montoOk(a.monto) ? comprarOro(p, a.monto) : { ok: false, mensaje: 'Monto inválido.' };
+    case 'inmueble':
+      return comprarInmueble(p, a.inmuebleId);
+    case 'vender':
+      return venderInversion(p, a.id, a.parte === undefined ? 1 : esNumero(a.parte) ? a.parte : -1);
+    case 'cancelarVenta':
+      return cancelarVentaInmueble(p, a.id);
+    case 'tomarPrestamo':
+      return montoOk(a.monto) ? tomarPrestamoAcciones(p, a.monto) : { ok: false, mensaje: 'Monto inválido.' };
+    case 'devolverPrestamo':
+      return montoOk(a.monto) ? devolverPrestamoAcciones(p, a.monto) : { ok: false, mensaje: 'Monto inválido.' };
+    default:
+      return { ok: false, mensaje: 'Acción desconocida.' };
+  }
+}
 
 export interface ResultadoAccion {
   ok: boolean;
@@ -477,6 +530,10 @@ export function aplicarEnEstado(p: EstadoPartida, a: Accion): ResultadoAccion {
   if (a.tipo === 'bolsa') {
     if (!esNumero(a.acciones)) return { ok: false, mensaje: 'Cantidad inválida.' };
     return a.operacion === 'comprar' ? comprarAcciones(p, a.empresaId, a.acciones) : venderAcciones(p, a.empresaId, a.acciones);
+  }
+  if (a.tipo === 'patrimonio') {
+    const r = accionPatrimonio(p, a.accion);
+    return r;
   }
   if (a.tipo === 'buscarTrabajo') {
     if (empresasActivas(p).length > 0) return { ok: false, mensaje: 'Mientras manejás tu empresa no podés tener otro trabajo de tiempo completo.' };
@@ -748,13 +805,6 @@ export function empresasConAcciones(p: EstadoPartida): Empresa[] {
   return p.empresas.filter((e) => e.estado === 'operando' || e.estado === 'sinVos');
 }
 
-/** Lo que valen tus acciones: lo que cobrarías si se vendieran a su valuación, respetando las preferencias. */
-export function patrimonioEnEmpresas(p: EstadoPartida): Centavos {
-  let total = 0;
-  for (const e of empresasConAcciones(p)) total += parteFundador(e, valuacion(p, e).valor, p.semana);
-  return total;
-}
-
 /** Variables para los logros: las de la empresa, más algunas de toda la partida. */
 function variablesLogros(p: EstadoPartida, e: Empresa): Record<string, number> {
   const v: Record<string, number> = { ...variablesEmpresa(p, e), ...familiaDe(e).indicadores(p, e) };
@@ -771,7 +821,7 @@ function variablesLogros(p: EstadoPartida, e: Empresa): Record<string, number> {
   const op = e.operacion;
   v.locales = op.tipo === 'gastronomia' || op.tipo === 'rapida' || op.tipo === 'super' || op.tipo === 'ropa' ? (op.locales as { estado: string }[]).filter((l) => l.estado === 'abierto').length : 0;
   const f = p.fundador;
-  v.patrimonioFundadorUSD = aUSD(p, f.pais, f.caja - f.deuda + patrimonioEnEmpresas(p) + valorCartera(p));
+  v.patrimonioFundadorUSD = aUSD(p, f.pais, patrimonioNeto(p));
   v.cotiza = e.financiamiento.cotizacion ? 1 : 0;
   return v;
 }
@@ -873,8 +923,12 @@ export function semanaEnEstado(p: EstadoPartida): Suceso[] {
   agregarNoticias(p, vencidos);
   todos.push(...vencidos);
 
+  const patrimonio = semanaPatrimonio(p);
+  agregarNoticias(p, patrimonio);
+  todos.push(...patrimonio);
+
   if (f.esFinDeMes) {
-    const personales = [...cierreMesFundador(p, patrimonioEnEmpresas(p) + valorCartera(p)), ...revisarLogros(p)];
+    const personales = [...mesPatrimonio(p, p.azar.patrimonio), ...cierreMesFundador(p, () => patrimonioNeto(p)), ...revisarLogros(p)];
     agregarNoticias(p, personales);
     todos.push(...personales);
     // Con el mes ya cerrado en todos los libros, si algún país le saca ceros a su moneda, es ahora.
@@ -918,7 +972,7 @@ export function textoSemana(p: EstadoPartida): string {
 /** Resumen de los movimientos de tu bolsillo (para el control de "plata que no sale de la nada"). */
 export function controlFundador(p: EstadoPartida): Centavos {
   const m = p.fundador.mes;
-  return m.cajaInicial + m.sueldoNeto + m.dividendosNetos - m.costoDeVida - m.intereses + m.otros + (m.inversiones ?? 0) - p.fundador.caja;
+  return m.cajaInicial + m.sueldoNeto + m.dividendosNetos - m.costoDeVida - m.intereses + m.otros + (m.inversiones ?? 0) + (m.rentas ?? 0) + (m.prestamos ?? 0) - p.fundador.caja;
 }
 
-export { area, marcaVigente, mesesDeCaja, movimientosVacios, totalAcciones, valuacion };
+export { area, marcaVigente, mesesDeCaja, movimientosVacios, patrimonioEnEmpresas, patrimonioNeto, totalAcciones, valuacion };

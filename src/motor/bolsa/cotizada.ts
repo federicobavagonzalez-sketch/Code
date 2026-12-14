@@ -134,12 +134,13 @@ export function simularVenta(p: EstadoPartida, e: Empresa, parte: number): Simul
   return { acciones, precioMedio, caida, bruto, comision, impuesto, neto, parteDespues, pasos };
 }
 
-export function venderEnBolsa(p: EstadoPartida, e: Empresa, parte: number): Resultado {
+/** `forzada`: la vende el banco que te prestó con esas acciones de garantía (no respeta ventanas ni bloqueo). */
+export function venderEnBolsa(p: EstadoPartida, e: Empresa, parte: number, forzada = false): Resultado {
   const x = cotizando(p, e);
   if (!x) return { ok: false, mensaje: 'La empresa no cotiza.' };
   if (!(parte > 0 && parte <= 1)) return { ok: false, mensaje: 'Elegí qué parte de tus acciones vender.' };
   const v = ventanaVenta(p, e);
-  if (!v.abierta) return { ok: false, mensaje: v.texto };
+  if (!v.abierta && !forzada) return { ok: false, mensaje: v.texto };
   const sim = simularVenta(p, e, parte);
   if (!sim) return { ok: false, mensaje: 'No tenés acciones para vender.' };
   const { c, pub } = x;

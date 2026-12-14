@@ -5,6 +5,7 @@ import { PAISES } from '../datos/paises';
 import { TRASFONDOS } from '../datos/trasfondos';
 import type { DatosTrasfondo, PuestoId } from '../datos/tipos';
 import { centavosHoy, limitar, monedaDe } from './contexto';
+import { entregarInversiones, tasaCuenta } from './patrimonio/inversiones';
 import { centavos, formatoMoneda, redondear, type Centavos } from './nucleo/dinero';
 import type { EstadoPartida, Fundador, MovimientosFundador, PaisId, Suceso } from './tipos';
 
@@ -21,7 +22,7 @@ function usdAPais(usd: number, pais: PaisId): Centavos {
 }
 
 export function movimientosVacios(cajaInicial: Centavos): MovimientosFundador {
-  return { sueldoNeto: 0, dividendosNetos: 0, costoDeVida: 0, intereses: 0, otros: 0, inversiones: 0, cajaInicial };
+  return { sueldoNeto: 0, dividendosNetos: 0, costoDeVida: 0, intereses: 0, otros: 0, inversiones: 0, rentas: 0, prestamos: 0, cajaInicial };
 }
 
 export function crearFundador(nombre: string, pais: PaisId, trasfondoId: string, edad?: number): Fundador {
@@ -50,6 +51,8 @@ export function crearFundador(nombre: string, pais: PaisId, trasfondoId: string,
     mesAnterior: movimientosVacios(caja),
     trabajo: null,
     cartera: [],
+    inversiones: [],
+    prestamoAcciones: null,
   };
 }
 
@@ -111,11 +114,10 @@ export function trabajoPosible(p: EstadoPartida): { puesto: string; sueldoBase: 
   return mejor;
 }
 
-/** Cierre de mes personal: sueldo de empleo, costo de vida, intereses y pago de deudas. */
-export function cierreMesFundador(p: EstadoPartida, patrimonioEmpresas: Centavos): Suceso[] {
+/** Cierre de mes personal: sueldo de empleo, costo de vida, intereses y pago de deudas. `patrimonio` calcula tu patrimonio neto al cerrar. */
+export function cierreMesFundador(p: EstadoPartida, patrimonio: () => Centavos): Suceso[] {
   const f = p.fundador;
   const d = PAISES[f.pais];
-  const ep = p.mundo.paises[f.pais];
   const moneda = monedaDe(f.pais);
   const sucesos: Suceso[] = [];
 
@@ -193,7 +195,8 @@ export function cierreMesFundador(p: EstadoPartida, patrimonioEmpresas: Centavos
     f.deuda += interes;
   }
   if (f.caja > 0) {
-    const rendimiento = redondear((f.caja * Math.max(0, ep.tasaBase - 0.02) * 0.8) / 12);
+    // La plata quieta en la cuenta rinde algo (fondo de liquidez o cuenta remunerada), ya con impuestos.
+    const rendimiento = redondear((f.caja * tasaCuenta(p)) / 12);
     f.caja += rendimiento;
     f.mes.intereses -= rendimiento;
   }
@@ -203,10 +206,12 @@ export function cierreMesFundador(p: EstadoPartida, patrimonioEmpresas: Centavos
   if (f.deuda > limite) {
     const netoAnual = centavosHoy(p, f.pais, trabajoPosible(p).sueldoBase) * (1 - d.impuestos.personal) * 12;
     if (f.deuda > netoAnual * 10) {
-      const entregado = Math.max(0, f.caja);
+      const enCuenta = Math.max(0, f.caja);
       const cancelada = f.deuda;
-      f.caja -= entregado;
-      f.mes.otros -= entregado;
+      f.caja -= enCuenta;
+      // También se entregan plazos fijos, bonos, oro e inmuebles (se venden para pagarles a los acreedores).
+      const entregado = enCuenta + entregarInversiones(p);
+      f.mes.otros -= enCuenta;
       f.deuda = 0;
       f.quiebraPersonal = p.semana;
       f.relacionAmigos = limitar(f.relacionAmigos - 10, 0, 100);
@@ -230,7 +235,7 @@ export function cierreMesFundador(p: EstadoPartida, patrimonioEmpresas: Centavos
     }
   }
 
-  f.historial.push({ semana: p.semana, patrimonio: f.caja - f.deuda + patrimonioEmpresas, caja: f.caja });
+  f.historial.push({ semana: p.semana, patrimonio: patrimonio(), caja: f.caja });
   if (f.historial.length > 720) f.historial.splice(0, f.historial.length - 720);
   f.mesAnterior = f.mes;
   f.mes = movimientosVacios(f.caja);

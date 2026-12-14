@@ -11,7 +11,7 @@ import { indiceDesdeElInicio } from '../../motor/mundo/moneda';
 import { fecha, textoFecha } from '../../motor/nucleo/calendario';
 import { formatoMoneda, formatoMonedaCorto, formatoNumero, formatoPorcentaje } from '../../motor/nucleo/dinero';
 import { parteFundador } from '../../motor/financiamiento/waterfall';
-import { valorCartera } from '../../motor/bolsa/cartera';
+import { balancePersonal } from '../../motor/patrimonio/inversiones';
 import { patrimonioEnEmpresas, valuacion } from '../../motor/simulacion';
 import { Termino, Valor } from '../componentes/basicos';
 import { GraficoLineas } from '../componentes/graficos';
@@ -21,12 +21,13 @@ import { useJuego } from '../juego';
 const HABILIDADES: Record<string, string> = { tecnica: 'Técnica', ventas: 'Ventas', gestion: 'Gestión', finanzas: 'Finanzas', liderazgo: 'Liderazgo' };
 
 export function Vos() {
-  const { partida: p, empresa: e, hacer } = useJuego();
+  const { partida: p, empresa: e, hacer, ir } = useJuego();
   const f = p.fundador;
   const moneda = monedaDe(f.pais);
   const enEmpresas = patrimonioEnEmpresas(p);
-  const enBolsa = valorCartera(p);
-  const patrimonio = f.caja - f.deuda + enEmpresas + enBolsa;
+  const balance = balancePersonal(p);
+  const patrimonio = balance.neto;
+  const otros = balance.totalActivos - Math.max(0, f.caja) - enEmpresas;
   const m = f.mesAnterior;
   const t = TRASFONDOS.find((x) => x.id === f.trasfondo);
   const pais = p.mundo.paises[f.pais];
@@ -34,7 +35,7 @@ export function Vos() {
   const hist = f.historial.slice(-60);
   const sinVos = p.empresas.filter((x) => x.estado === 'sinVos' && x.externa);
   const posible = !e && !f.trabajo ? trabajoPosible(p) : null;
-  const cajaFinal = m.cajaInicial + m.sueldoNeto + m.dividendosNetos - m.costoDeVida - m.intereses + m.otros + (m.inversiones ?? 0);
+  const cajaFinal = m.cajaInicial + m.sueldoNeto + m.dividendosNetos - m.costoDeVida - m.intereses + m.otros + (m.inversiones ?? 0) + (m.rentas ?? 0) + (m.prestamos ?? 0);
 
   return (
     <div className="pila">
@@ -53,10 +54,11 @@ export function Vos() {
             <span className="etq">Tu parte en empresas</span>
             <span className="val">{formatoMoneda(enEmpresas, moneda)}</span>
           </div>
-          {enBolsa > 0 && (
+          {otros > 0 && (
             <div className="k">
-              <span className="etq">Tus acciones en la bolsa</span>
-              <span className="val">{formatoMoneda(enBolsa, moneda)}</span>
+              <span className="etq">Tus inversiones</span>
+              <span className="val">{formatoMoneda(otros, moneda)}</span>
+              <button className="enlace chico" onClick={() => ir('patrimonio')}>Ver patrimonio</button>
             </div>
           )}
           <div className="k">
@@ -65,7 +67,8 @@ export function Vos() {
               <Valor
                 texto={formatoMoneda(patrimonio, moneda)}
                 titulo="Tu patrimonio"
-                pasos={[`Plata personal ${formatoMoneda(f.caja, moneda)}`, `− deudas ${formatoMoneda(f.deuda, moneda)}`, `+ tu parte del valor de tus empresas ${formatoMoneda(enEmpresas, moneda)}`, ...(enBolsa > 0 ? [`+ tus acciones en la bolsa ${formatoMoneda(enBolsa, moneda)}`] : []), `= ${formatoMoneda(patrimonio, moneda)}`, `En dólares: US$ ${formatoNumero(patrimonio / 100 / pais.tipoDeCambio, 0)}`]}
+                pasos={balance.pasos}
+                termino="patrimonioNeto"
               />
             </span>
           </div>
@@ -91,7 +94,9 @@ export function Vos() {
                 <tr><td>+ Dividendos</td><td className="n">{formatoMoneda(m.dividendosNetos, moneda)}</td></tr>
                 <tr><td>− Costo de vida</td><td className="n neg">{formatoMoneda(-m.costoDeVida, moneda)}</td></tr>
                 <tr><td>− Intereses de deudas (o + rendimiento de ahorros)</td><td className={`n ${m.intereses > 0 ? 'neg' : ''}`}>{formatoMoneda(-m.intereses, moneda)}</td></tr>
-                {(m.inversiones ?? 0) !== 0 && <tr><td>± Compras y ventas de acciones</td><td className={`n ${(m.inversiones ?? 0) < 0 ? 'neg' : ''}`}>{formatoMoneda(m.inversiones ?? 0, moneda)}</td></tr>}
+                {(m.inversiones ?? 0) !== 0 && <tr><td>± Compras y ventas de acciones e inversiones</td><td className={`n ${(m.inversiones ?? 0) < 0 ? 'neg' : ''}`}>{formatoMoneda(m.inversiones ?? 0, moneda)}</td></tr>}
+                {(m.rentas ?? 0) !== 0 && <tr><td>± Intereses de plazos fijos y bonos, alquileres</td><td className={`n ${(m.rentas ?? 0) < 0 ? 'neg' : ''}`}>{formatoMoneda(m.rentas ?? 0, moneda)}</td></tr>}
+                {(m.prestamos ?? 0) !== 0 && <tr><td>± Préstamo con tus acciones</td><td className={`n ${(m.prestamos ?? 0) < 0 ? 'neg' : ''}`}>{formatoMoneda(m.prestamos ?? 0, moneda)}</td></tr>}
                 <tr><td>± Otros (aportes, pagos de deudas, garantías)</td><td className={`n ${m.otros < 0 ? 'neg' : ''}`}>{formatoMoneda(m.otros, moneda)}</td></tr>
                 <tr className="total"><td>Al terminar el mes</td><td className="n">{formatoMoneda(cajaFinal, moneda)}</td></tr>
               </tbody>

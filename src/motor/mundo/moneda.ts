@@ -7,6 +7,7 @@
 // argentina, una partida de 30 años pasaría el máximo que la computadora suma sin errores.
 
 import { EVENTOS } from '../../datos/eventos';
+import { BONOS } from '../../datos/inversiones';
 import { PAISES } from '../../datos/paises';
 import type { PaisId } from '../../datos/tipos';
 import { TODAS_LAS_CUENTAS, type Cuenta, type Libro } from '../contabilidad/libro';
@@ -55,6 +56,7 @@ export function cambiarMoneda(p: EstadoPartida, pais: PaisId, factor: number): v
 
   for (const e of p.empresas) if (e.pais === pais) cambiarEmpresa(p, e, factor);
   if (p.fundador.pais === pais) cambiarFundador(p, factor);
+  cambiarBonos(p, pais, factor);
   cambiarBolsa(p, pais, factor);
   const moneda = PAISES[pais].moneda;
   for (const a of p.ajustes) if (a.moneda === moneda) a.monto = r(a.monto, factor);
@@ -315,6 +317,8 @@ function escalarMovimientosFundador(m: MovimientosFundador, factor: number): voi
   m.intereses = r(m.intereses, factor);
   m.otros = r(m.otros, factor);
   if (m.inversiones) m.inversiones = r(m.inversiones, factor);
+  if (m.rentas) m.rentas = r(m.rentas, factor);
+  if (m.prestamos) m.prestamos = r(m.prestamos, factor);
   m.cajaInicial = r(m.cajaInicial, factor);
 }
 
@@ -333,8 +337,23 @@ function cambiarFundador(p: EstadoPartida, factor: number): void {
   const m = f.mes;
   escalarMovimientosFundador(m, factor);
   // Caja inicial del mes = caja de hoy − lo que entró + lo que salió (así el control sigue en cero).
-  m.cajaInicial = f.caja - m.sueldoNeto - m.dividendosNetos + m.costoDeVida + m.intereses - m.otros - (m.inversiones ?? 0);
+  m.cajaInicial = f.caja - m.sueldoNeto - m.dividendosNetos + m.costoDeVida + m.intereses - m.otros - (m.inversiones ?? 0) - (m.rentas ?? 0) - (m.prestamos ?? 0);
   for (const x of f.cartera) x.costo = r(x.costo, factor);
+  // Plazos fijos, lo que te costaron tus inversiones y el préstamo con tus acciones están en tu moneda.
+  for (const x of f.inversiones ?? []) {
+    if (x.tipo === 'plazoFijo') x.monto = r(x.monto, factor);
+    else x.costo = r(x.costo, factor);
+  }
+  if (f.prestamoAcciones) f.prestamoAcciones.monto = r(f.prestamoAcciones.monto, factor);
+}
+
+/** Los bonos en pesos de ese país valen menos pesos nuevos (los tengas viviendo donde vivas). */
+function cambiarBonos(p: EstadoPartida, pais: PaisId, factor: number): void {
+  for (const x of p.fundador.inversiones ?? []) {
+    if (x.tipo !== 'bono') continue;
+    const b = BONOS.find((y) => y.id === x.bonoId);
+    if (b && b.moneda === 'local' && b.pais === pais) x.valor /= factor;
+  }
 }
 
 /** Las empresas que cotizan en la bolsa de ese país: precios, ventas, deudas y gráficos. */

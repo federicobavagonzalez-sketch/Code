@@ -8,7 +8,7 @@ import type { ClienteServicio, CobroServicio, EtapaRonda, FamiliaId, Habilidad, 
 
 export type { ClienteServicio, CobroServicio, EtapaRonda, FamiliaId, Habilidad, Instrumento, NivelServicio, PaisId, RubroId, Segmento };
 
-export const VERSION_FORMATO = 18;
+export const VERSION_FORMATO = 19;
 
 // ---------------- Mundo ----------------
 
@@ -78,7 +78,67 @@ export interface Fundador {
   trabajo: null | { puesto: string; sueldoBase: Centavos };
   /** Acciones de empresas que cotizan en bolsa (Fase 4). */
   cartera: PosicionBolsa[];
+  /** Plazos fijos, bonos, oro e inmuebles (Fase 5). */
+  inversiones?: InversionPersonal[];
+  /** Préstamo del banco con tus acciones como garantía (moneda de tu país). */
+  prestamoAcciones?: { monto: Centavos; semana: number } | null;
 }
+
+/** Plata a plazo fijo en un banco de tu país: no se puede sacar hasta que vence. */
+export interface PlazoFijo {
+  tipo: 'plazoFijo';
+  id: string;
+  /** Lo que pusiste (moneda de tu país). */
+  monto: Centavos;
+  tasa: number;
+  semana: number;
+  vence: number;
+  /** Renovar solo al vencer. */
+  renovar: boolean;
+}
+
+/** Una tenencia de bonos: su valor de mercado se mueve con las tasas y si el que los emitió deja de pagar. */
+export interface TenenciaBono {
+  tipo: 'bono';
+  id: string;
+  bonoId: string;
+  /** Valor de mercado hoy, en la moneda del bono (centavos de la moneda local o de dólar). */
+  valor: number;
+  /** Rendimiento al que se valuó por última vez (para saber cuánto se movió el precio). */
+  tasaRef: number;
+  /** Lo que te costó (moneda de tu país). */
+  costo: Centavos;
+  semana: number;
+  /** Semana del último impago que sufriste (para mostrarlo). */
+  impago?: number;
+}
+
+export interface TenenciaOro {
+  tipo: 'oro';
+  id: string;
+  onzas: number;
+  costo: Centavos;
+  semana: number;
+}
+
+/** Un inmueble para alquilar. Su valor está en dólares (así se compran y venden casas en los dos países). */
+export interface TenenciaInmueble {
+  tipo: 'inmueble';
+  id: string;
+  inmuebleId: string;
+  /** Valor de tendencia en dólares de hoy (sin el ciclo). El valor de mercado le suma el momento económico. */
+  valorUSD: number;
+  costo: Centavos;
+  semana: number;
+  /** Vacío hasta esta semana (sin inquilino). */
+  vacioHasta?: number;
+  /** Puesto en venta desde esta semana: se vende cuando aparece un comprador. */
+  enVenta?: number;
+  /** Semana en que se cierra la venta. */
+  ventaEn?: number;
+}
+
+export type InversionPersonal = PlazoFijo | TenenciaBono | TenenciaOro | TenenciaInmueble;
 
 /** Acciones de una empresa de la bolsa que tenés a tu nombre. */
 export interface PosicionBolsa {
@@ -99,6 +159,10 @@ export interface MovimientosFundador {
   otros: Centavos;
   /** Compras (negativo) y ventas (positivo) de acciones en la bolsa, ya con comisiones e impuestos. */
   inversiones?: Centavos;
+  /** Intereses de plazos fijos y bonos, alquileres netos de gastos e impuestos (positivo = cobraste). */
+  rentas?: Centavos;
+  /** Préstamo con tus acciones: lo que te prestaron (positivo) y lo que devolviste o pagaste de intereses (negativo). */
+  prestamos?: Centavos;
   cajaInicial: Centavos;
 }
 
@@ -3263,6 +3327,8 @@ export interface IndiceBolsa {
 export interface EstadoBolsa {
   empresas: EmpresaPublica[];
   indices: IndiceBolsa[];
+  /** Precio de la onza de oro en dólares, y su historia a fin de cada mes (Fase 5). */
+  oro?: { precioUSD: number; historial: { semana: number; precio: number }[] };
 }
 
 export interface EstadoPartida {

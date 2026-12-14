@@ -275,6 +275,13 @@ export function invariantes(p: EstadoPartida): string[] {
   }
   if (p.fundador.caja < 0) problemas.push(`Fundador: caja negativa (${p.fundador.caja})`);
   if (p.fundador.deuda < 0) problemas.push(`Fundador: deuda negativa (${p.fundador.deuda})`);
+  for (const x of p.fundador.inversiones ?? []) {
+    const nums = x.tipo === 'plazoFijo' ? [x.monto, x.tasa] : x.tipo === 'bono' ? [x.valor, x.costo, x.tasaRef] : x.tipo === 'oro' ? [x.onzas, x.costo] : [x.valorUSD, x.costo];
+    if (nums.some((n) => !Number.isFinite(n) || n < 0)) problemas.push(`Fundador: inversión ${x.tipo} con números inválidos (${nums.join(', ')})`);
+    if (x.tipo === 'plazoFijo' && !Number.isInteger(x.monto)) problemas.push('Fundador: plazo fijo con centavos no enteros');
+  }
+  if (p.fundador.prestamoAcciones && !(Number.isInteger(p.fundador.prestamoAcciones.monto) && p.fundador.prestamoAcciones.monto >= 0)) problemas.push('Fundador: préstamo con acciones inválido');
+  if (p.bolsa.oro && !(p.bolsa.oro.precioUSD > 0 && Number.isFinite(p.bolsa.oro.precioUSD))) problemas.push(`Oro con precio inválido (${p.bolsa.oro.precioUSD})`);
   const ctrl = controlFundador(p);
   if (ctrl !== 0) problemas.push(`Fundador: la caja personal no cuadra con sus movimientos (diferencia ${ctrl})`);
   return problemas;

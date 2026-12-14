@@ -12,6 +12,7 @@ import { Finanzas } from './Finanzas';
 import { Financiamiento } from './Financiamiento';
 import { Noticias } from './Noticias';
 import { Operacion, nombreOperacion } from './Operacion';
+import { Patrimonio } from './Patrimonio';
 import { Resumen } from './Resumen';
 import { Ventas } from './Ventas';
 import { Vos } from './Vos';
@@ -40,6 +41,7 @@ export function Juego() {
     { id: 'finanzas', nombre: 'Finanzas', icono: '💰', conEmpresa: true },
     { id: 'financiamiento', nombre: 'Inversores y socios', icono: '📈', conEmpresa: true },
     { id: 'bolsa', nombre: 'Bolsa', icono: '📊' },
+    { id: 'patrimonio', nombre: 'Patrimonio', icono: '💼' },
     { id: 'noticias', nombre: 'Noticias y decisiones', icono: '📰' },
     { id: 'vos', nombre: 'Vos', icono: '🙂' },
     { id: 'ajustes', nombre: 'Guardar y ajustes', icono: '💾' },
@@ -104,6 +106,7 @@ export function Juego() {
         {pantalla === 'financiamiento' && e && <Financiamiento />}
         {pantalla === 'noticias' && <Noticias />}
         {pantalla === 'bolsa' && <Bolsa />}
+        {pantalla === 'patrimonio' && <Patrimonio />}
         {pantalla === 'vos' && <Vos />}
         {pantalla === 'ajustes' && <Ajustes />}
         {!e && ['operacion', 'equipo', 'ventas', 'finanzas', 'financiamiento'].includes(pantalla) && <Resumen />}

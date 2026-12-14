@@ -233,8 +233,8 @@ a { color: var(--acento); }
 .boton.fantasma { border-color: transparent; background: none; }
 .boton.grande { padding: 12px 20px; font-size: 1.02rem; min-height: 46px; }
 .enlace { background: none; border: 0; padding: 0; color: var(--acento); cursor: pointer; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
-label.campo { display: flex; flex-direction: column; gap: 4px; font-size: 0.88rem; color: var(--tinta-2); }
-label.campo > span:first-child { font-weight: 600; color: var(--tinta); }
+label.campo, div.campo { display: flex; flex-direction: column; gap: 4px; font-size: 0.88rem; color: var(--tinta-2); }
+label.campo > span:first-child, div.campo > span:first-child { font-weight: 600; color: var(--tinta); }
 input[type='text'], input[type='number'], select, textarea {
   border: 1px solid var(--borde-fuerte); background: var(--superficie); border-radius: 8px;
   padding: 7px 10px; min-height: 38px; width: 100%;

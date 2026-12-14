@@ -9,7 +9,7 @@
 | 2 | Financiamiento completo | **Terminada** (2026-12-10) |
 | 3 | Más rubros (en 4 tandas: A, B, C, D) | **Tandas A y B terminadas** (2026-12-11 y 2026-12-13: 28 rubros jugables); tanda C con 41 rubros; su cierre (parte 6) y la tanda D, postergados el 2026-12-14 para terminar antes el resto del juego |
 | 4 | Bolsa | **Terminada** (2026-12-14) |
-| 5 | Patrimonio y ranking | Pendiente |
+| 5 | Patrimonio y ranking | **En curso** (desde el 2026-12-14): parte 1 hecha |
 | 6 | Comprar y vender empresas | Pendiente |
 | 7 | Mundo, épocas y rubros de época | Pendiente |
 | 8 | Vida y legado | Pendiente |
@@ -623,6 +623,42 @@ publicidad), ahorrador 16, precio máximo 8, precio mínimo 3. Ninguna gana siem
   fondos); hoy el camino es licenciar a una farmacéutica antes de la fase III. Un socio local, más adelante.
 - **Ropa en Argentina** con hiperinflación casi nadie sobrevive; marcas chicas online en Argentina, lo mismo.
 - **Trasfondo gastronómico** con poca plata: no alcanza para abrir sin préstamo o socios (como en la realidad).
+
+## Fase 5 — Patrimonio y ranking (en curso)
+
+Plan (un commit por parte):
+
+1. **Patrimonio e inversiones simples** — hecha.
+2. **Lujos**: casas, autos, aviones, barcos, arte. Cuestan, tienen mantenimiento, y algunos suben de valor y dan reputación.
+3. **Los 100 magnates inventados y el ranking**: cada uno con su historia, sus empresas y su fortuna que se mueve con la bolsa y la economía; tu puesto.
+4. **Inversor ángel y fondo propio**: poner plata en startups de otros (con su riesgo) y armar tu propio fondo con plata de terceros.
+5. **Holding con gerentes**: tener varias empresas a la vez, dejando a un gerente a cargo de las que no manejás.
+6. **Bots, calibración y cierre de la fase**.
+
+### Parte 1 — patrimonio e inversiones simples (2026-12-14)
+
+- **Pantalla nueva "Patrimonio"** (💼 en el menú): patrimonio neto (con su cuenta paso a paso), qué parte es **líquida**
+  (plata, bonos, oro, acciones que cotizan) y cuál **ilíquida** (plazos fijos sin vencer, inmuebles, tu parte de
+  empresas), deudas, gráfico mes a mes, lista de inversiones con su ganancia o pérdida.
+- **Plazo fijo**: plazos de cada país (AR 1 a 12 meses, EE. UU. 3 a 24), tasa de referencia más una prima por plazo,
+  impuesto a los intereses en EE. UU.; no se puede cortar; puede renovarse solo.
+- **Bonos** (cuatro: Tesoro argentino en pesos, bono argentino en dólares, Tesoro de EE. UU. y bonos de empresas de alto
+  rendimiento): pagan intereses todos los meses; el precio baja si sube la tasa (según su duración) y el margen se
+  agranda en las crisis; pueden dejar de pagar (más probable en recesión) y se recupera una parte.
+- **Oro**: precio mensual con la inflación en dólares, sube con el miedo (recesión), comisión y costo de guarda.
+- **Inmuebles para alquilar** (6 por país, en dólares): gastos de escritura, alquiler menos impuestos, expensas y
+  arreglos, inquilinos que se van y meses vacíos (más en recesión), valor que sigue la inflación en dólares y el ciclo.
+  Venderlo tarda meses (más en recesión y si es grande).
+- **Préstamo con tus acciones de garantía**: AR 40% de las que cotizan y nada de las privadas; EE. UU. 50% y 20%. Si las
+  acciones caen y la deuda pasa el límite, **llamado de margen**: el banco toma tu plata, vende tus acciones de la
+  bolsa y después las de tu empresa (venta forzada que hunde el precio); lo que falta pasa a deuda personal.
+- La plata quieta en la cuenta rinde la tasa de una cuenta remunerada de cada país (antes era una cuenta fija).
+- La quiebra personal ahora también se lleva tus inversiones.
+- Todo movimiento queda en tu bolsillo del mes (intereses y alquileres; préstamo), y el control de que no se crea plata
+  sigue en cero. El cambio de moneda (sacarle ceros al peso) ajusta plazos fijos, costos, bonos en pesos y el préstamo.
+- Formato de partida 19 (azar propio de las inversiones); partidas viejas en `pruebas/partidas/v18/`.
+- Tests nuevos: `pruebas/motor/patrimonio.test.ts` (plazo fijo, bonos/oro/inmuebles sin crear plata, bono que cae con
+  la tasa, llamado de margen, cambio de moneda, guardado y migración).
 
 ## Fase 4 — Bolsa (terminada el 2026-12-14)
 
