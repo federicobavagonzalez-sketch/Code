@@ -253,10 +253,28 @@ function buscarNoFinitos(x: unknown, ruta: string, salida: string[]): void {
   }
 }
 
+/** Pasada rápida (sin armar rutas): si hay algún número no finito. */
+function hayNoFinitos(x: unknown): boolean {
+  if (typeof x === 'number') return !Number.isFinite(x);
+  if (!x || typeof x !== 'object') return false;
+  if (Array.isArray(x)) {
+    for (let i = 0; i < x.length; i++) {
+      const v = x[i];
+      if (typeof v === 'number' ? !Number.isFinite(v) : v && typeof v === 'object' && hayNoFinitos(v)) return true;
+    }
+    return false;
+  }
+  for (const k in x) {
+    const v = (x as Record<string, unknown>)[k];
+    if (typeof v === 'number' ? !Number.isFinite(v) : v && typeof v === 'object' && hayNoFinitos(v)) return true;
+  }
+  return false;
+}
+
 /** Lista de problemas encontrados (vacía si todo está bien). */
 export function invariantes(p: EstadoPartida): string[] {
   const problemas: string[] = [];
-  buscarNoFinitos(p, 'estado', problemas);
+  if (hayNoFinitos(p)) buscarNoFinitos(p, 'estado', problemas);
   for (const e of p.empresas) {
     const d = descuadre(e.libro);
     if (d !== 0) problemas.push(`${e.nombre}: el balance no cierra por ${d}`);
