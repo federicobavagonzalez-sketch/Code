@@ -70,7 +70,7 @@ export function patrimonioMensual(p: EstadoPartida, bot: Bot): void {
     LUJOS.filter((d) => filtro(d.id) && !(f.lujos ?? []).some((x) => x.lujoId === d.id) && costoCompraLujo(p, d).total < libre * fraccion).sort((a, b) => b.precioUSD - a.precioUSD)[0];
   const lujo =
     pf.nombre === 'agresivo' ? lujoQuePaga(0.25, () => true)
-    : pf.nombre === 'sensato' && usd(patrimonioNeto(p)) > 5e6 ? lujoQuePaga(0.15, (id) => id.startsWith('casa'))
+    : (pf.nombre === 'sensato' || pf.nombre === 'tramposo') && usd(patrimonioNeto(p)) > 5e6 ? lujoQuePaga(0.15, (id) => id.startsWith('casa'))
     : pf.azar && az() < 0.05 ? lujoQuePaga(0.5, () => true)
     : undefined;
   if (lujo) hacer(p, bot, { tipo: 'patrimonio', accion: { tipo: 'comprarLujo', lujoId: lujo.id } });
@@ -120,7 +120,8 @@ export function patrimonioMensual(p: EstadoPartida, bot: Bot): void {
 function holding(p: EstadoPartida, bot: Bot): void {
   const pf = bot.perfil;
   const e = empresasActivas(p)[0];
-  const delega = pf.nombre === 'sensato' || pf.nombre === 'agresivo' || pf.nombre === 'precioAlto' || (pf.azar && bot.az.sig() < 0.02);
+  // (el tramposo juega igual que el sensato, para comparar si las trampas le dan ventaja)
+  const delega = pf.nombre === 'sensato' || pf.nombre === 'tramposo' || pf.nombre === 'agresivo' || pf.nombre === 'precioAlto' || (pf.azar && bot.az.sig() < 0.02);
   if (e && delega && bot.meses >= (pf.azar ? 36 : 96) && bot.meses % 12 === 0 && !e.financiamiento.cotizacion && parteAcciones(e) > 0.5) {
     const u = ultimos(e, 12);
     if (u.meses === 12 && u.ebitda > 0) {

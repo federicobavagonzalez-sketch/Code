@@ -360,8 +360,8 @@ export function venderInversion(p: EstadoPartida, id: string, parte = 1): Result
   const x = inversiones(p).find((i) => i.id === id);
   if (!x) return { ok: false, mensaje: 'No encontré esa inversión.' };
   if (x.tipo === 'plazoFijo') return { ok: false, mensaje: 'Un plazo fijo no se puede cortar antes de que venza.' };
-  if (x.tipo === 'inmueble') return venderInmueble(p, id);
   if (!(parte > 0 && parte <= 1)) return { ok: false, mensaje: 'Elegí qué parte vender.' };
+  if (x.tipo === 'inmueble') return parte === 1 ? venderInmueble(p, id) : { ok: false, mensaje: 'Un inmueble se vende entero.' };
   const v = venderTenencia(p, x, parte);
   return { ok: true, mensaje: `Vendiste: te quedan ${formatoMoneda(v.neto, monedaDe(p.fundador.pais))} limpios.`, pasos: v.pasos };
 }
