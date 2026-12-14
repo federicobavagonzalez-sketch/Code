@@ -105,4 +105,22 @@ describe('holding', () => {
       expect(controlFundador(p)).toBe(0);
     }
   });
+
+  it('una empresa enorme con gerente ya no crece como una chica', () => {
+    let p = conEmpresa('restaurante', 'holding-grande');
+    const id = p.empresas.find((x) => x.estado === 'operando')!.id;
+    p = hacer(p, id, { tipo: 'delegar', candidato: 2, objetivo: 'crecer', presupuesto: 'grande', riesgo: 'alto', reparto: 0 });
+    const x = p.empresas.find((y) => y.id === id)!.externa!;
+    // La hacemos de US$ 2.000 millones de ventas, con caja de sobra.
+    const tc = p.mundo.paises.US.tipoDeCambio;
+    x.ventasAnuales = 2e9 * 100 * tc;
+    x.caja = 5e8 * 100 * tc;
+    x.recurrente = true;
+    x.crecimiento = 0.15;
+    const inicio = x.ventasAnuales;
+    p = avanzar(p, 52 * 5, false).estado;
+    const fin = p.empresas.find((y) => y.id === id)!.externa!;
+    // En 5 años, aun con todo a favor y la inflación, no llega a duplicarse.
+    expect(fin.ventasAnuales / inicio).toBeLessThan(2);
+  });
 });
