@@ -2,8 +2,9 @@
 // cada semana: rondas, ofertas, programas, campañas, cambios de sociedad y notas.
 
 import type { EtapaRonda, Instrumento } from '../../datos/tipos';
+import { cambiarGuia, dividirAcciones, emitirEnBolsa, recomprarAcciones, responderActivista, venderEnBolsa } from '../bolsa/cotizada';
 import { cancelarSalida, fijarPrecio, iniciarSalida, posponerSalida, presentarProspecto, semanaSalida } from '../bolsa/salida';
-import type { Empresa, EstadoPartida, PaisId, ProcesoRonda, Suceso, TipoSalida } from '../tipos';
+import type { Empresa, EstadoPartida, GuiaBolsa, PaisId, ProcesoRonda, Suceso, TipoSalida } from '../tipos';
 import { dejarGerencia } from './directorio';
 import { cambiarSociedad, iniciarCampania, pedirDeudaVenture, pedirPuente, postularPrograma, semanaFuentes } from './fuentes';
 import { aceptarTermSheet, cancelarRonda, contactarInversor, iniciarRonda, negociarTermSheet, rechazarTermSheet, semanaRondas, type PedidoNegociacion, type Resultado } from './rondas';
@@ -22,10 +23,16 @@ export type AccionFinanciamiento =
   | { tipo: 'sociedad'; sociedad: string; delaware: boolean }
   | { tipo: 'dejarGerencia' }
   | { tipo: 'salidaIniciar'; salida: TipoSalida; pais: PaisId }
-  | { tipo: 'salidaPresentar'; bancoId?: string; fraccionNueva?: number; fraccionFundador?: number; spacId?: string }
+  | { tipo: 'salidaPresentar'; bancoId?: string; fraccionNueva?: number; fraccionFundador?: number; spacId?: string; votoMultiple?: boolean }
   | { tipo: 'salidaPrecio'; precio: number }
   | { tipo: 'salidaPosponer' }
-  | { tipo: 'salidaCancelar' };
+  | { tipo: 'salidaCancelar' }
+  | { tipo: 'bolsaVender'; parte: number }
+  | { tipo: 'bolsaRecompra'; monto: number }
+  | { tipo: 'bolsaEmitir'; fraccion: number }
+  | { tipo: 'bolsaSplit'; factor: number }
+  | { tipo: 'bolsaGuia'; guia: GuiaBolsa }
+  | { tipo: 'bolsaActivista'; respuesta: 'aceptar' | 'pelear' };
 
 export function accionFinanciamiento(p: EstadoPartida, e: Empresa, a: AccionFinanciamiento): Resultado & { sucesos?: Suceso[] } {
   switch (a?.tipo) {
@@ -63,6 +70,18 @@ export function accionFinanciamiento(p: EstadoPartida, e: Empresa, a: AccionFina
       return posponerSalida(p, e);
     case 'salidaCancelar':
       return cancelarSalida(p, e);
+    case 'bolsaVender':
+      return venderEnBolsa(p, e, Number(a.parte));
+    case 'bolsaRecompra':
+      return recomprarAcciones(p, e, Number(a.monto));
+    case 'bolsaEmitir':
+      return emitirEnBolsa(p, e, Number(a.fraccion));
+    case 'bolsaSplit':
+      return dividirAcciones(p, e, Number(a.factor));
+    case 'bolsaGuia':
+      return cambiarGuia(p, e, a.guia);
+    case 'bolsaActivista':
+      return responderActivista(p, e, a.respuesta === 'pelear' ? 'pelear' : 'aceptar');
   }
   return { ok: false, mensaje: 'Decisión de financiamiento desconocida.' };
 }

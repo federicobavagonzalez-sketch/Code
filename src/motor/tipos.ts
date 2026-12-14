@@ -296,7 +296,7 @@ export interface Convertible {
 
 export interface Ronda {
   id: string;
-  tipo: 'amigosFamilia' | 'aporteFundador' | 'pool' | 'ronda' | 'safe' | 'nota' | 'conversion' | 'aceleradora' | 'crowdfunding' | 'secundaria' | 'recompra' | 'warrants' | 'salida';
+  tipo: 'amigosFamilia' | 'aporteFundador' | 'pool' | 'ronda' | 'safe' | 'nota' | 'conversion' | 'aceleradora' | 'crowdfunding' | 'secundaria' | 'recompra' | 'warrants' | 'salida' | 'emision' | 'ventaBolsa';
   semana: number;
   monto: Centavos;
   accionesNuevas: number;
@@ -484,6 +484,8 @@ export interface ProcesoSalida {
   gastos: Centavos;
   /** Intentos de fijar precio que fracasaron (los inversores se enteran). */
   fracasos: number;
+  /** Tus acciones salen con más votos (doble clase). */
+  votoMultiple?: boolean;
 }
 
 export interface Cotizacion {
@@ -501,6 +503,42 @@ export interface Cotizacion {
   recaudado: Centavos;
   /** Hasta qué semana vos y los inversores de antes no pueden vender. */
   lockUpHasta: number;
+  /** Votos por acción de las acciones del fundador (doble clase); sin esto, 1. */
+  votoMultiple?: number;
+  /** Proyección que das al mercado: cambia lo que esperan los analistas. */
+  guia?: GuiaBolsa;
+  /** Semana en que cambiaste la proyección por última vez. */
+  guiaSemana?: number;
+  /** Acciones en la bolsa por cada acción de la tabla (cambia con los splits). */
+  factorAcciones?: number;
+  /** Precio más alto desde que cotiza (moneda de la bolsa). */
+  maximo?: number;
+  /** Desde qué semana está por debajo del mínimo para seguir cotizando (null = está bien). */
+  debajoDesde?: number | null;
+  /** Un fondo activista compró acciones y pide cambios. */
+  activista?: Activista | null;
+  /** Ventas tuyas en la bolsa (para el aviso de los próximos meses). */
+  ventasFundador?: { semana: number; acciones: number; monto: Centavos }[];
+}
+
+export type GuiaBolsa = 'prudente' | 'realista' | 'optimista';
+
+export type PedidoActivista = 'recompra' | 'costos' | 'directorio';
+
+export interface Activista {
+  nombre: string;
+  /** Parte de la empresa que compró. */
+  fraccion: number;
+  semana: number;
+  pedido: PedidoActivista;
+  /** Hasta cuándo espera tu respuesta antes de ir a la asamblea. */
+  hasta: number;
+  /** 'pide' = espera respuesta; 'acuerdo' = le diste lo que pedía (vigila); 'pelea' = votación en la asamblea. */
+  estado: 'pide' | 'acuerdo' | 'pelea';
+  /** Semana de la asamblea si hay pelea. */
+  asamblea?: number;
+  /** Lo que se comprometió (para controlar que se cumpla). */
+  compromiso?: { hasta: number; margen?: number; monto?: Centavos };
 }
 
 export interface CampaniaCrowdfunding {
@@ -3179,7 +3217,8 @@ export interface EmpresaPublica {
   sector: SectorBolsaId;
   rubro: RubroId;
   descripcion: string;
-  estado: 'cotiza' | 'quebrada';
+  /** 'retirada': la bolsa la sacó (vale poco o es muy chica); sigue existiendo como empresa privada. */
+  estado: 'cotiza' | 'quebrada' | 'retirada';
   semanaListada: number;
   semanaFin?: number;
   acciones: number;
@@ -3208,6 +3247,8 @@ export interface EmpresaPublica {
   empresaId?: string;
   /** Tu empresa: la caja que tiene (suma a lo que vale). */
   cajaNeta?: Centavos;
+  /** Descuento que aplica el mercado (por ejemplo, acciones con voto múltiple). */
+  descuento?: number;
 }
 
 export interface IndiceBolsa {

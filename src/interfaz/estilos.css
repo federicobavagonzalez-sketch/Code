@@ -502,3 +502,8 @@ tr.elegida td { background: var(--acento-suave); }
 .opciones-banco { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
 .opciones-banco .opcion { display: flex; flex-direction: column; gap: 4px; text-align: left; cursor: pointer; font: inherit; color: inherit; }
 .opciones-banco .opcion.elegida { border: 2px solid var(--acento); }
+
+/* Vida en la bolsa */
+.aviso-bolsa { border-left: 4px solid var(--peligro); }
+.grilla-bolsa-decisiones { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.grilla-bolsa-decisiones select { max-width: 100%; }

@@ -64,7 +64,7 @@ export function multiploGanancia(mundo: EstadoMundo, pais: PaisId, sectorId: Sec
 }
 
 /** Valor de fondo de una empresa; sin `explicar` no arma los textos (para el cálculo de cada semana). */
-export function valorFondo(mundo: EstadoMundo, e: Pick<EmpresaPublica, 'pais' | 'sector' | 'ventas' | 'margen' | 'crecimiento' | 'deuda' | 'acciones'> & { cajaNeta?: Centavos }, explicar = true): ValorFondo {
+export function valorFondo(mundo: EstadoMundo, e: Pick<EmpresaPublica, 'pais' | 'sector' | 'ventas' | 'margen' | 'crecimiento' | 'deuda' | 'acciones'> & { cajaNeta?: Centavos; descuento?: number }, explicar = true): ValorFondo {
   const S = sector(e.sector);
   const moneda = PAISES[e.pais].moneda;
   const { multiplo, pasos } = multiploGanancia(mundo, e.pais, e.sector, e.crecimiento, explicar);
@@ -74,12 +74,13 @@ export function valorFondo(mundo: EstadoMundo, e: Pick<EmpresaPublica, 'pais' | 
   const porVentas = Math.max(0, e.ventas * S.multiploVentas * (multiplo / S.multiploGanancia) * Math.max(0.25, 1 + e.margen * 1.5) - e.deuda * 0.5);
   const peso = limitar(e.margen / 0.06, 0, 1);
   const caja = Math.max(0, e.cajaNeta ?? 0);
-  const valor = redondear(Math.max(e.ventas * 0.02, peso * porGanancia + (1 - peso) * porVentas) + caja);
+  const valor = redondear((Math.max(e.ventas * 0.02, peso * porGanancia + (1 - peso) * porVentas) + caja) * (1 - (e.descuento ?? 0)));
   if (!explicar) return { valor, porAccion: valor / e.acciones, multiplo, pasos: [] };
   const res = [`Ventas del último año: ${formatoMoneda(e.ventas, moneda)}; ${e.margen >= 0 ? 'gana' : 'pierde'} ${formatoPorcentaje(Math.abs(e.margen), 1)} de lo que vende.`];
   if (peso > 0) res.push(...pasos, `Ganancia ${formatoMoneda(redondear(ganancia), moneda)} × ${formatoNumero(multiplo, 1)} = ${formatoMoneda(redondear(porGanancia), moneda)}.`);
   if (peso < 1) res.push(`${peso > 0 ? 'Como gana poco, pesa también' : 'Como todavía no gana plata, se mira'} cuánto vende: ${formatoNumero(S.multiploVentas, 1)} veces las ventas, ajustado por crecimiento y ánimo, menos la mitad de su deuda.`);
   if (caja > 0) res.push(`Más la plata que tiene en caja: ${formatoMoneda(caja, moneda)}.`);
+  if (e.descuento) res.push(`Menos ${formatoPorcentaje(e.descuento, 0)} porque el fundador tiene acciones con más votos (los demás accionistas no pueden cambiar nada).`);
   res.push(`Valor de fondo: ${formatoMoneda(valor, moneda)}, ${formatoMoneda(redondear(valor / e.acciones), moneda, true)} por acción.`);
   return { valor, porAccion: valor / e.acciones, multiplo, pasos: res };
 }
@@ -205,13 +206,8 @@ function mesBolsa(mundo: EstadoMundo, bolsa: EstadoBolsa, f: Fecha, az: EstadoAz
   const sucesos: Suceso[] = [];
   for (const e of bolsa.empresas) {
     if (e.estado !== 'cotiza') continue;
-    // Tu empresa: sus números salen de la empresa de verdad (ver salida.ts); acá solo el split.
-    if (e.empresaId) {
-      const usd = e.precio / 100 / tipoDeCambioDe(mundo, e.pais);
-      const div = e.pais === 'US' ? (usd > 800 ? 4 : 0) : usd > 40 ? 10 : 0;
-      if (div > 0) dividir(e, div);
-      continue;
-    }
+    // Tu empresa: sus números salen de la empresa de verdad (ver salida.ts) y el split lo decidís vos.
+    if (e.empresaId) continue;
     const S = sector(e.sector);
     const ep = mundo.paises[e.pais];
     const inflacion = Math.pow(1 + ep.inflacionAnual, 1 / 12) - 1;
@@ -409,7 +405,7 @@ function ventasGrandes(mundo: EstadoMundo): number {
   return 20_000_000_000 * 100 * mundo.paises.US.indicePrecios;
 }
 
-function dividir(e: EmpresaPublica, factor: number): void {
+export function dividir(e: EmpresaPublica, factor: number): void {
   e.acciones *= factor;
   e.precio /= factor;
   e.precioSemanaAnterior /= factor;

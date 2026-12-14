@@ -2668,6 +2668,17 @@ export interface DatosSalidaBolsa {
   /** Listado directo: ventas mínimas (sin bancos, la empresa tiene que ser conocida). */
   directoVentasMinUSD: number;
   directoCostoUSD: number;
+  /** Votos por acción que pueden tener las acciones del fundador (doble clase); 1 = no se permite. */
+  votosMultiples: number;
+  /** Cuánto descuenta el mercado a una empresa con acciones de voto múltiple (los fondos no pueden cambiar nada). */
+  descuentoVotoMultiple: number;
+  /** Emitir acciones nuevas ya cotizando: comisión de los bancos y descuento sobre el precio del día. */
+  emision: { comision: number; descuento: number };
+  /** La bolsa te saca si la acción vale menos de esto (dólares; 0 = no hay regla) durante las semanas de plazo. */
+  precioMinimoUSD: number;
+  /** O si toda la empresa vale menos de esto (dólares). */
+  valorMinimoCotizarUSD: number;
+  semanasParaCorregir: number;
 }
 
 export interface DatosBancoColocador {

@@ -26,7 +26,7 @@ Lo central: **cada rubro se siente distinto de verdad** (pantallas, precios, cos
 - **2026-12-14: "seguí con lo otro, primero terminá el juego y después profundizá más en agregar rubros o detalles".**
   Se posterga el cierre de la tanda C (parte 6) y la tanda D: ahora van las fases 4 a 9 (bolsa, patrimonio y ranking,
   comprar y vender empresas, mundo, vida y legado, pulido). Con el juego completo se vuelve a rubros y detalles.
-- **Fase 4 — bolsa: en curso.** Plan y avance en `docs/PROGRESO.md`.
+- **Fase 4 — bolsa: en curso** (partes 1 a 3 hechas: bolsa del mundo, salir a bolsa, vida en la bolsa; falta la 4: bots, calibración y cierre). Plan y avance en `docs/PROGRESO.md`.
 - Países: Argentina y Estados Unidos. Época: solo el presente (2026). Una empresa a la vez que manejás
   (si el directorio te echa, seguís de accionista y podés fundar otra).
 

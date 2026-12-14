@@ -15,7 +15,7 @@ import { calcularRonda, aplicarRonda, claseDe, ORDINARIAS, registrarGastosRonda 
 import { metricasInversor } from '../financiamiento/rondas';
 import { normal } from '../nucleo/azar';
 import { formatoMoneda, formatoMonedaCorto, formatoNumero, formatoPorcentaje, redondear, type Centavos } from '../nucleo/dinero';
-import type { Cotizacion, Empresa, EmpresaPublica, EstadoPartida, ProcesoSalida, Suceso, TareasSalida, TipoSalida } from '../tipos';
+import type { Cotizacion, Empresa, GuiaBolsa, EmpresaPublica, EstadoPartida, ProcesoSalida, Suceso, TareasSalida, TipoSalida } from '../tipos';
 import { agregarPunto, sector, sectorDeRubro, valorFondo } from './mercado';
 
 type Resultado = { ok: boolean; mensaje: string; pasos?: string[]; sucesos?: Suceso[] };
@@ -48,7 +48,7 @@ export function spacsPara(e: Empresa): DatosSpac[] {
 }
 
 /** Pasa un monto de la moneda de la empresa a la de la bolsa (y al revés con `inverso`). */
-function aBolsa(p: EstadoPartida, e: Empresa, pais: PaisId, monto: number, inverso = false): number {
+export function aBolsa(p: EstadoPartida, e: Empresa, pais: PaisId, monto: number, inverso = false): number {
   const te = p.mundo.paises[e.pais].tipoDeCambio;
   const tb = p.mundo.paises[pais].tipoDeCambio;
   return inverso ? (monto * te) / tb : (monto * tb) / te;
@@ -256,7 +256,7 @@ export function cancelarSalida(_p: EstadoPartida, e: Empresa): Resultado {
 }
 
 /** Presentar el prospecto: elegís bancos y cuánto vendés (o la SPAC). Pagás abogados y tasas. */
-export function presentarProspecto(p: EstadoPartida, e: Empresa, prm: { bancoId?: string; fraccionNueva?: number; fraccionFundador?: number; spacId?: string }): Resultado {
+export function presentarProspecto(p: EstadoPartida, e: Empresa, prm: { bancoId?: string; fraccionNueva?: number; fraccionFundador?: number; spacId?: string; votoMultiple?: boolean }): Resultado {
   const s = e.financiamiento.salida;
   if (!s) return { ok: false, mensaje: 'Primero hay que prepararse.' };
   if (s.etapa !== 'lista') return { ok: false, mensaje: s.etapa === 'preparacion' ? 'Todavía no terminaste de prepararte.' : 'El prospecto ya está presentado.' };
@@ -284,6 +284,7 @@ export function presentarProspecto(p: EstadoPartida, e: Empresa, prm: { bancoId?
     if (!spac) return { ok: false, mensaje: 'Elegí con qué SPAC fusionarte.' };
     s.spacId = spac.id;
   }
+  s.votoMultiple = !!prm.votoMultiple && D.votosMultiples > 1;
   const legalesUSD = s.tipo === 'directo' ? D.directoCostoUSD : s.tipo === 'spac' ? D.legalesUSD * 1.5 : D.legalesUSD;
   const gasto = deUSD(p, e.pais, legalesUSD);
   if (e.libro.saldos.caja < gasto) return { ok: false, mensaje: `Los abogados, el prospecto y las tasas cuestan ${formatoMoneda(gasto, moneda)} y la empresa no tiene esa plata.` };
@@ -431,11 +432,16 @@ export function interesInversores(p: EstadoPartida, e: Empresa, s: ProcesoSalida
   const montoUSD = ((s.valorEstimado ?? 0) / 100 / ep.tipoDeCambio) * (s.fraccionNueva + s.fraccionFundador);
   const profundidad = s.pais === 'AR' ? Math.min(1, Math.pow(60e6 / Math.max(1, montoUSD), 0.5)) : Math.min(1, Math.pow(4e9 / Math.max(1, montoUSD), 0.5));
   if (profundidad < 1) pasos.push(`Es mucha plata para esta bolsa: × ${formatoNumero(profundidad, 2)}.`);
+  if (s.votoMultiple) {
+    const f = 1 - 2 * datosSalida(s.pais).descuentoVotoMultiple;
+    pasos.push(`Tus acciones con voto múltiple: algunos fondos no compran empresas donde no pueden cambiar nada × ${formatoNumero(f, 2)}.`);
+  }
+  const fVoto = s.votoMultiple ? 1 - 2 * datosSalida(s.pais).descuentoVotoMultiple : 1;
   const fracasos = Math.pow(0.8, s.fracasos);
   if (s.fracasos > 0) pasos.push(`Ya postergaste ${s.fracasos} vez${s.fracasos > 1 ? 'es' : ''}: × ${formatoNumero(fracasos, 2)}.`);
   const ruido = Math.exp(normal(p.azar.bolsa) * 0.25);
   pasos.push(`Lo que no se puede prever (cómo cayó cada reunión): × ${formatoNumero(ruido, 2)}.`);
-  const valor = limitar(calidad * humor * fBanco * profundidad * fracasos * ruido, 0.2, 30);
+  const valor = limitar(calidad * humor * fBanco * profundidad * fVoto * fracasos * ruido, 0.2, 30);
   pasos.push(`Pedidos al medio del rango: ${formatoNumero(valor, 1)} veces lo ofrecido.`);
   return { valor, pasos };
 }
@@ -595,6 +601,7 @@ function ejecutarSalida(p: EstadoPartida, e: Empresa, precio: number): Resultado
     historial: [],
     precioSemanaAnterior: precioSalida,
     empresaId: e.id,
+    ...(s.votoMultiple ? { descuento: D.descuentoVotoMultiple } : {}),
   };
   p.bolsa.empresas.push(pub);
   agregarPunto(pub.historial, p.semana, primerDiaPrecio, true);
@@ -609,6 +616,13 @@ function ejecutarSalida(p: EstadoPartida, e: Empresa, precio: number): Resultado
     primerDia,
     recaudado: recaudadoEmpresa,
     lockUpHasta: s.tipo === 'directo' ? p.semana : p.semana + D.lockUpSemanas,
+    guia: 'realista',
+    factorAcciones: 1,
+    maximo: primerDiaPrecio,
+    debajoDesde: null,
+    activista: null,
+    ventasFundador: [],
+    ...(s.votoMultiple ? { votoMultiple: D.votosMultiples } : {}),
   };
   fin.cotizacion = cot;
   fin.salida = null;
@@ -621,6 +635,7 @@ function ejecutarSalida(p: EstadoPartida, e: Empresa, precio: number): Resultado
   const tuValor = aBolsa(p, e, s.pais, valor * tuParte, true);
   pasos.push(`${e.nombre} cotiza con el símbolo ${ticker}: ${formatoNumero(N)} acciones, ${formatoNumero(accionesPublico)} en manos del público.`);
   pasos.push(`Tu parte: ${formatoPorcentaje(tuParte, 1)}, que hoy vale ${formatoMoneda(redondear(tuValor), me)}.`);
+  if (cot.votoMultiple) pasos.push(`Tus acciones votan ${cot.votoMultiple} veces cada una: mientras no las vendas, controlás la asamblea. Las que vendas pasan a votar una vez.`);
   if (cot.lockUpHasta > p.semana) pasos.push(`Bloqueo (lock-up): vos y los inversores de antes no pueden vender acciones durante ${D.lockUpSemanas} semanas.`);
   const titulo = `${e.nombre} sale a la ${MERCADOS_BOLSA[s.pais].nombre}: ${primerDia >= 0 ? 'sube' : 'cae'} ${formatoPorcentaje(Math.abs(primerDia), 0)} el primer día`;
   const suceso: Suceso = {
@@ -676,7 +691,7 @@ export function sincronizarCotizada(p: EstadoPartida, e: Empresa): void {
   const pub = empresaPublicaDe(p, e);
   if (!pub || pub.estado !== 'cotiza') return;
   const n = numerosBolsa(p, e);
-  pub.acciones = Math.max(1, totalAcciones(e));
+  pub.acciones = Math.max(1, totalAcciones(e) * (e.financiamiento.cotizacion?.factorAcciones ?? 1));
   pub.ventas = redondear(aBolsa(p, e, pub.pais, n.ventas));
   pub.margen = n.margen;
   pub.margenBase = n.margen;
@@ -686,9 +701,14 @@ export function sincronizarCotizada(p: EstadoPartida, e: Empresa): void {
   pub.cajaNeta = redondear(aBolsa(p, e, pub.pais, n.caja));
 }
 
-function esperadoTrimestre(p: EstadoPartida, pub: EmpresaPublica): Centavos {
+/** Ajuste de lo esperado según la proyección que diste (sobre una escala que sirve también si hay pérdida). */
+export const AJUSTE_GUIA: Record<GuiaBolsa, number> = { prudente: -0.12, realista: 0, optimista: 0.15 };
+
+export function esperadoTrimestre(p: EstadoPartida, pub: EmpresaPublica, guia: GuiaBolsa = 'realista'): Centavos {
   const ep = p.mundo.paises[pub.pais];
-  return redondear((pub.ventas * pub.margen * Math.pow(1 + pub.crecimiento, 0.25) * Math.pow(1 + ep.inflacionAnual, 0.25)) / 4);
+  const base = (pub.ventas * pub.margen * Math.pow(1 + pub.crecimiento, 0.25) * Math.pow(1 + ep.inflacionAnual, 0.25)) / 4;
+  const escala = Math.max(Math.abs(base), (pub.ventas / 4) * 0.03);
+  return redondear(base + AJUSTE_GUIA[guia] * escala);
 }
 
 /** Cada semana: si la empresa cerró o quebró, deja de cotizar; a fin de mes y de trimestre, números y resultados. */
@@ -716,7 +736,7 @@ export function semanaCotizada(p: EstadoPartida, e: Empresa, finDeMes: boolean, 
   const mov = limitar(sorpresa * 0.07, -0.25, 0.25);
   pub.precio = Math.max(0.01, pub.precio * (1 + mov));
   pub.ultimoResultado = { semana: p.semana, ganancia, esperado, ventas: ventasT, movimiento: mov };
-  pub.esperado = esperadoTrimestre(p, pub);
+  pub.esperado = esperadoTrimestre(p, pub, e.financiamiento.cotizacion?.guia);
   const mb = PAISES[pub.pais].moneda;
   const bien = ganancia >= esperado;
   return [

@@ -85,7 +85,7 @@ export function Bolsa() {
                     const vale = e.estado === 'cotiza' ? aMonedaFundador(p, e.pais, e.precio * x.acciones) : 0;
                     return (
                       <tr key={x.empresaId} className="fila-click" onClick={() => setElegida(e.id)}>
-                        <td><b>{e.nombre}</b> <span className="secundario chico">{e.ticker}{e.estado === 'quebrada' ? ' · quebró' : ''}</span></td>
+                        <td><b>{e.nombre}</b> <span className="secundario chico">{e.ticker}{e.estado === 'quebrada' ? ' · quebró' : e.estado === 'retirada' ? ' · dejó de cotizar' : ''}</span></td>
                         <td className="n">{formatoNumero(x.acciones, 0)}</td>
                         <td className="n">{formatoMoneda(vale, moneda)}</td>
                         <td className="n">{formatoMoneda(x.costo, moneda)}</td>
@@ -221,6 +221,7 @@ function Ficha({ e, cerrar }: { e: EmpresaPublica; cerrar: () => void }) {
         <button className="boton chico" onClick={cerrar}>Cerrar</button>
       </div>
       {e.estado === 'quebrada' && <p className="nota">Quebró y dejó de cotizar: sus acciones ya no valen nada.</p>}
+      {e.estado === 'retirada' && <p className="nota">La bolsa la sacó de la cotización: sigue funcionando como empresa privada, pero sus acciones ya no se compran ni se venden acá.</p>}
       <div className="metricas">
         <div className="metrica"><span className="etq">Precio</span><span className="val">{formatoMoneda(redondear(e.precio), mb, true)}</span><span className="pie">Semana <Variacion v={e.precio / e.precioSemanaAnterior - 1} /></span></div>
         <div className="metrica"><span className="etq">Valor de fondo por acción</span><span className="val"><Valor texto={formatoMoneda(redondear(fondo.porAccion), mb, true)} titulo={`Valor de fondo de ${e.nombre}`} pasos={[...fondo.pasos, 'El precio de cada semana se mueve con el mercado y las noticias, pero con el tiempo vuelve hacia este valor.']} /></span><span className="pie">{e.precio > fondo.porAccion * 1.1 ? 'Está cara' : e.precio < fondo.porAccion * 0.9 ? 'Está barata' : 'Cerca de lo que vale'}</span></div>

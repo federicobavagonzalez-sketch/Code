@@ -3,6 +3,7 @@
 
 import { cobrarDividendos, comprarAcciones, valorCartera, venderAcciones } from './bolsa/cartera';
 import { crearBolsa, semanaBolsa } from './bolsa/mercado';
+import { dividendoCotizada, semanaVidaBolsa } from './bolsa/cotizada';
 import { costosBolsaMes, semanaCotizada } from './bolsa/salida';
 import { LOGROS } from '../datos/logros';
 import { PAISES } from '../datos/paises';
@@ -645,6 +646,7 @@ function repartirDividendos(p: EstadoPartida, e: Empresa, monto: Centavos): Resu
     { cuenta: 'resultadosAcumulados', monto },
     { cuenta: 'caja', monto: -monto },
   ], 'financiacion');
+  dividendoCotizada(p, e, monto);
   let tuyo = 0;
   for (const r of reparto) {
     if (r.tipo !== 'fundador') continue;
@@ -852,6 +854,7 @@ export function semanaEnEstado(p: EstadoPartida): Suceso[] {
     }
     s.push(...semanaDirectorio(p, e, f.esFinDeTrimestre));
     s.push(...semanaCotizada(p, e, f.esFinDeMes, f.esFinDeTrimestre));
+    s.push(...semanaVidaBolsa(p, e, f.esFinDeMes));
     if (e.estado === 'operando' && debeQuebrar(e)) s.push(...cerrarOQuebrar(p, e, true));
     agregarNoticias(p, s, e.id);
     todos.push(...s);
@@ -860,7 +863,7 @@ export function semanaEnEstado(p: EstadoPartida): Suceso[] {
   if (f.esFinDeMes) {
     for (const e of p.empresas) {
       if (e.estado !== 'sinVos') continue;
-      const s = [...mesExterna(p, e), ...semanaCotizada(p, e, true, f.esFinDeTrimestre)];
+      const s = [...mesExterna(p, e), ...semanaCotizada(p, e, true, f.esFinDeTrimestre), ...semanaVidaBolsa(p, e, true)];
       agregarNoticias(p, s, e.id);
       todos.push(...s);
     }

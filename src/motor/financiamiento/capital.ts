@@ -476,6 +476,11 @@ export function recomprarNoGanadas(p: EstadoPartida, e: Empresa): number {
 
 // ---------------- Votos y tabla ----------------
 
+/** Votos por acción: las del fundador valen más si la empresa salió a bolsa con voto múltiple. */
+export function pesoVoto(e: Empresa, a: Accionista): number {
+  return a.tipo === 'fundador' ? (e.financiamiento.cotizacion?.votoMultiple ?? 1) : 1;
+}
+
 /** Votos de cada accionista: ordinarias y preferidas votan 1 a 1; el pool y las opciones no votan. */
 export function votos(e: Empresa): { nombre: string; tipo: string; votos: number; fraccion: number }[] {
   const por = new Map<string, { nombre: string; tipo: string; votos: number }>();
@@ -483,7 +488,7 @@ export function votos(e: Empresa): { nombre: string; tipo: string; votos: number
     if (a.tipo === 'pool' || a.acciones <= 0) continue;
     const k = `${a.tipo}:${a.nombre}`;
     const x = por.get(k) ?? { nombre: a.nombre, tipo: a.tipo, votos: 0 };
-    x.votos += a.acciones;
+    x.votos += a.acciones * pesoVoto(e, a);
     por.set(k, x);
   }
   const lista = [...por.values()];

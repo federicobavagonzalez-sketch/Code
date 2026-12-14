@@ -16,7 +16,8 @@ import { entre, normal, sucede } from '../nucleo/azar';
 import { formatoMoneda, formatoNumero, formatoPorcentaje, redondear, type Centavos } from '../nucleo/dinero';
 import type { Director, Empresa, EmpresaExterna, EstadoPartida, EventoPendiente, Suceso } from '../tipos';
 import { ajustePais, humorPara, metricasInversor } from './rondas';
-import { ORDINARIAS, recomprarNoGanadas } from './capital';
+import { ORDINARIAS, pesoVoto, recomprarNoGanadas, votosFundador } from './capital';
+import { rendimientoRelativo } from '../bolsa/cotizada';
 import { waterfall } from './waterfall';
 
 export const PREFIJO_EVENTO = 'directorio.';
@@ -36,8 +37,9 @@ export function controlasComunes(e: Empresa): boolean {
   let total = 0;
   for (const a of e.financiamiento.accionistas) {
     if (a.tipo === 'pool' || (a.clase ?? ORDINARIAS) !== ORDINARIAS) continue;
-    total += a.acciones;
-    if (a.tipo === 'fundador') tuyas += a.acciones;
+    const v = a.acciones * pesoVoto(e, a);
+    total += v;
+    if (a.tipo === 'fundador') tuyas += v;
   }
   return total > 0 && tuyas / total > 0.5;
 }
@@ -77,7 +79,9 @@ export function votacionDespido(_p: EstadoPartida, e: Empresa): { votos: VotoDir
     }
   });
   const contra = votos.filter((v) => v.contraVos).length;
-  return { votos, contra, total: votos.length, echan: contra > votos.length / 2 };
+  // Si la empresa cotiza y tenés más de la mitad de los votos, la asamblea elige al directorio: no te pueden echar.
+  const controlas = !!e.financiamiento.cotizacion && votosFundador(e) > 0.5;
+  return { votos, contra, total: votos.length, echan: !controlas && contra > votos.length / 2 };
 }
 
 // ---------------- Aprobaciones (vetos) ----------------
@@ -170,6 +174,15 @@ export function cambioConfianza(p: EstadoPartida, e: Empresa): { cambio: number;
   if (Math.abs(humor) >= 0.5) {
     d += humor;
     pasos.push(`El clima del mercado (${humor > 0 ? 'euforia' : 'sequía'}) → ${humor >= 0 ? '+' : ''}${formatoNumero(humor, 1)}.`);
+  }
+  // Si cotiza, el directorio mira la acción frente a la bolsa (es lo que ven los accionistas).
+  const rr = rendimientoRelativo(p, e);
+  if (rr) {
+    const porAccion = limitar(rr.relativo * 25, -10, 8);
+    if (Math.abs(porAccion) >= 0.5) {
+      d += porAccion;
+      pasos.push(`${rr.texto} → ${porAccion >= 0 ? '+' : ''}${formatoNumero(porAccion, 1)}.`);
+    }
   }
   if (dir.compromiso && p.semana >= dir.compromiso.hasta) {
     const ahora = mesesDeCaja(e).consumoMensual;

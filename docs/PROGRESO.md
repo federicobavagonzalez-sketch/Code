@@ -8,7 +8,7 @@
 | 1 | Primer juego jugable (SaaS, aires, restaurante) | **Terminada** (2026-12-09); OK para seguir ("segui") |
 | 2 | Financiamiento completo | **Terminada** (2026-12-10) |
 | 3 | Más rubros (en 4 tandas: A, B, C, D) | **Tandas A y B terminadas** (2026-12-11 y 2026-12-13: 28 rubros jugables); tanda C con 41 rubros; su cierre (parte 6) y la tanda D, postergados el 2026-12-14 para terminar antes el resto del juego |
-| 4 | Bolsa | **En curso** (partes 1 y 2 hechas) |
+| 4 | Bolsa | **En curso** (partes 1, 2 y 3 hechas) |
 | 5 | Patrimonio y ranking | Pendiente |
 | 6 | Comprar y vender empresas | Pendiente |
 | 7 | Mundo, épocas y rubros de época | Pendiente |
@@ -688,6 +688,40 @@ Plan (un commit por parte):
   de la preparación, elegir bancos o SPAC, fijar el precio viendo pedidos, plata y tu parte; y "En la bolsa" con
   precio, valor, tu parte, bloqueo, último trimestre y gráfico.
 - **Tests**: `pruebas/motor/salida-bolsa.test.ts` (los tres caminos, ventana que se cierra, cancelar).
+
+### Parte 3 — vida en la bolsa (2026-12-14)
+
+- **Vender tus acciones**: después del bloqueo y solo en las **ventanas** (de la semana siguiente a los resultados
+  hasta ocho semanas después; si ya no manejás la empresa, cuando quieras). Vender mucho de golpe baja el precio
+  (1,2% por cada 1% de la empresa en Nueva York, 4% en Buenos Aires, que es chica) y el mercado lo lee como mala
+  señal (hasta 15% si vendés todo lo tuyo). Comisión del corredor e impuesto a la ganancia; la venta se publica.
+- **Recompra**: con la caja de la empresa, dejando seis meses de gastos; compra a los demás accionistas en
+  proporción, anula las acciones, sube tu parte y el precio (señal de que está barata). Pasa por el veto del
+  directorio como los dividendos.
+- **Emisión**: acciones nuevas con descuento (5–6%) y comisión de bancos; baja tu parte; la acción cae (más si la
+  empresa pierde plata). No se puede con el mercado en sequía o con la acción hundida.
+- **Split y contrasplit**: decisión tuya (antes era automático y tenía un error: deshacía lo que valía la empresa).
+  Las acciones de la bolsa son las de la tabla por un factor, así no se toca la tabla de accionistas.
+- **Proyección (guidance)**: prudente, realista u optimista; cambia lo que esperan los analistas (−12%, 0, +15% sobre
+  una escala que sirve también si hay pérdida) y el precio del día; se puede cambiar una vez por trimestre.
+- **Dividendos** de una empresa que cotiza: el precio baja lo repartido por acción y queda en la ficha.
+- **Voto múltiple**: al presentar el prospecto, tus acciones pueden votar 5 veces (Buenos Aires, lo que permite la
+  ley) o 10 (Nueva York). Algunos fondos no compran (menos pedidos en la gira) y el mercado descuenta 4–6%. Con más
+  de la mitad de los votos, el directorio no te puede echar; lo que vendés pasa a votar una vez.
+- **Activistas** (6 fondos inventados): aparecen si la acción cayó mucho desde su mejor precio, si la empresa gana
+  menos que su sector o si tiene mucha caja quieta (casi nunca si controlás los votos). Compran 4–10% y piden
+  recompra, recortes o dos lugares en el directorio. Aceptás (con un compromiso que se controla) o peleás en la
+  asamblea: abogados, y los votos del resto según cómo le fue a la acción y la confianza del directorio. Perder
+  suma dos directores del fondo y baja 20 la confianza.
+- **Te sacan de la bolsa**: Nueva York si la acción vale menos de un dólar; las dos si la empresa queda demasiado chica.
+  Aviso a las seis semanas y 26 semanas para corregir (un contrasplit sirve para el precio); si no, deja de cotizar
+  y sigue como empresa privada, sin los costos de cotizar.
+- **Directorio**: si cotiza, la confianza también se mueve con la acción frente a la bolsa en el trimestre.
+- **Pantalla "En la bolsa"**: tu parte y tus votos, aviso de la bolsa, tarjeta del activista con los votos que
+  tendrías, vender (lo que te queda, cuánto cae, tu parte después), proyección, recompra, emisión y split con su
+  "¿de dónde sale?". Prospecto con la opción de voto múltiple. Nueve términos nuevos en el glosario.
+- **Tests**: `pruebas/motor/vida-bolsa.test.ts` (venta con bloqueo, ventana e impuesto; recompra, emisión, split que
+  sobrevive al fin de mes y proyección; voto múltiple; activista hasta la asamblea; deslistado).
 
 ## Fase 3 — Más rubros, tanda C (en curso)
 

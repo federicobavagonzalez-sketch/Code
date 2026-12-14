@@ -1,5 +1,5 @@
 // Salir a bolsa (pestaña de Inversores y socios): requisitos, preparación, prospecto, gira, precio; y,
-// una vez que cotiza, cómo le va a la acción.
+// una vez que cotiza, cómo le va a la acción y lo que podés hacer (vender, recomprar, emitir, dividir, prometer).
 
 import { useState } from 'react';
 import { MERCADOS_BOLSA } from '../../datos/bolsa';
@@ -7,13 +7,15 @@ import { PAISES } from '../../datos/paises';
 import { BANCOS_COLOCADORES } from '../../datos/salidaBolsa';
 import type { PaisId } from '../../datos/tipos';
 import { puntos, variacion } from '../../motor/bolsa/mercado';
+import { apoyoEnAsamblea, estadoMinimo, FACTORES_SPLIT, maximoRecompra, NOMBRE_GUIA, simularEmision, simularRecompra, simularVenta, TEXTO_GUIA, ventanaVenta } from '../../motor/bolsa/cotizada';
 import { bancosPara, cobertura, costoMensualBolsa, datosSalida, empresaPublicaDe, NOMBRE_TAREA, NOMBRE_TIPO_SALIDA, requisitos, spacsPara, valorEnBolsa } from '../../motor/bolsa/salida';
 import { deUSD, monedaDe } from '../../motor/contexto';
 import { totalAcciones } from '../../motor/empresa/accionistas';
 import type { AccionFinanciamiento } from '../../motor/financiamiento/acciones';
 import { fecha } from '../../motor/nucleo/calendario';
 import { formatoMoneda, formatoMonedaCorto, formatoNumero, formatoPorcentaje, redondear } from '../../motor/nucleo/dinero';
-import type { Empresa, ProcesoSalida, TareasSalida, TipoSalida } from '../../motor/tipos';
+import { votosFundador } from '../../motor/financiamiento/capital';
+import type { Empresa, GuiaBolsa, ProcesoSalida, TareasSalida, TipoSalida } from '../../motor/tipos';
 import { CampoNumero, Progreso, Segmentado, Termino, Valor } from '../componentes/basicos';
 import { GraficoLineas } from '../componentes/graficos';
 import { etiquetaMes } from '../componentes/historia';
@@ -186,6 +188,7 @@ function Prospecto({ e, s }: { e: Empresa; s: ProcesoSalida }) {
   const [nueva, setNueva] = useState(15);
   const [tuya, setTuya] = useState(0);
   const [spacId, setSpacId] = useState(spacsPara(e)[0]?.id ?? '');
+  const [voto, setVoto] = useState(false);
   const r = requisitos(p, e, s.pais, s.tipo);
   const D = datosSalida(s.pais);
   const mb = PAISES[s.pais].moneda;
@@ -236,12 +239,20 @@ function Prospecto({ e, s }: { e: Empresa; s: ProcesoSalida }) {
         </div>
       )}
       {s.tipo === 'directo' && <p className="chico">Sin bancos: tus asesores preparan el prospecto y, cuando lo aprueban, la acción empieza a cotizar al precio que digan las órdenes del primer día.</p>}
+      {D.votosMultiples > 1 && (
+        <label className="chico" style={{ display: 'flex', gap: 10, alignItems: 'flex-start', flexWrap: 'nowrap' }}>
+          <input type="checkbox" style={{ flex: 'none', marginTop: 3 }} checked={voto} onChange={(ev) => setVoto(ev.target.checked)} />
+          <span>
+            <b>Tus acciones con <Termino id="votoMultiple">voto múltiple</Termino></b> ({D.votosMultiples} votos cada una): controlás la empresa aunque tengas menos de la mitad de las acciones. A cambio, algunos fondos no compran y el mercado la valora {formatoPorcentaje(D.descuentoVotoMultiple, 0)} menos.
+          </span>
+        </label>
+      )}
       <p className="chico secundario">Abogados, prospecto y tasas: {formatoMoneda(deUSD(p, e.pais, legales), me)}.{s.fracasos > 0 ? ` Ya postergaste ${s.fracasos} vez${s.fracasos > 1 ? 'es' : ''}: los inversores se acuerdan.` : ''}</p>
       <div>
         <button
           className="boton primario"
           disabled={!r.cumple}
-          onClick={() => financiar(s.tipo === 'ipo' ? { tipo: 'salidaPresentar', bancoId, fraccionNueva: nueva / 100, fraccionFundador: tuya / 100 } : s.tipo === 'spac' ? { tipo: 'salidaPresentar', spacId } : { tipo: 'salidaPresentar' })}
+          onClick={() => financiar(s.tipo === 'ipo' ? { tipo: 'salidaPresentar', bancoId, fraccionNueva: nueva / 100, fraccionFundador: tuya / 100, votoMultiple: voto } : s.tipo === 'spac' ? { tipo: 'salidaPresentar', spacId, votoMultiple: voto } : { tipo: 'salidaPresentar', votoMultiple: voto })}
         >
           {s.tipo === 'spac' ? 'Firmar la fusión' : 'Presentar el prospecto'}
         </button>
@@ -303,11 +314,13 @@ function EnLaBolsa({ e }: { e: Empresa }) {
   const mb = PAISES[c.pais].moneda;
   if (!pub) return null;
   const fundador = e.financiamiento.accionistas.find((a) => a.tipo === 'fundador');
-  const parte = fundador ? fundador.acciones / pub.acciones : 0;
+  const parte = fundador ? fundador.acciones / Math.max(1, totalAcciones(e)) : 0;
+  const votos = votosFundador(e);
   const valor = pub.precio * pub.acciones;
   const h = puntos(pub.historial);
   const bloqueo = c.lockUpHasta - p.semana;
   const ur = pub.ultimoResultado;
+  const minimo = estadoMinimo(p, e);
   return (
     <div className="pila">
       <div className="tarjeta pila">
@@ -318,19 +331,158 @@ function EnLaBolsa({ e }: { e: Empresa }) {
         <div className="metricas">
           <div className="metrica"><span className="etq">Precio</span><span className="val">{formatoMoneda(redondear(pub.precio), mb, true)}</span><span className="pie">Desde la salida {formatoPorcentaje(pub.precio / c.precioSalida - 1, 0)} · semana {formatoPorcentaje(pub.precio / pub.precioSemanaAnterior - 1, 1)}</span></div>
           <div className="metrica"><span className="etq"><Termino id="capitalizacion">Vale en la bolsa</Termino></span><span className="val">{formatoMonedaCorto(redondear(valor), mb)}</span><span className="pie">{formatoNumero(pub.acciones)} acciones</span></div>
-          <div className="metrica"><span className="etq">Tu parte</span><span className="val">{formatoMonedaCorto(redondear(valor * parte), mb)}</span><span className="pie">{formatoPorcentaje(parte, 1)} de la empresa</span></div>
-          <div className="metrica"><span className="etq">Bloqueo (lock-up)</span><span className="val">{bloqueo > 0 ? `${bloqueo} semanas` : 'Terminado'}</span><span className="pie">{bloqueo > 0 ? 'Vos y los inversores de antes no pueden vender' : 'Ya se puede vender (otra parte de esta fase)'}</span></div>
+          <div className="metrica"><span className="etq">Tu parte</span><span className="val">{formatoMonedaCorto(redondear(valor * parte), mb)}</span><span className="pie">{formatoPorcentaje(parte, 1)} de la empresa{c.votoMultiple ? ` · ${formatoPorcentaje(votos, 0)} de los votos` : ''}</span></div>
+          <div className="metrica"><span className="etq"><Termino id="lockUp">Bloqueo (lock-up)</Termino></span><span className="val">{bloqueo > 0 ? `${bloqueo} semanas` : 'Terminado'}</span><span className="pie">{bloqueo > 0 ? 'Vos y los inversores de antes no pueden vender' : 'Podés vender en las ventanas'}</span></div>
         </div>
         <p className="chico">
           Salió a {formatoMoneda(redondear(c.precioSalida), mb, true)} y el primer día {c.primerDia >= 0 ? 'subió' : 'cayó'} {formatoPorcentaje(Math.abs(c.primerDia), 0)}.{c.recaudado > 0 ? ` Entraron ${formatoMoneda(c.recaudado, monedaDe(e.pais))} a la caja.` : ''} En un año: {variacion(pub.historial, p.semana, 52) != null ? formatoPorcentaje(variacion(pub.historial, p.semana, 52)!, 0) : 'todavía no pasó un año'}.
         </p>
         {ur && (
           <p className="chico">
-            <b>Último trimestre:</b> {ur.ganancia >= 0 ? 'ganaste' : 'perdiste'} {formatoMonedaCorto(Math.abs(ur.ganancia), mb)}; esperaban {ur.esperado >= 0 ? 'ganar' : 'perder'} {formatoMonedaCorto(Math.abs(ur.esperado), mb)}. La acción {ur.movimiento >= 0 ? 'subió' : 'cayó'} {formatoPorcentaje(Math.abs(ur.movimiento), 1)}. Para el próximo esperan {formatoMonedaCorto(pub.esperado, mb)}.
+            <b>Último trimestre:</b> {ur.ganancia >= 0 ? 'ganaste' : 'perdiste'} {formatoMonedaCorto(Math.abs(ur.ganancia), mb)}; esperaban {ur.esperado >= 0 ? 'ganar' : 'perder'} {formatoMonedaCorto(Math.abs(ur.esperado), mb)}. La acción {ur.movimiento >= 0 ? 'subió' : 'cayó'} {formatoPorcentaje(Math.abs(ur.movimiento), 1)}.
           </p>
         )}
         <GraficoLineas titulo={`Precio de la acción (${mb === 'USD' ? 'dólares' : 'pesos'})`} sinCero alto={200} etiquetas={h.map((x) => etiquetaMes(fecha(x.s, p.anioInicio)))} series={[{ id: 'p', nombre: 'Precio', valores: h.map((x) => x.v / 100) }]} formato={(v) => formatoNumero(v, v < 10 ? 2 : 0)} />
       </div>
+      {minimo?.debajo && c.debajoDesde != null && (
+        <div className="tarjeta pila aviso-bolsa">
+          <h3>Aviso de la bolsa</h3>
+          <p className="chico">{minimo.texto} Si sigue así {Math.max(0, 6 + datosSalida(c.pais).semanasParaCorregir - (p.semana - c.debajoDesde))} semanas más, la empresa deja de cotizar (<Termino id="deslistado">qué significa</Termino>).{datosSalida(c.pais).precioMinimoUSD > 0 ? ' Agrupar acciones (abajo) sube el precio de cada una.' : ''}</p>
+        </div>
+      )}
+      {c.activista && <TarjetaActivista e={e} />}
+      <VenderAcciones e={e} />
+      <Proyeccion e={e} />
+      <CajaYAcciones e={e} />
+    </div>
+  );
+}
+
+function TarjetaActivista({ e }: { e: Empresa }) {
+  const { partida: p } = useJuego();
+  const financiar = useFinanciar(e);
+  const c = e.financiamiento.cotizacion!;
+  const a = c.activista!;
+  const asamblea = apoyoEnAsamblea(p, e);
+  const pedido = a.pedido === 'recompra' ? 'Que la empresa use la plata quieta para recomprar acciones.' : a.pedido === 'costos' ? 'Que recortes gastos hasta ganar lo que ganan las del sector, en un año.' : 'Dos lugares en el directorio para cambiar la estrategia.';
+  return (
+    <div className="tarjeta pila aviso-bolsa">
+      <h3><Termino id="activista">Activista</Termino>: {a.nombre} tiene el {formatoPorcentaje(a.fraccion, 1)}</h3>
+      <p className="chico"><b>Pide:</b> {pedido}</p>
+      {a.estado === 'pide' && (
+        <>
+          <p className="chico">Tenés {Math.max(0, a.hasta - p.semana)} semanas para contestar. Si no, va a la asamblea igual.</p>
+          <p className="chico">
+            En una votación hoy tendrías <Valor texto={formatoPorcentaje(asamblea.apoyo, 0)} titulo="Votos a tu favor en la asamblea" pasos={asamblea.pasos} /> de los votos (hace falta más de la mitad).
+          </p>
+          <div className="fila" style={{ flexWrap: 'wrap', gap: 8 }}>
+            <button className="boton" onClick={() => financiar({ tipo: 'bolsaActivista', respuesta: 'aceptar' })}>Aceptar lo que pide</button>
+            <button className="boton" onClick={() => financiar({ tipo: 'bolsaActivista', respuesta: 'pelear' })}>Pelear en la asamblea</button>
+          </div>
+        </>
+      )}
+      {a.estado === 'pelea' && <p className="chico">La asamblea vota en {Math.max(0, (a.asamblea ?? p.semana) - p.semana)} semanas. Hoy tendrías <Valor texto={formatoPorcentaje(asamblea.apoyo, 0)} titulo="Votos a tu favor en la asamblea" pasos={asamblea.pasos} /> de los votos: que la acción suba ayuda.</p>}
+      {a.estado === 'acuerdo' && <p className="chico">Aceptaste. {a.compromiso?.margen != null ? `Tenés hasta dentro de ${Math.max(0, a.compromiso.hasta - p.semana)} semanas para ganar ${formatoPorcentaje(a.compromiso.margen, 0)} de lo que vendés.` : 'El fondo mira de cerca y se va a ir cuando consiga lo que quería.'}</p>}
+    </div>
+  );
+}
+
+function VenderAcciones({ e }: { e: Empresa }) {
+  const { partida: p, explicar } = useJuego();
+  const financiar = useFinanciar(e);
+  const [pct, setPct] = useState(10);
+  const v = ventanaVenta(p, e);
+  const sim = simularVenta(p, e, pct / 100);
+  const me = monedaDe(e.pais);
+  if (!sim) return null;
+  return (
+    <div className="tarjeta pila">
+      <h3>Vender tus acciones</h3>
+      <p className="chico">{v.texto} <Termino id="ventanaVenta">¿Qué es la ventana?</Termino></p>
+      <div className="fila" style={{ flexWrap: 'wrap', gap: 16, alignItems: 'flex-end' }}>
+        <label className="campo"><span>Parte de tus acciones</span><CampoNumero etiqueta="Parte de tus acciones" valor={pct} min={1} max={100} onCambio={(n) => setPct(Math.max(1, Math.min(100, Math.round(n))))} sufijo="%" /></label>
+      </div>
+      <div className="metricas">
+        <div className="metrica"><span className="etq">Te queda en el bolsillo</span><span className="val"><Valor texto={formatoMonedaCorto(sim.neto, me)} titulo="Lo que cobrás al vender" pasos={sim.pasos} /></span><span className="pie">{formatoMonedaCorto(sim.impuesto, me)} de impuesto</span></div>
+        <div className="metrica"><span className="etq">La acción cae</span><span className="val neg">{formatoPorcentaje(sim.caida, 1)}</span><span className="pie">vender mucho de golpe se nota</span></div>
+        <div className="metrica"><span className="etq">Tu parte después</span><span className="val">{formatoPorcentaje(sim.parteDespues, 1)}</span><span className="pie">de la empresa</span></div>
+      </div>
+      <div className="fila" style={{ gap: 8, flexWrap: 'wrap' }}>
+        <button className="boton primario" disabled={!v.abierta} onClick={() => financiar({ tipo: 'bolsaVender', parte: pct / 100 })}>Vender</button>
+        <button className="boton chico" onClick={() => explicar({ titulo: 'Vender tus acciones', valor: formatoMonedaCorto(sim.neto, me), pasos: sim.pasos })}>¿De dónde sale?</button>
+      </div>
+    </div>
+  );
+}
+
+function Proyeccion({ e }: { e: Empresa }) {
+  const { partida: p } = useJuego();
+  const financiar = useFinanciar(e);
+  const c = e.financiamiento.cotizacion!;
+  const actual = c.guia ?? 'realista';
+  const [guia, setGuia] = useState<GuiaBolsa>(actual);
+  const pub = empresaPublicaDe(p, e)!;
+  const mb = PAISES[c.pais].moneda;
+  const espera = c.guiaSemana != null ? Math.max(0, 13 - (p.semana - c.guiaSemana)) : 0;
+  return (
+    <div className="tarjeta pila">
+      <h3><Termino id="guidance">Lo que le prometés al mercado</Termino></h3>
+      <p className="chico">Para el próximo trimestre los analistas esperan que {pub.esperado >= 0 ? 'ganes' : 'pierdas'} <b>{formatoMonedaCorto(Math.abs(pub.esperado), mb)}</b>. Tu proyección hoy: <b>{NOMBRE_GUIA[actual].toLowerCase()}</b>.</p>
+      <Segmentado etiqueta="Proyección" opciones={(['prudente', 'realista', 'optimista'] as GuiaBolsa[]).map((g) => ({ id: g, nombre: NOMBRE_GUIA[g] }))} valor={guia} onCambio={setGuia} />
+      <p className="chico secundario">{TEXTO_GUIA[guia]}</p>
+      <div>
+        <button className="boton" disabled={guia === actual || espera > 0} onClick={() => financiar({ tipo: 'bolsaGuia', guia })}>{espera > 0 ? `Podés cambiarla en ${espera} semanas` : 'Anunciar'}</button>
+      </div>
+    </div>
+  );
+}
+
+function CajaYAcciones({ e }: { e: Empresa }) {
+  const { partida: p } = useJuego();
+  const financiar = useFinanciar(e);
+  const c = e.financiamiento.cotizacion!;
+  const me = monedaDe(e.pais);
+  const max = maximoRecompra(e);
+  const [monto, setMonto] = useState(Math.round(max / 2 / 100));
+  const [emision, setEmision] = useState(10);
+  const [factor, setFactor] = useState(2);
+  const montoC = Math.min(max, monto * 100);
+  const rec = montoC > 0 ? simularRecompra(p, e, montoC) : null;
+  const em = simularEmision(p, e, emision / 100);
+  const pub = empresaPublicaDe(p, e)!;
+  const mb = PAISES[c.pais].moneda;
+  return (
+    <div className="tarjeta pila">
+      <h3>La caja y las acciones</h3>
+      <div className="grilla-bolsa-decisiones">
+        <div className="tarjeta-interna pila">
+          <b><Termino id="recompraAcciones">Recomprar acciones</Termino></b>
+          <p className="chico">Se puede usar hasta {formatoMonedaCorto(max, me)} (hay que dejar seis meses de gastos en la caja).</p>
+          <label className="campo"><span>Monto ({me === 'USD' ? 'dólares' : 'pesos'})</span><CampoNumero etiqueta="Monto de la recompra" valor={monto} min={0} max={Math.floor(max / 100)} paso={Math.max(1, Math.round(max / 100 / 20))} onCambio={(n) => setMonto(Math.max(0, Math.min(Math.floor(max / 100), Math.round(n))))} /></label>
+          {rec && <p className="chico">Tu parte pasa a {formatoPorcentaje(rec.parteDespues, 1)}; la acción <Valor texto={`+${formatoPorcentaje(rec.suba, 1)}`} titulo="Recompra" pasos={rec.pasos} />.</p>}
+          <div><button className="boton" disabled={!rec || rec.acciones <= 0} onClick={() => financiar({ tipo: 'bolsaRecompra', monto: montoC })}>Recomprar</button></div>
+        </div>
+        <div className="tarjeta-interna pila">
+          <b><Termino id="emisionAcciones">Emitir acciones nuevas</Termino></b>
+          <p className="chico">Entra plata a la empresa; todos quedan con una parte menor.</p>
+          <label className="campo"><span>Parte de la empresa</span><CampoNumero etiqueta="Acciones nuevas" valor={emision} min={2} max={25} onCambio={(n) => setEmision(Math.max(2, Math.min(25, Math.round(n))))} sufijo="%" /></label>
+          {em && <p className="chico">Entrarían <Valor texto={formatoMonedaCorto(em.monto - em.comision, me)} titulo="Emisión de acciones" pasos={em.pasos} />; tu parte baja a {formatoPorcentaje(em.parteDespues, 1)}.</p>}
+          <div><button className="boton" onClick={() => financiar({ tipo: 'bolsaEmitir', fraccion: emision / 100 })}>Emitir</button></div>
+        </div>
+        <div className="tarjeta-interna pila">
+          <b><Termino id="split">Dividir o agrupar acciones</Termino></b>
+          <p className="chico">Hoy cada acción vale {formatoMoneda(redondear(pub.precio), mb, true)}. No cambia lo que vale la empresa.</p>
+          <label className="campo">
+            <span>Cambio</span>
+            <select value={factor} onChange={(ev) => setFactor(Number(ev.target.value))}>
+              {FACTORES_SPLIT.map((f) => <option key={f} value={f}>{f > 1 ? `Dividir: 1 pasa a ser ${f}` : `Agrupar: ${formatoNumero(1 / f)} pasan a ser 1`}</option>)}
+            </select>
+          </label>
+          <p className="chico secundario">Cada acción quedaría en {formatoMoneda(redondear(pub.precio / factor), mb, true)}.</p>
+          <div><button className="boton" onClick={() => financiar({ tipo: 'bolsaSplit', factor })}>{factor > 1 ? 'Dividir' : 'Agrupar'}</button></div>
+        </div>
+      </div>
+      <p className="chico secundario">Los dividendos se reparten desde Finanzas: cuando la empresa cotiza, el precio baja lo que se reparte por acción.</p>
     </div>
   );
 }
