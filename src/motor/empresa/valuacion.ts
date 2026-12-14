@@ -1,6 +1,7 @@
 // Cuánto vale una empresa: por sus números (cada familia tiene su forma), como mínimo su
 // patrimonio, y mientras esté vigente, la valuación de su última ronda con precio.
 
+import { valorDeMercado } from '../bolsa/salida';
 import { totalPatrimonio } from '../contabilidad/libro';
 import { monedaDe } from '../contexto';
 import { familiaDe } from '../familias';
@@ -11,6 +12,9 @@ import type { Empresa, EstadoPartida } from '../tipos';
 /** Valuación de referencia para rondas y aportes: lo que vale por su negocio o, como mínimo, su patrimonio. */
 export function valuacion(p: EstadoPartida, e: Empresa): ValorExplicado {
   const moneda = monedaDe(e.pais);
+  // Si cotiza, vale lo que dice la bolsa.
+  const mercado = valorDeMercado(p, e);
+  if (mercado) return mercado;
   if (e.estado === 'sinVos' && e.externa) {
     return { valor: e.externa.valor, pasos: ['La empresa sigue sin vos: se estima una vez por mes con sus ventas, su crecimiento, su margen y su caja (con menos detalle que cuando la manejabas).', 'Si la valuación de su última ronda es mayor, se usa esa (después de un año sin ronda nueva pierde 2% por mes).'] };
   }

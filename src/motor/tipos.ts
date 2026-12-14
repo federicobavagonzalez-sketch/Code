@@ -4,11 +4,11 @@
 import type { EstadoAzar, FlujoAzar } from './nucleo/azar';
 import type { Centavos } from './nucleo/dinero';
 import type { CierreMensual, Libro } from './contabilidad/libro';
-import type { ClienteServicio, CobroServicio, EtapaRonda, FamiliaId, Habilidad, HorarioSalud, Instrumento, NivelServicio, PagadorId, PaisId, RubroId, Segmento } from '../datos/tipos';
+import type { ClienteServicio, CobroServicio, EtapaRonda, FamiliaId, Habilidad, HorarioSalud, Instrumento, NivelServicio, PagadorId, PaisId, RubroId, SectorBolsaId, Segmento } from '../datos/tipos';
 
 export type { ClienteServicio, CobroServicio, EtapaRonda, FamiliaId, Habilidad, Instrumento, NivelServicio, PaisId, RubroId, Segmento };
 
-export const VERSION_FORMATO = 17;
+export const VERSION_FORMATO = 18;
 
 // ---------------- Mundo ----------------
 
@@ -76,6 +76,18 @@ export interface Fundador {
   mesAnterior: MovimientosFundador;
   /** Trabajo en relación de dependencia (cuando no tenés una empresa propia operando). */
   trabajo: null | { puesto: string; sueldoBase: Centavos };
+  /** Acciones de empresas que cotizan en bolsa (Fase 4). */
+  cartera: PosicionBolsa[];
+}
+
+/** Acciones de una empresa de la bolsa que tenés a tu nombre. */
+export interface PosicionBolsa {
+  empresaId: string;
+  acciones: number;
+  /** Lo que te costaron, con comisiones (en la moneda de tu país). */
+  costo: Centavos;
+  /** Semana de la primera compra. */
+  semana: number;
 }
 
 /** Lo que entró y salió de tu bolsillo en un mes. Caja final = inicial + sueldo + dividendos − costo de vida − intereses + otros. */
@@ -85,6 +97,8 @@ export interface MovimientosFundador {
   costoDeVida: Centavos;
   intereses: Centavos;
   otros: Centavos;
+  /** Compras (negativo) y ventas (positivo) de acciones en la bolsa, ya con comisiones e impuestos. */
+  inversiones?: Centavos;
   cajaInicial: Centavos;
 }
 
@@ -282,7 +296,7 @@ export interface Convertible {
 
 export interface Ronda {
   id: string;
-  tipo: 'amigosFamilia' | 'aporteFundador' | 'pool' | 'ronda' | 'safe' | 'nota' | 'conversion' | 'aceleradora' | 'crowdfunding' | 'secundaria' | 'recompra' | 'warrants';
+  tipo: 'amigosFamilia' | 'aporteFundador' | 'pool' | 'ronda' | 'safe' | 'nota' | 'conversion' | 'aceleradora' | 'crowdfunding' | 'secundaria' | 'recompra' | 'warrants' | 'salida';
   semana: number;
   monto: Centavos;
   accionesNuevas: number;
@@ -425,6 +439,68 @@ export interface EstadoFinanciamiento {
   rondaFallida: number;
   /** Campaña de crowdfunding de acciones en curso. */
   campania: CampaniaCrowdfunding | null;
+  /** Salida a bolsa en preparación o en curso (Fase 4). */
+  salida?: ProcesoSalida | null;
+  /** Si la empresa cotiza: dónde, desde cuándo y hasta cuándo dura el bloqueo. */
+  cotizacion?: Cotizacion | null;
+}
+
+export type TipoSalida = 'ipo' | 'directo' | 'spac';
+
+/** Tareas para estar lista para la bolsa: semana en que terminan (null = no hace falta en este camino). */
+export interface TareasSalida {
+  auditoria: number | null;
+  finanzas: number | null;
+  independientes: number | null;
+  controles: number | null;
+}
+
+export interface ProcesoSalida {
+  tipo: TipoSalida;
+  /** Bolsa elegida (en qué país cotiza). */
+  pais: PaisId;
+  /**
+   * preparacion: auditoría, director de finanzas, directores independientes, controles.
+   * lista: preparada, falta presentar el prospecto. regulador: el organismo revisa el prospecto.
+   * roadshow: gira con inversores. precio: hay que fijar el precio. fusion: votación de la SPAC.
+   */
+  etapa: 'preparacion' | 'lista' | 'regulador' | 'roadshow' | 'precio' | 'fusion';
+  inicio: number;
+  tareas: TareasSalida;
+  bancoId: string | null;
+  spacId: string | null;
+  /** Parte de la empresa (después de salir) que se vende en acciones nuevas, y acciones tuyas que vendés. */
+  fraccionNueva: number;
+  fraccionFundador: number;
+  /** Valor de la empresa que estiman los bancos (moneda de la bolsa) y el rango de precio por acción (centavos). */
+  valorEstimado: Centavos | null;
+  rango: [number, number] | null;
+  /** Interés de los inversores en la gira: veces que pedirían lo ofrecido, al medio del rango. */
+  interes: number | null;
+  /** Semana en que termina la etapa en curso. */
+  finEtapa: number | null;
+  /** SPAC: valuación acordada antes de la plata (moneda de la bolsa). */
+  valuacionSpac?: Centavos | null;
+  gastos: Centavos;
+  /** Intentos de fijar precio que fracasaron (los inversores se enteran). */
+  fracasos: number;
+}
+
+export interface Cotizacion {
+  tipo: TipoSalida;
+  pais: PaisId;
+  /** Id de la empresa en la bolsa del juego. */
+  publicaId: string;
+  ticker: string;
+  semana: number;
+  /** Precio de salida por acción (centavos de la moneda de la bolsa). */
+  precioSalida: number;
+  /** Cuánto se movió el primer día. */
+  primerDia: number;
+  /** Plata nueva que entró a la empresa (moneda de la empresa, neta de comisiones). */
+  recaudado: Centavos;
+  /** Hasta qué semana vos y los inversores de antes no pueden vender. */
+  lockUpHasta: number;
 }
 
 export interface CampaniaCrowdfunding {
@@ -3079,6 +3155,75 @@ export interface Noticia {
   pasos?: string[];
 }
 
+// ---------------- Bolsa (Fase 4) ----------------
+
+/**
+ * Historial de precios guardado en tríos planos [semana, valor, finDeMes (0/1), ...]: semanal los últimos dos años y
+ * uno por mes antes. Plano y no como objetos porque la partida se copia entera cada semana y así cuesta cinco veces menos.
+ */
+export type HistorialPrecio = number[];
+
+/** Un punto de un gráfico de precios (para leer el historial). */
+export interface PuntoPrecio {
+  s: number;
+  v: number;
+  m?: 1;
+}
+
+/** Una empresa que cotiza en la bolsa del mundo del juego (simulada con pocos números, una vez por mes). */
+export interface EmpresaPublica {
+  id: string;
+  nombre: string;
+  ticker: string;
+  pais: PaisId;
+  sector: SectorBolsaId;
+  rubro: RubroId;
+  descripcion: string;
+  estado: 'cotiza' | 'quebrada';
+  semanaListada: number;
+  semanaFin?: number;
+  acciones: number;
+  /** Precio por acción (centavos de la moneda del país, con decimales). */
+  precio: number;
+  /** Ventas anuales al ritmo de hoy (moneda del país). */
+  ventas: Centavos;
+  crecimiento: number;
+  /** Crecimiento al que vuelve con los años (se acerca de a poco al del sector). */
+  crecimientoBase: number;
+  margen: number;
+  margenBase: number;
+  deuda: Centavos;
+  reparto: number;
+  /** Lo que el mercado espera que gane el trimestre que viene. */
+  esperado: Centavos;
+  ultimoResultado: null | { semana: number; ganancia: Centavos; esperado: Centavos; ventas: Centavos; movimiento: number };
+  /** Dividendos por acción pagados en los últimos cuatro trimestres. */
+  dividendos: number[];
+  historial: HistorialPrecio;
+  /** Divisiones de acciones que hizo (4 = cada acción pasó a ser 4). */
+  splits?: number[];
+  /** Precio al empezar la semana (para la variación). */
+  precioSemanaAnterior: number;
+  /** Si es tu empresa: su id (sus números salen de la empresa de verdad, no de la simulación de la bolsa). */
+  empresaId?: string;
+  /** Tu empresa: la caja que tiene (suma a lo que vale). */
+  cajaNeta?: Centavos;
+}
+
+export interface IndiceBolsa {
+  id: string;
+  nombre: string;
+  pais?: PaisId;
+  sector?: SectorBolsaId;
+  valor: number;
+  historial: HistorialPrecio;
+}
+
+export interface EstadoBolsa {
+  empresas: EmpresaPublica[];
+  indices: IndiceBolsa[];
+}
+
 export interface EstadoPartida {
   formato: 'capitalist';
   version: number;
@@ -3087,6 +3232,7 @@ export interface EstadoPartida {
   semana: number;
   azar: Record<FlujoAzar, EstadoAzar>;
   mundo: EstadoMundo;
+  bolsa: EstadoBolsa;
   fundador: Fundador;
   empresas: Empresa[];
   noticias: Noticia[];

@@ -28,7 +28,7 @@ import {
 import { waterfall } from '../../motor/financiamiento/waterfall';
 import { fecha, textoFecha } from '../../motor/nucleo/calendario';
 import { formatoMoneda, formatoMonedaCorto, formatoNumero, formatoPorcentaje, type Centavos } from '../../motor/nucleo/dinero';
-import { valuacion } from '../../motor/simulacion';
+import { clonarPartida, valuacion } from '../../motor/simulacion';
 import type { Empresa, EstadoPartida, TermSheet } from '../../motor/tipos';
 import type { AccionFinanciamiento } from '../../motor/financiamiento/acciones';
 import { CampoMoneda, Interruptor, PasoNumero, Pestanas, Progreso, Segmentado, Termino, Valor } from '../componentes/basicos';
@@ -347,7 +347,7 @@ function ProcesoEnCurso({ e }: { e: Empresa }) {
 
 /** Simula qué pasaría si cerrás esta oferta (sobre una copia de la partida). */
 function simularOferta(p: EstadoPartida, e: Empresa, ts: TermSheet) {
-  const p2 = structuredClone(p);
+  const p2 = clonarPartida(p);
   const e2 = p2.empresas.find((x) => x.id === e.id)!;
   const ts2 = e2.financiamiento.termSheets.find((x) => x.id === ts.id)!;
   cerrarRonda(p2, e2, ts2);

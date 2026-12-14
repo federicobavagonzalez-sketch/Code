@@ -326,6 +326,7 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
 .botones-equipo { flex-wrap: nowrap; justify-content: flex-end; }
 @media (max-width: 640px) { .botones-equipo { justify-content: flex-start; flex-wrap: wrap; } }
 .neg { color: var(--peligro); }
+.pos { color: var(--exito-tinta); }
 
 /* ---------- Barras de progreso ---------- */
 .progreso { height: 8px; background: var(--superficie-2); border-radius: 99px; overflow: hidden; border: 1px solid var(--borde); }
@@ -473,3 +474,21 @@ details.desplegable[open] summary { margin-bottom: 8px; }
 .oferta-energia { border: 1px solid var(--borde, #e3e3e3); border-radius: 10px; padding: 10px 12px; }
 .pila.apretada > * + * { margin-top: 6px; }
 .lista-energia { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+
+/* ---------- Bolsa ---------- */
+tr.fila-click { cursor: pointer; }
+tr.fila-click:hover td { background: var(--acento-suave); }
+tr.elegida td { background: var(--acento-suave); }
+.tarjeta-interna { border: 1px solid var(--borde); border-radius: 10px; padding: 12px 14px; background: var(--pagina); }
+.tarjeta-interna h3 { margin: 0; }
+.ficha-bolsa { border: 2px solid var(--acento); scroll-margin-top: 80px; }
+.tabla-bolsa td { vertical-align: top; }
+@media (max-width: 640px) {
+  .tabla-bolsa th:nth-child(4), .tabla-bolsa td:nth-child(4),
+  .tabla-bolsa th:nth-child(5), .tabla-bolsa td:nth-child(5),
+  .tabla-bolsa th:nth-child(6), .tabla-bolsa td:nth-child(6),
+  .tabla-bolsa th:nth-child(7), .tabla-bolsa td:nth-child(7) { display: none; }
+  .tabla-bolsa td:first-child { min-width: 130px; }
+  .tabla-sectores .descripcion-sector { display: none; }
+  .ficha-bolsa .metricas { grid-template-columns: 1fr 1fr; }
+}

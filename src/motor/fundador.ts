@@ -21,7 +21,7 @@ function usdAPais(usd: number, pais: PaisId): Centavos {
 }
 
 export function movimientosVacios(cajaInicial: Centavos): MovimientosFundador {
-  return { sueldoNeto: 0, dividendosNetos: 0, costoDeVida: 0, intereses: 0, otros: 0, cajaInicial };
+  return { sueldoNeto: 0, dividendosNetos: 0, costoDeVida: 0, intereses: 0, otros: 0, inversiones: 0, cajaInicial };
 }
 
 export function crearFundador(nombre: string, pais: PaisId, trasfondoId: string, edad?: number): Fundador {
@@ -49,6 +49,7 @@ export function crearFundador(nombre: string, pais: PaisId, trasfondoId: string,
     mes: movimientosVacios(caja),
     mesAnterior: movimientosVacios(caja),
     trabajo: null,
+    cartera: [],
   };
 }
 

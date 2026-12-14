@@ -2,7 +2,8 @@
 // cada semana: rondas, ofertas, programas, campañas, cambios de sociedad y notas.
 
 import type { EtapaRonda, Instrumento } from '../../datos/tipos';
-import type { Empresa, EstadoPartida, ProcesoRonda, Suceso } from '../tipos';
+import { cancelarSalida, fijarPrecio, iniciarSalida, posponerSalida, presentarProspecto, semanaSalida } from '../bolsa/salida';
+import type { Empresa, EstadoPartida, PaisId, ProcesoRonda, Suceso, TipoSalida } from '../tipos';
 import { dejarGerencia } from './directorio';
 import { cambiarSociedad, iniciarCampania, pedirDeudaVenture, pedirPuente, postularPrograma, semanaFuentes } from './fuentes';
 import { aceptarTermSheet, cancelarRonda, contactarInversor, iniciarRonda, negociarTermSheet, rechazarTermSheet, semanaRondas, type PedidoNegociacion, type Resultado } from './rondas';
@@ -19,7 +20,12 @@ export type AccionFinanciamiento =
   | { tipo: 'crowdfunding'; plataformaId: string; meta: number; fraccion: number }
   | { tipo: 'puente'; monto: number }
   | { tipo: 'sociedad'; sociedad: string; delaware: boolean }
-  | { tipo: 'dejarGerencia' };
+  | { tipo: 'dejarGerencia' }
+  | { tipo: 'salidaIniciar'; salida: TipoSalida; pais: PaisId }
+  | { tipo: 'salidaPresentar'; bancoId?: string; fraccionNueva?: number; fraccionFundador?: number; spacId?: string }
+  | { tipo: 'salidaPrecio'; precio: number }
+  | { tipo: 'salidaPosponer' }
+  | { tipo: 'salidaCancelar' };
 
 export function accionFinanciamiento(p: EstadoPartida, e: Empresa, a: AccionFinanciamiento): Resultado & { sucesos?: Suceso[] } {
   switch (a?.tipo) {
@@ -47,11 +53,21 @@ export function accionFinanciamiento(p: EstadoPartida, e: Empresa, a: AccionFina
       return cambiarSociedad(p, e, a.sociedad, !!a.delaware);
     case 'dejarGerencia':
       return dejarGerencia(p, e);
+    case 'salidaIniciar':
+      return iniciarSalida(p, e, a.salida, a.pais);
+    case 'salidaPresentar':
+      return presentarProspecto(p, e, a);
+    case 'salidaPrecio':
+      return fijarPrecio(p, e, Number(a.precio));
+    case 'salidaPosponer':
+      return posponerSalida(p, e);
+    case 'salidaCancelar':
+      return cancelarSalida(p, e);
   }
   return { ok: false, mensaje: 'Decisión de financiamiento desconocida.' };
 }
 
 /** Todo lo de financiamiento que pasa en una semana. */
 export function semanaFinanciamiento(p: EstadoPartida, e: Empresa): Suceso[] {
-  return [...semanaRondas(p, e), ...semanaFuentes(p, e)];
+  return [...semanaRondas(p, e), ...semanaFuentes(p, e), ...semanaSalida(p, e)];
 }

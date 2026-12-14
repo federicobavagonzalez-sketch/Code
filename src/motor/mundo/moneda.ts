@@ -55,6 +55,7 @@ export function cambiarMoneda(p: EstadoPartida, pais: PaisId, factor: number): v
 
   for (const e of p.empresas) if (e.pais === pais) cambiarEmpresa(p, e, factor);
   if (p.fundador.pais === pais) cambiarFundador(p, factor);
+  cambiarBolsa(p, pais, factor);
   const moneda = PAISES[pais].moneda;
   for (const a of p.ajustes) if (a.moneda === moneda) a.monto = r(a.monto, factor);
 }
@@ -195,6 +196,8 @@ function cambiarEmpresa(p: EstadoPartida, e: Empresa, factor: number): void {
     fin.proceso.gastos = r(fin.proceso.gastos, factor);
   }
   if (fin.marca) fin.marca.postMoney = r(fin.marca.postMoney, factor);
+  if (fin.salida) fin.salida.gastos = r(fin.salida.gastos, factor);
+  if (fin.cotizacion) fin.cotizacion.recaudado = r(fin.cotizacion.recaudado, factor);
   if (fin.campania) {
     fin.campania.meta = r(fin.campania.meta, factor);
     fin.campania.minimo = r(fin.campania.minimo, factor);
@@ -311,6 +314,7 @@ function escalarMovimientosFundador(m: MovimientosFundador, factor: number): voi
   m.costoDeVida = r(m.costoDeVida, factor);
   m.intereses = r(m.intereses, factor);
   m.otros = r(m.otros, factor);
+  if (m.inversiones) m.inversiones = r(m.inversiones, factor);
   m.cajaInicial = r(m.cajaInicial, factor);
 }
 
@@ -329,5 +333,37 @@ function cambiarFundador(p: EstadoPartida, factor: number): void {
   const m = f.mes;
   escalarMovimientosFundador(m, factor);
   // Caja inicial del mes = caja de hoy − lo que entró + lo que salió (así el control sigue en cero).
-  m.cajaInicial = f.caja - m.sueldoNeto - m.dividendosNetos + m.costoDeVida + m.intereses - m.otros;
+  m.cajaInicial = f.caja - m.sueldoNeto - m.dividendosNetos + m.costoDeVida + m.intereses - m.otros - (m.inversiones ?? 0);
+  for (const x of f.cartera) x.costo = r(x.costo, factor);
+}
+
+/** Las empresas que cotizan en la bolsa de ese país: precios, ventas, deudas y gráficos. */
+function cambiarBolsa(p: EstadoPartida, pais: PaisId, factor: number): void {
+  // Tus salidas a bolsa y cotizaciones en esa bolsa (montos en su moneda).
+  for (const x of p.empresas) {
+    const sa = x.financiamiento.salida;
+    if (sa && sa.pais === pais) {
+      if (sa.valorEstimado != null) sa.valorEstimado = r(sa.valorEstimado, factor);
+      if (sa.valuacionSpac != null) sa.valuacionSpac = r(sa.valuacionSpac, factor);
+      if (sa.rango) sa.rango = [d(sa.rango[0], factor), d(sa.rango[1], factor)];
+    }
+    const co = x.financiamiento.cotizacion;
+    if (co && co.pais === pais) co.precioSalida = d(co.precioSalida, factor);
+  }
+  for (const e of p.bolsa.empresas) {
+    if (e.pais !== pais) continue;
+    e.precio = d(e.precio, factor);
+    e.precioSemanaAnterior = d(e.precioSemanaAnterior, factor);
+    e.ventas = r(e.ventas, factor);
+    e.deuda = r(e.deuda, factor);
+    e.esperado = r(e.esperado, factor);
+    e.dividendos = e.dividendos.map((x) => d(x, factor));
+    if (e.cajaNeta != null) e.cajaNeta = r(e.cajaNeta, factor);
+    for (let i = 1; i < e.historial.length; i += 3) e.historial[i] = d(e.historial[i], factor);
+    if (e.ultimoResultado) {
+      e.ultimoResultado.ganancia = r(e.ultimoResultado.ganancia, factor);
+      e.ultimoResultado.esperado = r(e.ultimoResultado.esperado, factor);
+      e.ultimoResultado.ventas = r(e.ultimoResultado.ventas, factor);
+    }
+  }
 }

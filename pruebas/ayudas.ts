@@ -231,15 +231,26 @@ export function decisionesIniciales(p: EstadoPartida): Accion[] {
 }
 
 function buscarNoFinitos(x: unknown, ruta: string, salida: string[]): void {
+  // La ruta se arma solo al encontrar un problema (armarla para cada número hace lentos a los bots).
   if (typeof x === 'number') {
     if (!Number.isFinite(x)) salida.push(`${ruta} = ${x}`);
     return;
   }
   if (Array.isArray(x)) {
-    x.forEach((v, i) => buscarNoFinitos(v, `${ruta}[${i}]`, salida));
+    for (let i = 0; i < x.length; i++) {
+      const v = x[i];
+      if (typeof v === 'number') { if (!Number.isFinite(v)) salida.push(`${ruta}[${i}] = ${v}`); }
+      else if (v && typeof v === 'object') buscarNoFinitos(v, `${ruta}[${i}]`, salida);
+    }
     return;
   }
-  if (x && typeof x === 'object') for (const [k, v] of Object.entries(x)) buscarNoFinitos(v, `${ruta}.${k}`, salida);
+  if (x && typeof x === 'object') {
+    for (const k in x) {
+      const v = (x as Record<string, unknown>)[k];
+      if (typeof v === 'number') { if (!Number.isFinite(v)) salida.push(`${ruta}.${k} = ${v}`); }
+      else if (v && typeof v === 'object') buscarNoFinitos(v, `${ruta}.${k}`, salida);
+    }
+  }
 }
 
 /** Lista de problemas encontrados (vacía si todo está bien). */

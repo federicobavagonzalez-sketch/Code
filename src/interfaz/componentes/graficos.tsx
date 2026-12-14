@@ -62,6 +62,8 @@ interface Comun {
   descripcion?: string;
   /** Valores enteros (personas, clientes): sin marcas con decimales. */
   enteros?: boolean;
+  /** El eje no arranca en cero (precios de acciones: importa cuánto se movió). */
+  sinCero?: boolean;
 }
 
 function Tabla({ etiquetas, series, formato, titulo }: { etiquetas: string[]; series: Serie[]; formato: (n: number) => string; titulo: string }) {
@@ -107,7 +109,7 @@ function Cabecera({ titulo, verTabla, setVerTabla, hayDatos }: { titulo: string;
   );
 }
 
-export function GraficoLineas({ titulo, etiquetas, series, formato, alto = 210, descripcion, enteros }: Comun & { series: Serie[] }) {
+export function GraficoLineas({ titulo, etiquetas, series, formato, alto = 210, descripcion, enteros, sinCero }: Comun & { series: Serie[] }) {
   const [verTabla, setVerTabla] = useState(false);
   const [hover, setHover] = useState<number | null>(null);
   const ref = useRef<SVGSVGElement>(null);
@@ -121,14 +123,14 @@ export function GraficoLineas({ titulo, etiquetas, series, formato, alto = 210, 
 
   const { marcas, y } = useMemo(() => {
     const vals = series.flatMap((s) => s.valores.filter((v): v is number => v != null && Number.isFinite(v)));
-    const min = Math.min(0, ...vals);
-    const max = Math.max(0, ...vals);
+    const min = sinCero && vals.length > 0 ? Math.min(...vals) : Math.min(0, ...vals);
+    const max = sinCero && vals.length > 0 ? Math.max(...vals) : Math.max(0, ...vals);
     const marcas = escalaLinda(min, max, 4, enteros ? 1 : 0);
     const lo = marcas[0];
     const hi = marcas[marcas.length - 1];
     const y = (v: number) => m.arr + altoUtil - ((v - lo) / (hi - lo || 1)) * altoUtil;
     return { marcas, y };
-  }, [series, altoUtil, m.arr, enteros]);
+  }, [series, altoUtil, m.arr, enteros, sinCero]);
 
   const x = (i: number) => m.izq + (n <= 1 ? anchoUtil / 2 : (i / (n - 1)) * anchoUtil);
   const hayDatos = n >= 2 && series.some((s) => s.valores.some((v) => v != null));

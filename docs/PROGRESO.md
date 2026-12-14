@@ -7,8 +7,8 @@
 | 0 | Plan, sin código | **Aprobada** (2026-12-09) |
 | 1 | Primer juego jugable (SaaS, aires, restaurante) | **Terminada** (2026-12-09); OK para seguir ("segui") |
 | 2 | Financiamiento completo | **Terminada** (2026-12-10) |
-| 3 | Más rubros (en 4 tandas: A, B, C, D) | **Tandas A y B terminadas** (2026-12-11 y 2026-12-13: 28 rubros jugables); tanda C en curso (41 rubros) |
-| 4 | Bolsa | Pendiente |
+| 3 | Más rubros (en 4 tandas: A, B, C, D) | **Tandas A y B terminadas** (2026-12-11 y 2026-12-13: 28 rubros jugables); tanda C con 41 rubros; su cierre (parte 6) y la tanda D, postergados el 2026-12-14 para terminar antes el resto del juego |
+| 4 | Bolsa | **En curso** (parte 1 hecha) |
 | 5 | Patrimonio y ranking | Pendiente |
 | 6 | Comprar y vender empresas | Pendiente |
 | 7 | Mundo, épocas y rubros de época | Pendiente |
@@ -623,6 +623,48 @@ publicidad), ahorrador 16, precio máximo 8, precio mínimo 3. Ninguna gana siem
   fondos); hoy el camino es licenciar a una farmacéutica antes de la fase III. Un socio local, más adelante.
 - **Ropa en Argentina** con hiperinflación casi nadie sobrevive; marcas chicas online en Argentina, lo mismo.
 - **Trasfondo gastronómico** con poca plata: no alcanza para abrir sin préstamo o socios (como en la realidad).
+
+## Fase 4 — Bolsa (en curso)
+
+Pedido del 2026-12-14: "seguí con lo otro, primero terminá el juego y después profundizá más en agregar rubros o
+detalles". Se posterga el cierre de la tanda C y la tanda D; van las fases 4 a 9.
+
+Plan (un commit por parte):
+1. **La bolsa del mundo**: empresas que cotizan en Buenos Aires y Nueva York, precios semanales con causas, índices,
+   resultados trimestrales, dividendos, quiebras y salidas nuevas; comprar y vender acciones con la plata personal.
+2. **Salir a bolsa**: requisitos, preparación (auditoría, directorio, contabilidad), bancos, roadshow, precio, primer
+   día, lock-up; listado directo y SPAC.
+3. **Vida en la bolsa**: precio semanal de tu empresa, resultados contra lo esperado, guidance, dividendos, recompra,
+   emisión, split, doble voto, activistas, deslistado y venta de acciones del fundador.
+4. Bots, calibración, guardado, pulido y cierre de la fase.
+
+### Parte 1 — la bolsa del mundo (2026-12-14)
+
+- **Datos** (`src/datos/bolsa.ts`): 10 sectores (múltiplos, crecimiento, margen, cuánto sufren el ciclo y las
+  tasas, volatilidad), 2 mercados (Bolsa de Buenos Aires: más volátil, cotiza con descuento por riesgo país,
+  comisión 0,6%; Bolsa de Nueva York: comisión 0,1%), impuestos para quien invierte según dónde vive, 18 empresas
+  argentinas y 42 estadounidenses inventadas, y piezas de nombres para salidas nuevas.
+- **Motor** (`src/motor/bolsa/`): cada empresa tiene ventas, crecimiento, margen y deuda; su **valor de fondo** sale
+  de un múltiplo de ganancia (sector × crecimiento × tasas × humor del mercado × descuento del país), o de ventas
+  cuando gana poco o pierde. El precio semanal tira hacia ese valor y suma sacudones del mercado, del sector y propios
+  (y caídas fuertes raras). Por mes: el crecimiento se acerca al del sector y frena con el tamaño, las que pierden
+  maduran, hay sucesos (ensayos de biotecnológicas, escándalos, pierden terreno, sorpresas), quiebras (pierde plata
+  con mucha deuda), splits y salidas nuevas. Por trimestre: resultados contra lo esperado mueven el precio (hasta
+  ±20%) y se pagan dividendos. Índices por país y por sector, ponderados por tamaño, base 1000.
+- **Tus acciones**: se compran y venden con tu plata personal (no la de tu empresa), con comisión, impacto de las
+  órdenes grandes, aviso al pasar el 5% y tope del 15% (más es comprar la empresa: fase 6). Al vender se paga
+  impuesto a la ganancia según dónde vivís y de dónde es la acción; los dividendos llegan con su impuesto. Tu
+  patrimonio suma la cartera. Sacarle ceros al peso ajusta precios, historial y costos.
+- **Calibración (30 años, varias semillas)**: Nueva York de 1000 a unos 10.000 (≈8% por año más dividendos);
+  Buenos Aires en dólares entre 5% y 8% por año con mucho más sacudón; 2 a 4 quiebras; precio sobre ganancia
+  mediano entre 9 y 25.
+- **Pantalla Bolsa**: índices de las dos bolsas con gráfico, tu cartera, ficha de cada empresa (métricas con su
+  "¿de dónde sale?", valor de fondo, último trimestre, gráfico de dos o diez años, comprar y vender con lo que
+  cuesta y lo que te queda), lista filtrable (bolsa, sector, orden) y tabla de sectores. En "Vos", la cartera entra
+  al patrimonio y al cuadro del mes.
+- **Guardado**: formato 18; las partidas viejas reciben la bolsa al migrar (`pruebas/partidas/v17/`).
+- **Tests**: `pruebas/motor/bolsa.test.ts` (caja personal que cuadra al comprar y vender, topes, diez años con
+  dividendos y precios que suben y bajan, cambio de moneda, migración).
 
 ## Fase 3 — Más rubros, tanda C (en curso)
 

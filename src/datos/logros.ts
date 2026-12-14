@@ -19,5 +19,6 @@ export const LOGROS: DatosLogro[] = [
   { id: 'milClientes', nombre: 'Mil clientes', descripcion: 'Mil empresas pagan por tu software.', variable: 'clientes', min: 1000, rubros: ['saas', 'licencias'] },
   { id: 'milSuscriptores', nombre: 'Mil suscriptores', descripcion: 'Mil personas pagan todos los meses por tu app.', variable: 'clientes', min: 1000, rubros: ['app'] },
   { id: 'cienMilSuscriptores', nombre: 'Cien mil suscriptores', descripcion: 'Cien mil personas pagan por tu app: una ciudad entera.', variable: 'clientes', min: 100_000, rubros: ['app'] },
+  { id: 'salirBolsa', nombre: 'Tocaste la campana', descripcion: 'Tu empresa sale a cotizar en la bolsa.', variable: 'cotiza', min: 1 },
   { id: 'millonarioUSD', nombre: 'Tu primer millón', descripcion: 'Tu patrimonio personal pasó el millón de dólares.', variable: 'patrimonioFundadorUSD', min: 1_000_000 },
 ];

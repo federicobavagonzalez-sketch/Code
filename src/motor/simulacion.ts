@@ -1,6 +1,9 @@
 // La simulación: crear una partida, fundar una empresa, aplicar tus decisiones y avanzar el
 // tiempo. Todo es determinista: con la misma semilla y las mismas decisiones, pasa lo mismo.
 
+import { cobrarDividendos, comprarAcciones, valorCartera, venderAcciones } from './bolsa/cartera';
+import { crearBolsa, semanaBolsa } from './bolsa/mercado';
+import { costosBolsaMes, semanaCotizada } from './bolsa/salida';
 import { LOGROS } from '../datos/logros';
 import { PAISES } from '../datos/paises';
 import { TRASFONDOS } from '../datos/trasfondos';
@@ -74,6 +77,7 @@ export function nuevaPartida(c: ConfigPartida): EstadoPartida {
     semana: 0,
     azar,
     mundo: crearMundo(azar.mundo),
+    bolsa: { empresas: [], indices: [] },
     fundador,
     empresas: [],
     noticias: [],
@@ -83,6 +87,7 @@ export function nuevaPartida(c: ConfigPartida): EstadoPartida {
     contador: 0,
     ajustes: [],
   };
+  p.bolsa = crearBolsa(p.mundo, azar.bolsa);
   agregarNoticias(p, [
     {
       tipo: 'empresa',
@@ -174,7 +179,7 @@ export const SEMANAS_COLCHON = 13;
 export function preverFundacion(p0: EstadoPartida, c: ConfigEmpresa): PrevisionFundacion {
   const invalida = validarEmpresa(p0, c);
   if (invalida) return { ok: false, motivo: invalida, inversion: 0, compromisos: 0, cajaInicial: 0, pasos: [], gastoSemanal: 0, semanasDeCaja: 0 };
-  const p = structuredClone(p0);
+  const p = clonarPartida(p0);
   let fundada: { empresa: Empresa; diario: string[] };
   try {
     fundada = fundarEmpresa(p, c);
@@ -315,7 +320,7 @@ export function preverFundacion(p0: EstadoPartida, c: ConfigEmpresa): PrevisionF
  * plata de sobra tampoco vende en el horizonte: ahí no hay una cifra honesta para dar.
  */
 function caidaDeCaja(p0: EstadoPartida, c: ConfigEmpresa, horizonte: number): Centavos | null {
-  const p = structuredClone(p0);
+  const p = clonarPartida(p0);
   let e: Empresa;
   try {
     e = fundarEmpresa(p, c).empresa;
@@ -438,6 +443,7 @@ export type Accion =
   | { tipo: 'cerrarEmpresa'; empresaId: string }
   | { tipo: 'responderEvento'; eventoId: string; opcionId: string }
   | { tipo: 'buscarTrabajo' }
+  | { tipo: 'bolsa'; operacion: 'comprar' | 'vender'; empresaId: string; acciones: number }
   | { tipo: 'dejarTrabajo' }
   | { tipo: 'familia'; empresaId: string; accion: Record<string, unknown> }
   | { tipo: 'financiamiento'; empresaId: string; accion: AccionFinanciamiento };
@@ -466,6 +472,10 @@ export function aplicarEnEstado(p: EstadoPartida, a: Accion): ResultadoAccion {
     const r = responderEvento(p, a.eventoId, a.opcionId, p.azar.eventos);
     if (r.sucesos && r.sucesos.length > 0) agregarNoticias(p, r.sucesos, ev?.empresaId ?? undefined);
     return { ok: r.ok, mensaje: r.mensaje };
+  }
+  if (a.tipo === 'bolsa') {
+    if (!esNumero(a.acciones)) return { ok: false, mensaje: 'Cantidad inválida.' };
+    return a.operacion === 'comprar' ? comprarAcciones(p, a.empresaId, a.acciones) : venderAcciones(p, a.empresaId, a.acciones);
   }
   if (a.tipo === 'buscarTrabajo') {
     if (empresasActivas(p).length > 0) return { ok: false, mensaje: 'Mientras manejás tu empresa no podés tener otro trabajo de tiempo completo.' };
@@ -651,9 +661,27 @@ function repartirDividendos(p: EstadoPartida, e: Empresa, monto: Centavos): Resu
   };
 }
 
+/**
+ * Copia la partida entera (el motor no toca el estado que recibe). Los historiales de precios de la bolsa son listas
+ * largas de números: se copian aparte con slice, que es mucho más rápido que la copia general.
+ */
+export function clonarPartida(p0: EstadoPartida): EstadoPartida {
+  const series = [...p0.bolsa.empresas, ...p0.bolsa.indices];
+  const guardados = series.map((x) => x.historial);
+  for (const x of series) x.historial = [];
+  try {
+    const p = structuredClone(p0);
+    const nuevas = [...p.bolsa.empresas, ...p.bolsa.indices];
+    nuevas.forEach((x, i) => { x.historial = guardados[i].slice(); });
+    return p;
+  } finally {
+    series.forEach((x, i) => { x.historial = guardados[i]; });
+  }
+}
+
 /** Aplica una decisión sobre una copia del estado (no toca el original). */
 export function aplicarAccion(p0: EstadoPartida, a: Accion): { estado: EstadoPartida; resultado: ResultadoAccion } {
-  const p = structuredClone(p0);
+  const p = clonarPartida(p0);
   const resultado = aplicarEnEstado(p, a);
   if (!resultado.ok) return { estado: p0, resultado };
   return { estado: p, resultado };
@@ -741,7 +769,8 @@ function variablesLogros(p: EstadoPartida, e: Empresa): Record<string, number> {
   const op = e.operacion;
   v.locales = op.tipo === 'gastronomia' || op.tipo === 'rapida' || op.tipo === 'super' || op.tipo === 'ropa' ? (op.locales as { estado: string }[]).filter((l) => l.estado === 'abierto').length : 0;
   const f = p.fundador;
-  v.patrimonioFundadorUSD = aUSD(p, f.pais, f.caja - f.deuda + patrimonioEnEmpresas(p));
+  v.patrimonioFundadorUSD = aUSD(p, f.pais, f.caja - f.deuda + patrimonioEnEmpresas(p) + valorCartera(p));
+  v.cotiza = e.financiamiento.cotizacion ? 1 : 0;
   return v;
 }
 
@@ -789,6 +818,9 @@ export function semanaEnEstado(p: EstadoPartida): Suceso[] {
   }
   const clima = avanzarClima(p.mundo, f, p.azar.mundo).filter((s) => !s.ciudadId || tuyas.has(s.ciudadId));
   const mundo = [...avanzarEconomia(p.mundo, f, p.azar.mundo), ...clima];
+  // La bolsa: precios de la semana y, a fin de trimestre, resultados y dividendos (los tuyos se cobran).
+  const bolsa = semanaBolsa(p.mundo, p.bolsa, f, p.azar.bolsa, new Set(p.fundador.cartera.map((x) => x.empresaId)));
+  mundo.push(...bolsa.sucesos, ...cobrarDividendos(p, bolsa.dividendos));
   agregarNoticias(p, mundo);
   todos.push(...mundo);
 
@@ -803,6 +835,7 @@ export function semanaEnEstado(p: EstadoPartida): Suceso[] {
     s.push(...semanaFinanciamiento(p, e));
     s.push(...semanaEventos(p, e, p.azar.eventos));
     if (f.esFinDeMes) {
+      costosBolsaMes(p, e);
       s.push(...fam.cierreMes(p, e, p.azar.competidores));
       s.push(...cierreMensualFinanzas(p, e));
       if (f.esFinDeAnio) {
@@ -818,6 +851,7 @@ export function semanaEnEstado(p: EstadoPartida): Suceso[] {
       s.push(...alertasMensuales(e));
     }
     s.push(...semanaDirectorio(p, e, f.esFinDeTrimestre));
+    s.push(...semanaCotizada(p, e, f.esFinDeMes, f.esFinDeTrimestre));
     if (e.estado === 'operando' && debeQuebrar(e)) s.push(...cerrarOQuebrar(p, e, true));
     agregarNoticias(p, s, e.id);
     todos.push(...s);
@@ -826,7 +860,7 @@ export function semanaEnEstado(p: EstadoPartida): Suceso[] {
   if (f.esFinDeMes) {
     for (const e of p.empresas) {
       if (e.estado !== 'sinVos') continue;
-      const s = mesExterna(p, e);
+      const s = [...mesExterna(p, e), ...semanaCotizada(p, e, true, f.esFinDeTrimestre)];
       agregarNoticias(p, s, e.id);
       todos.push(...s);
     }
@@ -837,7 +871,7 @@ export function semanaEnEstado(p: EstadoPartida): Suceso[] {
   todos.push(...vencidos);
 
   if (f.esFinDeMes) {
-    const personales = [...cierreMesFundador(p, patrimonioEnEmpresas(p)), ...revisarLogros(p)];
+    const personales = [...cierreMesFundador(p, patrimonioEnEmpresas(p) + valorCartera(p)), ...revisarLogros(p)];
     agregarNoticias(p, personales);
     todos.push(...personales);
     // Con el mes ya cerrado en todos los libros, si algún país le saca ceros a su moneda, es ahora.
@@ -851,7 +885,7 @@ export function semanaEnEstado(p: EstadoPartida): Suceso[] {
 
 /** Avanza una semana sobre una copia del estado, aplicando antes tus decisiones. */
 export function avanzarSemana(p0: EstadoPartida, acciones: Accion[] = []): { estado: EstadoPartida; sucesos: Suceso[]; resultados: ResultadoAccion[] } {
-  const p = structuredClone(p0);
+  const p = clonarPartida(p0);
   const resultados = acciones.map((a) => aplicarEnEstado(p, a));
   const sucesos = semanaEnEstado(p);
   return { estado: p, sucesos, resultados };
@@ -862,7 +896,7 @@ export function avanzarSemana(p0: EstadoPartida, acciones: Accion[] = []): { est
  * (un evento urgente, una alerta grave) y devuelve cuántas semanas avanzó.
  */
 export function avanzar(p0: EstadoPartida, semanas: number, frenar = true): { estado: EstadoPartida; sucesos: Suceso[]; semanas: number } {
-  const p = structuredClone(p0);
+  const p = clonarPartida(p0);
   const sucesos: Suceso[] = [];
   let n = 0;
   while (n < semanas) {
@@ -881,7 +915,7 @@ export function textoSemana(p: EstadoPartida): string {
 /** Resumen de los movimientos de tu bolsillo (para el control de "plata que no sale de la nada"). */
 export function controlFundador(p: EstadoPartida): Centavos {
   const m = p.fundador.mes;
-  return m.cajaInicial + m.sueldoNeto + m.dividendosNetos - m.costoDeVida - m.intereses + m.otros - p.fundador.caja;
+  return m.cajaInicial + m.sueldoNeto + m.dividendosNetos - m.costoDeVida - m.intereses + m.otros + (m.inversiones ?? 0) - p.fundador.caja;
 }
 
 export { area, marcaVigente, mesesDeCaja, movimientosVacios, totalAcciones, valuacion };

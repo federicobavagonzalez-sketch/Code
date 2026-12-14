@@ -125,6 +125,17 @@ const movil = process.argv[4] === 'movil';
   await nav(movil ? 'Operación' : { saas: 'Producto', licencias: 'Sistema y ventas', app: 'App y tienda', climatizacion: 'Agenda', restaurante: 'Salón', alarmas: 'Abonados', comidaRapida: 'Locales', supermercado: 'Sucursales', ropa: 'Locales y colección', marcaOnline: 'Tienda y embudo', electrodomesticos: 'Planta', indumentaria: 'Planta', medicamentos: 'Pipeline', dispositivos: 'Pipeline', consultora: 'Proyectos', agencia: 'Proyectos', aMedida: 'Proyectos', centroMedico: 'Centro de salud', laboratorio: 'Laboratorio', financiera: 'Cartera y riesgo', pagos: 'Cobros', banco: 'Banco', compraventa: 'Categorías y vendedores', delivery: 'Ciudades y pedidos', computadoras: 'Productos y fábricas', electronica: 'Productos y fábricas', desarrolladora: 'Terrenos y proyectos', constructora: 'Licitaciones y obras', hotel: 'Hotel y temporada', agenciaViajes: 'Paquetes y cupos', colegio: 'Colegio y año lectivo', cursosOnline: 'Catálogo de cursos', cargas: 'Flota y rutas', paqueteria: 'Centro, zonas y camionetas', aerolinea: 'Flota y rutas aéreas', videojuegos: 'Juegos y estudio', cine: 'Proyectos y estrenos', noticias: 'Redacción y audiencia', petroleo: 'Pozos y producción', solar: 'Parques y proyectos', baterias: 'Baterías y proyectos' }[rubro]);
   await shot('09-operacion');
   if (rubro === 'alarmas') { await page.getByRole('radio', { name: '50%' }).click().catch(()=>{}); await shot('09b-operacion'); }
+  // La bolsa: elegir una empresa, comprar algunas acciones y ver la cartera.
+  await nav('Bolsa');
+  await shot('09d-bolsa');
+  await page.locator('.tabla-bolsa tr.fila-click').nth(2).click();
+  await page.waitForTimeout(300);
+  await shot('09e-bolsa-ficha');
+  await page.locator('.ficha-bolsa input').first().fill('10').catch(() => {});
+  await page.getByRole('button', { name: 'Comprar', exact: true }).click().catch(() => {});
+  await page.waitForTimeout(300);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await shot('09f-bolsa-cartera');
   if (process.env.SOLO_OPERACION) { console.log('ERRORES:', errores.length ? errores.join('\n') : 'ninguno'); await page.locator('.escena, canvas').first().screenshot({ path: `${SAL}/${rubro}-${pais}${movil ? '-movil' : ''}-09c-escena.png` }).catch(() => {}); await browser.close(); return; }
   await nav('Finanzas');
   await shot('10-finanzas');

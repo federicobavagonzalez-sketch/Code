@@ -6,6 +6,7 @@ import { semanasHastaFinDeMes, textoFecha } from '../../motor/nucleo/calendario'
 import { formatoMonedaCorto } from '../../motor/nucleo/dinero';
 import { useJuego, type Pantalla } from '../juego';
 import { Ajustes } from './Ajustes';
+import { Bolsa } from './Bolsa';
 import { Equipo } from './Equipo';
 import { Finanzas } from './Finanzas';
 import { Financiamiento } from './Financiamiento';
@@ -38,6 +39,7 @@ export function Juego() {
     { id: 'ventas', nombre: 'Marketing y competencia', icono: '📣', conEmpresa: true },
     { id: 'finanzas', nombre: 'Finanzas', icono: '💰', conEmpresa: true },
     { id: 'financiamiento', nombre: 'Inversores y socios', icono: '📈', conEmpresa: true },
+    { id: 'bolsa', nombre: 'Bolsa', icono: '📊' },
     { id: 'noticias', nombre: 'Noticias y decisiones', icono: '📰' },
     { id: 'vos', nombre: 'Vos', icono: '🙂' },
     { id: 'ajustes', nombre: 'Guardar y ajustes', icono: '💾' },
@@ -101,6 +103,7 @@ export function Juego() {
         {pantalla === 'finanzas' && e && <Finanzas />}
         {pantalla === 'financiamiento' && e && <Financiamiento />}
         {pantalla === 'noticias' && <Noticias />}
+        {pantalla === 'bolsa' && <Bolsa />}
         {pantalla === 'vos' && <Vos />}
         {pantalla === 'ajustes' && <Ajustes />}
         {!e && ['operacion', 'equipo', 'ventas', 'finanzas', 'financiamiento'].includes(pantalla) && <Resumen />}

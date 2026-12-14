@@ -23,6 +23,10 @@ Lo central: **cada rubro se siente distinto de verdad** (pantallas, precios, cos
   delivery, computadoras, electrónica, desarrolladora y constructora). **Tanda C en curso**: parte 1 (turismo: hotel
   y agencia de viajes), parte 2 (educación: colegio y cursos online) y parte 3 (logística: cargas, paquetería y
   aerolínea), parte 4 (medios: videojuegos, cine y series, noticias) y parte 5 (energía: petróleo y gas, parque solar, baterías) hechas, **41 rubros jugables**; sigue la parte 6 (escenas, bots de 30 años con 41 rubros, calibración y cierre de la tanda). Plan y avance en `docs/PROGRESO.md`.
+- **2026-12-14: "seguí con lo otro, primero terminá el juego y después profundizá más en agregar rubros o detalles".**
+  Se posterga el cierre de la tanda C (parte 6) y la tanda D: ahora van las fases 4 a 9 (bolsa, patrimonio y ranking,
+  comprar y vender empresas, mundo, vida y legado, pulido). Con el juego completo se vuelve a rubros y detalles.
+- **Fase 4 — bolsa: en curso.** Plan y avance en `docs/PROGRESO.md`.
 - Países: Argentina y Estados Unidos. Época: solo el presente (2026). Una empresa a la vez que manejás
   (si el directorio te echa, seguís de accionista y podés fundar otra).
 

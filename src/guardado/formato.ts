@@ -4,8 +4,9 @@
 
 import { TRASFONDOS } from '../datos/trasfondos';
 import { extrasFase2 } from '../motor/financiamiento/capital';
-import { crearAzar } from '../motor/nucleo/azar';
-import { VERSION_FORMATO, type EstadoPartida } from '../motor/tipos';
+import { crearBolsa } from '../motor/bolsa/mercado';
+import { crearAzar, type EstadoAzar } from '../motor/nucleo/azar';
+import { VERSION_FORMATO, type EstadoMundo, type EstadoPartida } from '../motor/tipos';
 
 export class ErrorGuardado extends Error {}
 
@@ -192,6 +193,15 @@ export const MIGRACIONES: Record<number, (x: Objeto) => Objeto> = {
     }
     return x;
   },
+  // 17 → 18 (Fase 4, bolsa): la bolsa del mundo, su azar y tu cartera de acciones.
+  17: (x) => {
+    const az = x.azar as Record<string, EstadoAzar> | undefined;
+    if (az && !az.bolsa) az.bolsa = crearAzar(`${String(x.semilla)}::bolsa`);
+    if (!x.bolsa && az) x.bolsa = crearBolsa(x.mundo as EstadoMundo, az.bolsa, typeof x.semana === 'number' ? x.semana : 0);
+    const f = x.fundador as Objeto | undefined;
+    if (f && !Array.isArray(f.cartera)) f.cartera = [];
+    return x;
+  },
 };
 
 export function migrar(datos: Record<string, unknown>, hasta = VERSION_FORMATO, migraciones = MIGRACIONES): Record<string, unknown> {
@@ -210,7 +220,7 @@ export function migrar(datos: Record<string, unknown>, hasta = VERSION_FORMATO, 
 
 function validar(x: Record<string, unknown>): EstadoPartida {
   if (x.formato !== 'capitalist') throw new ErrorGuardado('El archivo no es una partida de Capitalist.');
-  const requeridos = ['semilla', 'semana', 'azar', 'mundo', 'fundador', 'empresas', 'noticias', 'pendientes', 'logros'];
+  const requeridos = ['semilla', 'semana', 'azar', 'mundo', 'bolsa', 'fundador', 'empresas', 'noticias', 'pendientes', 'logros'];
   for (const k of requeridos) if (!(k in x)) throw new ErrorGuardado(`La partida está incompleta (falta "${k}").`);
   if (typeof x.semana !== 'number' || !Number.isFinite(x.semana)) throw new ErrorGuardado('La partida está dañada (semana inválida).');
   return x as unknown as EstadoPartida;

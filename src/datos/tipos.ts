@@ -2575,3 +2575,123 @@ export interface DatosRubroEnergia extends DatosRubroBase {
   mercadoUSD: number;
   calidadCompetidores: [number, number];
 }
+
+// ---------------- Bolsa (Fase 4) ----------------
+
+export type SectorBolsaId = 'tecnologia' | 'consumo' | 'industria' | 'salud' | 'finanzas' | 'energia' | 'inmobiliario' | 'servicios' | 'transporte' | 'medios';
+
+export interface DatosSectorBolsa {
+  id: SectorBolsaId;
+  nombre: string;
+  descripcion: string;
+  /** Familias de rubros del juego que cotizan en este sector. */
+  familias: FamiliaId[];
+  /** Cuántas veces su ganancia anual se paga normalmente por una empresa del sector (precio sobre ganancia). */
+  multiploGanancia: number;
+  /** Para las que todavía no ganan plata: cuántas veces sus ventas anuales. */
+  multiploVentas: number;
+  /** Crecimiento anual de largo plazo de las ventas (sin inflación). */
+  crecimiento: number;
+  /** Margen neto normal (ganancia sobre ventas). */
+  margen: number;
+  /** Cuánto le pega el ciclo económico (1 = promedio). */
+  ciclo: number;
+  /** Cuánto le pegan las tasas de interés altas (1 = promedio). */
+  tasas: number;
+  /** Movimiento propio semanal típico de una acción del sector (desvío). */
+  volatilidad: number;
+}
+
+export interface DatosMercadoBolsa {
+  pais: PaisId;
+  nombre: string;
+  indice: string;
+  /** Movimiento semanal típico del mercado entero (desvío). */
+  volatilidad: number;
+  /** Cuánto paga el mercado por una ganancia respecto de EE. UU. (riesgo país). */
+  descuento: number;
+  /** Comisión del agente de bolsa (parte de lo operado). */
+  comision: number;
+  /** Impuestos para una persona que vive en este país: ganancia al vender acciones locales y de afuera, y dividendos. */
+  impuestos: { gananciaLocal: number; gananciaAfuera: number; dividendos: number };
+}
+
+export interface DatosEmpresaPublica {
+  id: string;
+  nombre: string;
+  ticker: string;
+  pais: PaisId;
+  rubro: RubroId;
+  descripcion: string;
+  /** Ventas del último año, en millones de dólares. */
+  ventasUSD: number;
+  /** Crecimiento anual de las ventas que espera el mercado (sin inflación). */
+  crecimiento: number;
+  /** Ganancia neta sobre ventas (negativa si pierde plata). */
+  margen: number;
+  /** Deuda sobre ventas anuales. */
+  deuda: number;
+  /** Parte de la ganancia que reparte como dividendos. */
+  reparto: number;
+  /** Precio de la acción al empezar, en dólares. */
+  precioUSD: number;
+}
+
+// ---------------- Salir a bolsa (Fase 4) ----------------
+
+/** Lo que pide cada bolsa para que una empresa salga a cotizar, y lo que cuesta. */
+export interface DatosSalidaBolsa {
+  pais: PaisId;
+  /** Ventas mínimas del último año (dólares). */
+  ventasMinUSD: number;
+  /** Valor mínimo que tiene que tener la empresa (dólares). */
+  valorMinUSD: number;
+  /** Biotecnología: se puede salir sin ventas si el candidato más avanzado llegó a esta etapa (0 a 1) y el pipeline vale al menos esto (dólares). */
+  biotec: { madurez: number; pipelineUSD: number };
+  /** Preparación: balances auditados, director de finanzas con experiencia, directores independientes y controles internos. */
+  auditoria: { semanas: number; costoUSD: number };
+  finanzas: { semanas: number; sueldoAnualUSD: number };
+  independientes: { cantidad: number; semanas: number; costoAnualUSD: number };
+  controles: { semanas: number; costoUSD: number };
+  /** Abogados, prospecto y tasas del organismo que controla la bolsa; y cuánto tarda en aprobarlo. */
+  legalesUSD: number;
+  semanasRegulador: number;
+  /** Lo que cuesta por año ser una empresa que cotiza (auditoría, bolsa, relación con inversores, seguros de directores). */
+  costoAnualUSD: number;
+  /** Semanas que vos y los inversores de antes no pueden vender después de salir. */
+  lockUpSemanas: number;
+  /** Los bancos fijan el rango de precio con este descuento sobre lo que creen que vale (para que el primer día suba). */
+  descuentoRango: number;
+  /** Existen el listado directo y la fusión con una SPAC en esta bolsa. */
+  listadoDirecto: boolean;
+  spac: boolean;
+  /** Listado directo: ventas mínimas (sin bancos, la empresa tiene que ser conocida). */
+  directoVentasMinUSD: number;
+  directoCostoUSD: number;
+}
+
+export interface DatosBancoColocador {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  /** En qué bolsas coloca acciones. */
+  paises: PaisId[];
+  /** Comisión sobre lo que se vende. */
+  comision: number;
+  /** Cuánto mejora el interés de los inversores (sus clientes y sus analistas). */
+  demanda: number;
+  /** Colocación mínima que acepta (dólares). */
+  minimoUSD: number;
+}
+
+export interface DatosSpac {
+  id: string;
+  nombre: string;
+  patrocinador: string;
+  /** Plata que tiene guardada para la fusión (dólares). */
+  cajaUSD: number;
+  /** Parte de la empresa nueva que se queda el patrocinador por armar la SPAC. */
+  promote: number;
+  /** Sectores que busca (vacío = cualquiera). */
+  sectores: SectorBolsaId[];
+}
