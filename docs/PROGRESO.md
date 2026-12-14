@@ -9,7 +9,7 @@
 | 2 | Financiamiento completo | **Terminada** (2026-12-10) |
 | 3 | Más rubros (en 4 tandas: A, B, C, D) | **Tandas A y B terminadas** (2026-12-11 y 2026-12-13: 28 rubros jugables); tanda C con 41 rubros; su cierre (parte 6) y la tanda D, postergados el 2026-12-14 para terminar antes el resto del juego |
 | 4 | Bolsa | **Terminada** (2026-12-14) |
-| 5 | Patrimonio y ranking | **En curso** (desde el 2026-12-14): partes 1 y 2 hechas |
+| 5 | Patrimonio y ranking | **En curso** (desde el 2026-12-14): partes 1 a 3 hechas |
 | 6 | Comprar y vender empresas | Pendiente |
 | 7 | Mundo, épocas y rubros de época | Pendiente |
 | 8 | Vida y legado | Pendiente |
@@ -630,10 +630,36 @@ Plan (un commit por parte):
 
 1. **Patrimonio e inversiones simples** — hecha.
 2. **Lujos** — hecha.
-3. **Los 100 magnates inventados y el ranking**: cada uno con su historia, sus empresas y su fortuna que se mueve con la bolsa y la economía; tu puesto.
+3. **Los 100 magnates inventados y el ranking** — hecha.
 4. **Inversor ángel y fondo propio**: poner plata en startups de otros (con su riesgo) y armar tu propio fondo con plata de terceros.
 5. **Holding con gerentes**: tener varias empresas a la vez, dejando a un gerente a cargo de las que no manejás.
 6. **Bots, calibración y cierre de la fase**.
+
+### Parte 3 — los magnates y el ranking (2026-12-14)
+
+- **112 magnates inventados** en `src/datos/magnates.ts` (100 de EE. UU. y 12 de la Argentina), con nombre, edad,
+  personalidad (visionario, tiburón, conservador, apostador, heredero tranquilo), historia (fundó, heredó, compró o es
+  cofundador) y de dónde sale su plata: partes de empresas de la bolsa del juego, empresas privadas de un rubro,
+  inversiones diversificadas y deudas. El 1 arranca con unos US$ 280 mil millones y el 100 con unos US$ 10 mil millones
+  (en escala parecida a la real). Los argentinos más ricos (US$ 2 a 7 mil millones) quedan debajo del 100.
+- **Sus fortunas se mueven solas cada mes**: las acciones que tienen siguen el precio de la bolsa (si vos comprás o
+  vendés, mueve lo mismo que ellos), las privadas siguen el índice de su sector (las argentinas, al índice argentino en
+  dólares), lo diversificado sigue al índice de su país. Gastan, pagan intereses, venden partes (y bajan el precio),
+  compran empresas, los apostadores se endeudan y a veces quiebran.
+- **Mueren** según la edad (tabla aproximada) y **heredan** sus hijos o hijas, con 25% de impuesto a la herencia en
+  EE. UU.; aparecen **fortunas nuevas** (más cuando el software está de moda). En 30 años de prueba el 1 termina entre
+  US$ 0,5 y 1,4 billones y el 100 entre 17 y 28 mil millones; unas 40 fortunas nuevas, algunas quiebras.
+- **Pantalla nueva "Ranking"** (🏆): puesto, cambio desde el mes pasado, nombre, edad, país, fortuna, fuente principal y
+  rubro; tu fila resaltada, cuánto te falta para entrar o para pasar al de arriba, tu mejor puesto; filtros por país y
+  rubro (con filtro se ven también los de abajo del 100, como los argentinos). Tocando un nombre se abre su **ficha**:
+  historia, personalidad, de dónde sale su fortuna (y si podés comprar sus acciones), deudas, gráfico trimestral y lo
+  último que le pasó.
+- Noticias: nuevo número 1, muertes y herencias, grandes ventas (si están entre los 30 primeros), cuando entrás o salís
+  del ranking y cuando subís 5 puestos o más. Logros nuevos: entrar al top 100, al top 10 y ser el número 1.
+- El cambio de moneda argentino no mueve las fortunas en dólares. Formato de partida 20; las partidas viejas
+  (`pruebas/partidas/v19/`) reciben los magnates al cargarse.
+- Tests: `pruebas/motor/magnates.test.ts` (creación y orden, entrar al ranking, muertes y herencias, cambio de moneda,
+  guardado y migración).
 
 ### Parte 2 — lujos (2026-12-14)
 

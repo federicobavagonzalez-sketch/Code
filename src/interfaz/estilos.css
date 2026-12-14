@@ -507,3 +507,10 @@ tr.elegida td { background: var(--acento-suave); }
 .aviso-bolsa { border-left: 4px solid var(--peligro); }
 .grilla-bolsa-decisiones { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
 .grilla-bolsa-decisiones select { max-width: 100%; }
+
+/* Ranking de magnates */
+.tabla tr.clic { cursor: pointer; }
+.tabla tr.clic:hover td { background: var(--superficie-2); }
+.tabla tr.fila-tuya td { background: color-mix(in srgb, var(--acento) 14%, transparent); font-weight: 650; }
+@media (min-width: 641px) { .solo-movil { display: none; } }
+@media (max-width: 640px) { .solo-compu { display: none; } .tabla-ranking td, .tabla-ranking th { padding-left: 6px; padding-right: 6px; } }

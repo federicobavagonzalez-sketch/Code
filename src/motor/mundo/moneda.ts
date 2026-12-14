@@ -57,6 +57,7 @@ export function cambiarMoneda(p: EstadoPartida, pais: PaisId, factor: number): v
   for (const e of p.empresas) if (e.pais === pais) cambiarEmpresa(p, e, factor);
   if (p.fundador.pais === pais) cambiarFundador(p, factor);
   cambiarBonos(p, pais, factor);
+  if (p.magnates) p.magnates.ref.tc[pais] /= factor;
   cambiarBolsa(p, pais, factor);
   const moneda = PAISES[pais].moneda;
   for (const a of p.ajustes) if (a.moneda === moneda) a.monto = r(a.monto, factor);

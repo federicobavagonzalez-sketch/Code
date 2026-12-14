@@ -2706,3 +2706,22 @@ export interface DatosSpac {
   /** Sectores que busca (vacío = cualquiera). */
   sectores: SectorBolsaId[];
 }
+
+// ---------------- Magnates (Fase 5) ----------------
+
+export type PersonalidadMagnate = 'visionario' | 'tiburon' | 'conservador' | 'apostador' | 'constructor';
+
+export interface DatosMagnate {
+  id: string;
+  nombre: string;
+  edad: number;
+  pais: PaisId;
+  personalidad: PersonalidadMagnate;
+  origen: 'fundador' | 'heredero' | 'comprador' | 'inversor';
+  historia: string;
+  /** Una parte de una empresa de la bolsa, o una empresa privada (valor en millones de dólares de 2026). */
+  empresas: ({ bolsa: string; parte: number } | { privada: string; rubro: RubroId; valorUSD: number })[];
+  /** Acciones de muchas empresas, bonos y efectivo (millones de dólares). */
+  diversificadoUSD: number;
+  deudaUSD: number;
+}

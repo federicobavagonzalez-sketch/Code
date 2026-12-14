@@ -5,6 +5,7 @@
 import { TRASFONDOS } from '../datos/trasfondos';
 import { extrasFase2 } from '../motor/financiamiento/capital';
 import { crearBolsa } from '../motor/bolsa/mercado';
+import { crearMagnates } from '../motor/magnates/magnates';
 import { crearAzar, type EstadoAzar } from '../motor/nucleo/azar';
 import { VERSION_FORMATO, type EstadoMundo, type EstadoPartida } from '../motor/tipos';
 
@@ -210,6 +211,12 @@ export const MIGRACIONES: Record<number, (x: Objeto) => Objeto> = {
     if (f && !Array.isArray(f.inversiones)) f.inversiones = [];
     return x;
   },
+  // 19 → 20 (Fase 5, ranking): el azar de los magnates (los magnates se crean al cerrar el primer mes).
+  19: (x) => {
+    const az = x.azar as Record<string, EstadoAzar> | undefined;
+    if (az && !az.magnates) az.magnates = crearAzar(`${String(x.semilla)}::magnates`);
+    return x;
+  },
 };
 
 export function migrar(datos: Record<string, unknown>, hasta = VERSION_FORMATO, migraciones = MIGRACIONES): Record<string, unknown> {
@@ -246,7 +253,10 @@ export function deserializar(texto: string): EstadoPartida {
     throw new ErrorGuardado('El archivo no se puede leer: no es una partida o está dañado.');
   }
   if (!x || typeof x !== 'object' || Array.isArray(x)) throw new ErrorGuardado('El archivo no es una partida de Capitalist.');
-  return validar(migrar(x as Record<string, unknown>));
+  const p = validar(migrar(x as Record<string, unknown>));
+  // Las partidas de antes de la fase 5 no tenían magnates: se crean al cargar, con el mundo de ese momento.
+  if (!p.magnates) crearMagnates(p);
+  return p;
 }
 
 // ---------------- Compresión (para archivos y para copiar como texto) ----------------

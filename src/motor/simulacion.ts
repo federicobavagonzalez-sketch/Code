@@ -18,6 +18,7 @@ import {
   venderInversion,
 } from './patrimonio/inversiones';
 import { comprarLujo, mesLujos, venderLujo } from './patrimonio/lujos';
+import { crearMagnates, mesMagnates } from './magnates/magnates';
 import { crearBolsa, semanaBolsa } from './bolsa/mercado';
 import { dividendoCotizada, semanaVidaBolsa } from './bolsa/cotizada';
 import { costosBolsaMes, semanaCotizada } from './bolsa/salida';
@@ -104,6 +105,7 @@ export function nuevaPartida(c: ConfigPartida): EstadoPartida {
     ajustes: [],
   };
   p.bolsa = crearBolsa(p.mundo, azar.bolsa);
+  crearMagnates(p);
   agregarNoticias(p, [
     {
       tipo: 'empresa',
@@ -827,19 +829,25 @@ function variablesLogros(p: EstadoPartida, e: Empresa): Record<string, number> {
   v.sucursales = e.operacion.tipo === 'hogar' ? e.operacion.sucursales.filter((s) => s.estado === 'operando').length : 0;
   const op = e.operacion;
   v.locales = op.tipo === 'gastronomia' || op.tipo === 'rapida' || op.tipo === 'super' || op.tipo === 'ropa' ? (op.locales as { estado: string }[]).filter((l) => l.estado === 'abierto').length : 0;
-  const f = p.fundador;
-  v.patrimonioFundadorUSD = aUSD(p, f.pais, patrimonioNeto(p));
   v.cotiza = e.financiamiento.cotizacion ? 1 : 0;
   return v;
 }
 
+/** Variables personales de los logros (valen aunque no tengas empresa). */
+function variablesPersonales(p: EstadoPartida): Record<string, number> {
+  const puesto = p.magnates?.tuPuesto ?? null;
+  return { patrimonioFundadorUSD: aUSD(p, p.fundador.pais, patrimonioNeto(p)), rankingInvertido: puesto === null ? 0 : 101 - puesto };
+}
+
 function revisarLogros(p: EstadoPartida): Suceso[] {
   const sucesos: Suceso[] = [];
-  for (const e of empresasActivas(p)) {
-    const v = variablesLogros(p, e);
+  const personales = variablesPersonales(p);
+  const fuentes: { v: Record<string, number>; rubro: string | null }[] = empresasActivas(p).map((e) => ({ v: { ...variablesLogros(p, e), ...personales }, rubro: e.rubro }));
+  if (fuentes.length === 0) fuentes.push({ v: personales, rubro: null });
+  for (const { v, rubro } of fuentes) {
     for (const l of LOGROS) {
       if (p.logros.some((x) => x.id === l.id)) continue;
-      if (l.rubros && !l.rubros.includes(e.rubro)) continue;
+      if (l.rubros && (!rubro || !l.rubros.includes(rubro as RubroId))) continue;
       if ((v[l.variable] ?? 0) >= l.min) {
         p.logros.push({ id: l.id, semana: p.semana });
         sucesos.push({ tipo: 'logro', titulo: `Logro: ${l.nombre}`, texto: l.descripcion, frena: false });
@@ -935,7 +943,7 @@ export function semanaEnEstado(p: EstadoPartida): Suceso[] {
   todos.push(...patrimonio);
 
   if (f.esFinDeMes) {
-    const personales = [...mesPatrimonio(p, p.azar.patrimonio), ...mesLujos(p, p.azar.patrimonio, f.esFinDeAnio, () => patrimonioNeto(p)), ...cierreMesFundador(p, () => patrimonioNeto(p)), ...revisarLogros(p)];
+    const personales = [...mesPatrimonio(p, p.azar.patrimonio), ...mesLujos(p, p.azar.patrimonio, f.esFinDeAnio, () => patrimonioNeto(p)), ...mesMagnates(p, p.azar.magnates, () => patrimonioNeto(p), f.esFinDeTrimestre), ...cierreMesFundador(p, () => patrimonioNeto(p)), ...revisarLogros(p)];
     agregarNoticias(p, personales);
     todos.push(...personales);
     // Con el mes ya cerrado en todos los libros, si algún país le saca ceros a su moneda, es ahora.

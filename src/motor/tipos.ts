@@ -4,11 +4,11 @@
 import type { EstadoAzar, FlujoAzar } from './nucleo/azar';
 import type { Centavos } from './nucleo/dinero';
 import type { CierreMensual, Libro } from './contabilidad/libro';
-import type { ClienteServicio, CobroServicio, EtapaRonda, FamiliaId, Habilidad, HorarioSalud, Instrumento, NivelServicio, PagadorId, PaisId, RubroId, SectorBolsaId, Segmento } from '../datos/tipos';
+import type { ClienteServicio, CobroServicio, EtapaRonda, FamiliaId, Habilidad, HorarioSalud, Instrumento, NivelServicio, PagadorId, PaisId, PersonalidadMagnate, RubroId, SectorBolsaId, Segmento } from '../datos/tipos';
 
 export type { ClienteServicio, CobroServicio, EtapaRonda, FamiliaId, Habilidad, Instrumento, NivelServicio, PaisId, RubroId, Segmento };
 
-export const VERSION_FORMATO = 19;
+export const VERSION_FORMATO = 20;
 
 // ---------------- Mundo ----------------
 
@@ -3352,6 +3352,46 @@ export interface EstadoBolsa {
   oro?: { precioUSD: number; historial: { semana: number; precio: number }[] };
 }
 
+// ---------------- Magnates y ranking (Fase 5) ----------------
+
+/** Montos de los magnates en millones de dólares de hoy. */
+export type TenenciaMagnate =
+  | { tipo: 'bolsa'; empresaId: string; parte: number }
+  | { tipo: 'privada'; id: string; nombre: string; rubro: RubroId; sector: SectorBolsaId; valorUSD: number };
+
+export interface Magnate {
+  id: string;
+  nombre: string;
+  pais: PaisId;
+  /** Año en que nació. */
+  nacimiento: number;
+  personalidad: PersonalidadMagnate;
+  origen: 'fundador' | 'heredero' | 'comprador' | 'inversor';
+  historia: string;
+  empresas: TenenciaMagnate[];
+  diversificadoUSD: number;
+  deudaUSD: number;
+  estado: 'activo' | 'quebrado' | 'murio';
+  puesto: number | null;
+  puestoAnterior: number | null;
+  /** Fortuna (millones de dólares) a fin de cada trimestre, desde la semana `desde`. */
+  historial: number[];
+  desde: number;
+  /** Lo que le fue pasando (compras, ventas, herencias). */
+  vida: { semana: number; texto: string }[];
+  /** Relación con vos (0 a 100). */
+  relacion: number;
+}
+
+export interface EstadoMagnates {
+  lista: Magnate[];
+  /** Valores de los índices y del dólar en la última actualización (para mover las fortunas). */
+  ref: { indices: Record<string, number>; tc: Record<PaisId, number> };
+  tuPuesto: number | null;
+  tuPuestoAnterior: number | null;
+  mejorPuesto: number | null;
+}
+
 export interface EstadoPartida {
   formato: 'capitalist';
   version: number;
@@ -3361,6 +3401,8 @@ export interface EstadoPartida {
   azar: Record<FlujoAzar, EstadoAzar>;
   mundo: EstadoMundo;
   bolsa: EstadoBolsa;
+  /** Los magnates del mundo y el ranking (Fase 5). */
+  magnates?: EstadoMagnates;
   fundador: Fundador;
   empresas: Empresa[];
   noticias: Noticia[];
