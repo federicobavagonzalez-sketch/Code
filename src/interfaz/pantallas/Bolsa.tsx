@@ -192,7 +192,9 @@ function TarjetaIndice({ nombre, historial, anioInicio, semana, bajada }: { nomb
 function Ficha({ e, cerrar }: { e: EmpresaPublica; cerrar: () => void }) {
   const { partida: p, hacer } = useJuego();
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), [e.id]);
+  useEffect(() => {
+    ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [e.id]);
   const [plazo, setPlazo] = useState<'2' | '10'>('2');
   const [cantidad, setCantidad] = useState(10);
   const f = p.fundador;

@@ -8,7 +8,7 @@ import type { Empresa, EstadoPartida, Suceso } from '../motor/tipos';
 import type { MonedaId } from '../motor/nucleo/dinero';
 import { guardarPartida, nuevoIdGuardado } from '../guardado/almacen';
 
-export type Pantalla = 'resumen' | 'operacion' | 'equipo' | 'ventas' | 'finanzas' | 'financiamiento' | 'bolsa' | 'patrimonio' | 'holding' | 'startups' | 'ranking' | 'noticias' | 'vos' | 'ajustes';
+export type Pantalla = 'resumen' | 'operacion' | 'equipo' | 'ventas' | 'finanzas' | 'financiamiento' | 'bolsa' | 'patrimonio' | 'holding' | 'mercado' | 'startups' | 'ranking' | 'noticias' | 'vos' | 'ajustes';
 
 export interface Aviso {
   id: number;

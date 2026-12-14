@@ -145,7 +145,9 @@ function FichaMagnate({ m, puesto, cerrar }: { m: Magnate; puesto: number | null
   const { partida: p } = useJuego();
   const pers = TEXTO_PERSONALIDAD[m.personalidad];
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), [m.id]);
+  useEffect(() => {
+    ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [m.id]);
   const total = fortuna(p, m);
   const etiquetas = m.historial.map((_, i) => etiquetaMes(fecha(m.desde + i * 13, p.anioInicio)));
   return (

@@ -59,6 +59,20 @@ export function cambiarMoneda(p: EstadoPartida, pais: PaisId, factor: number): v
   cambiarBonos(p, pais, factor);
   if (p.magnates) p.magnates.ref.tc[pais] /= factor;
   cambiarBolsa(p, pais, factor);
+  for (const x of p.mercadoEmpresas?.privadas ?? []) {
+    if (x.pais !== pais) continue;
+    x.ventas = r(x.ventas, factor);
+    x.deuda = r(x.deuda, factor);
+    x.caja = r(x.caja, factor);
+    for (const h of x.historial) {
+      h.valor = r(h.valor, factor);
+      h.ventas = r(h.ventas, factor);
+    }
+  }
+  for (const v of p.mercadoEmpresas?.revisiones ?? []) {
+    const x = p.mercadoEmpresas!.privadas.find((y) => y.id === v.empresaId);
+    if (x && x.pais === pais) v.costo = r(v.costo, factor);
+  }
   const moneda = PAISES[pais].moneda;
   for (const a of p.ajustes) if (a.moneda === moneda) a.monto = r(a.monto, factor);
 }

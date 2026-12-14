@@ -19,6 +19,7 @@ import {
 } from './patrimonio/inversiones';
 import { comprarLujo, mesLujos, venderLujo } from './patrimonio/lujos';
 import { crearMagnates, mesMagnates } from './magnates/magnates';
+import { crearMercadoEmpresas, mesMercadoEmpresas } from './adquisiciones/mercado';
 import { aportarHolding, cambiarGerente, cambiarRumbo, delegarEmpresa, mesHolding, venderDelHolding, type RumboGerencia } from './empresa/holding';
 import { cambiarAutomatico, invertirConFondo, invertirEnStartup, levantarFondo, mesStartups, semanaStartups, sembrarStartups, venderStartup } from './patrimonio/startups';
 import { crearBolsa, semanaBolsa } from './bolsa/mercado';
@@ -109,6 +110,7 @@ export function nuevaPartida(c: ConfigPartida): EstadoPartida {
   p.bolsa = crearBolsa(p.mundo, azar.bolsa);
   crearMagnates(p);
   sembrarStartups(p, p.azar.startups);
+  crearMercadoEmpresas(p, p.azar.adquisiciones);
   agregarNoticias(p, [
     {
       tipo: 'empresa',
@@ -995,7 +997,7 @@ export function semanaEnEstado(p: EstadoPartida): Suceso[] {
   todos.push(...patrimonio);
 
   if (f.esFinDeMes) {
-    const personales = [...mesPatrimonio(p, p.azar.patrimonio), ...mesLujos(p, p.azar.patrimonio, f.esFinDeAnio, () => patrimonioNeto(p)), ...mesStartups(p, p.azar.startups), ...mesMagnates(p, p.azar.magnates, () => patrimonioNeto(p), f.esFinDeTrimestre), ...cierreMesFundador(p, () => patrimonioNeto(p)), ...revisarLogros(p)];
+    const personales = [...mesPatrimonio(p, p.azar.patrimonio), ...mesLujos(p, p.azar.patrimonio, f.esFinDeAnio, () => patrimonioNeto(p)), ...mesStartups(p, p.azar.startups), ...mesMagnates(p, p.azar.magnates, () => patrimonioNeto(p), f.esFinDeTrimestre), ...mesMercadoEmpresas(p, p.azar.adquisiciones, f.esFinDeTrimestre), ...cierreMesFundador(p, () => patrimonioNeto(p)), ...revisarLogros(p)];
     agregarNoticias(p, personales);
     todos.push(...personales);
     // Con el mes ya cerrado en todos los libros, si algún país le saca ceros a su moneda, es ahora.

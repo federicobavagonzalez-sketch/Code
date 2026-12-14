@@ -10,7 +10,7 @@
 | 3 | Más rubros (en 4 tandas: A, B, C, D) | **Tandas A y B terminadas** (2026-12-11 y 2026-12-13: 28 rubros jugables); tanda C con 41 rubros; su cierre (parte 6) y la tanda D, postergados el 2026-12-14 para terminar antes el resto del juego |
 | 4 | Bolsa | **Terminada** (2026-12-14) |
 | 5 | Patrimonio y ranking | **Terminada** (2026-12-14) |
-| 6 | Comprar y vender empresas | Pendiente |
+| 6 | Comprar y vender empresas | **En curso**: parte 1 (mercado de empresas) hecha |
 | 7 | Mundo, épocas y rubros de época | Pendiente |
 | 8 | Vida y legado | Pendiente |
 | 9 | Pulido y publicación | Pendiente |
@@ -623,6 +623,47 @@ publicidad), ahorrador 16, precio máximo 8, precio mínimo 3. Ninguna gana siem
   fondos); hoy el camino es licenciar a una farmacéutica antes de la fase III. Un socio local, más adelante.
 - **Ropa en Argentina** con hiperinflación casi nadie sobrevive; marcas chicas online en Argentina, lo mismo.
 - **Trasfondo gastronómico** con poca plata: no alcanza para abrir sin préstamo o socios (como en la realidad).
+
+## Fase 6 — Comprar y vender empresas (en curso)
+
+### Plan
+
+1. **Mercado de empresas**: empresas privadas inventadas en los dos países (con dueños, gente clave, deuda y
+   problemas escondidos), que viven mes a mes; buscador por país, rubro, tamaño, crecimiento, rentabilidad y precio
+   (también las de la bolsa) y ficha de cada una con lo que vale y su "¿de dónde sale?".
+2. **Compra amistosa**: oferta con prima, negociación según el tipo de dueño, due diligence que descubre problemas,
+   forma de pago (caja, deuda tipo LBO, earn-out); la empresa comprada entra al holding con gerente o pasa a ser la
+   tuya; comprar un competidor e integrarlo.
+3. **Compra hostil, integración y fusiones**: aviso al pasar el 5%, oferta pública, defensas (doble voto, píldora,
+   comprador amigo); sinergias y choque de culturas.
+4. **Que te compren a vos**: ofertas de magnates y empresas (total, parcial, solo el equipo), ofertas hostiles si
+   cotizás; waterfall e impuestos; pagar con acciones propias o comprar en sociedad.
+5. **Bots, calibración y cierre**.
+
+### Parte 1 — mercado de empresas (2026-12-14)
+
+- `src/datos/mercadoEmpresas.ts` (solo datos): cuántas empresas privadas hay por país (70 en EE. UU., 50 en la
+  Argentina), cada cuánto nace una, tamaños (ventas de US$ 400 mil a 600 M en EE. UU.; de 150 mil a 180 M en la
+  Argentina), tipos de dueño (familia, su fundador, un fondo, un magnate de los 100) con su apego, cargos clave,
+  problemas escondidos (deuda, juicio, cliente que se va, números inflados) con su probabilidad, due diligence y
+  prima base.
+- `src/motor/adquisiciones/mercado.ts`: crea el mercado (muchas más chicas que grandes; margen y crecimiento según
+  el sector de la bolsa; deuda de hasta unas 3 veces lo que ganan, más si el dueño es un fondo), lo hace vivir una
+  vez por mes (crecimiento y margen que vuelven a su nivel con ruido y el ciclo del país; cuanto más grande, más le
+  cuesta crecer; caja que sale de lo que gana después de impuestos e inversiones, intereses, pago de deuda y reparto
+  a los dueños; las que pierden plata sin caja pueden cerrar; algunas salen del mercado y nacen otras, con la
+  cantidad estable) y calcula lo que vale cada una con sus pasos: ganancia (dos tercios del EBITDA) × múltiplo del
+  sector (crecimiento, tasas, ánimo, riesgo país) × 0,75 por ser privada + caja − deuda; si pierde plata, por sus
+  ventas con mucho descuento. Los problemas escondidos no cuentan en ese valor.
+- Pantalla **Comprar empresas** (🛒): buscador con filtros y tabla (en el celular, ventas y crecimiento bajo el
+  nombre), ficha con valor y "¿de dónde sale?", ventas, EBITDA, deuda y caja, dueños, gente clave, "lo que no se ve"
+  y gráfico de lo que vale. Las de la bolsa se pueden incluir y abren la pantalla de Bolsa.
+- Formato de guardado 22 (azar propio `adquisiciones`; las partidas viejas crean su mercado al cargar); el cambio
+  de moneda argentino también escala estas empresas. Partidas de ejemplo regeneradas (las viejas en `v21/`).
+- Arreglo de paso: las fichas de Bolsa, Ranking y esta pantalla dejaban la pantalla en blanco al salir con la ficha
+  abierta en el Chromium nuevo (el desplazamiento suave ahora devuelve algo y React lo tomaba como limpieza).
+- Tests: `pruebas/motor/mercadoEmpresas.test.ts` (creación, semilla, años de vida con cantidad estable, buscador,
+  cambio de moneda, guardar y cargar).
 
 ## Fase 5 — Patrimonio y ranking (terminada el 2026-12-14)
 

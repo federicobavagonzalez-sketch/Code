@@ -15,6 +15,7 @@ import { Operacion, nombreOperacion } from './Operacion';
 import { Patrimonio } from './Patrimonio';
 import { Ranking } from './Ranking';
 import { Holding } from './Holding';
+import { Mercado } from './Mercado';
 import { Startups } from './Startups';
 import { Resumen } from './Resumen';
 import { Ventas } from './Ventas';
@@ -46,6 +47,7 @@ export function Juego() {
     { id: 'bolsa', nombre: 'Bolsa', icono: '📊' },
     { id: 'patrimonio', nombre: 'Patrimonio', icono: '💼' },
     { id: 'holding', nombre: 'Holding', icono: '🏢' },
+    { id: 'mercado', nombre: 'Comprar empresas', icono: '🛒' },
     { id: 'startups', nombre: 'Startups', icono: '🚀' },
     { id: 'ranking', nombre: 'Ranking', icono: '🏆' },
     { id: 'noticias', nombre: 'Noticias y decisiones', icono: '📰' },
@@ -114,6 +116,7 @@ export function Juego() {
         {pantalla === 'bolsa' && <Bolsa />}
         {pantalla === 'patrimonio' && <Patrimonio />}
         {pantalla === 'holding' && <Holding />}
+        {pantalla === 'mercado' && <Mercado />}
         {pantalla === 'startups' && <Startups />}
         {pantalla === 'ranking' && <Ranking />}
         {pantalla === 'vos' && <Vos />}

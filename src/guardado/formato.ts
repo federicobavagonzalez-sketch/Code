@@ -6,6 +6,7 @@ import { TRASFONDOS } from '../datos/trasfondos';
 import { extrasFase2 } from '../motor/financiamiento/capital';
 import { crearBolsa } from '../motor/bolsa/mercado';
 import { crearMagnates } from '../motor/magnates/magnates';
+import { crearMercadoEmpresas } from '../motor/adquisiciones/mercado';
 import { sembrarStartups } from '../motor/patrimonio/startups';
 import { crearAzar, type EstadoAzar } from '../motor/nucleo/azar';
 import { VERSION_FORMATO, type EstadoMundo, type EstadoPartida } from '../motor/tipos';
@@ -223,6 +224,12 @@ export const MIGRACIONES: Record<number, (x: Objeto) => Objeto> = {
     if (az && !az.startups) az.startups = crearAzar(`${String(x.semilla)}::startups`);
     return x;
   },
+  // 21 → 22 (Fase 6, comprar empresas): el azar del mercado de empresas (las empresas privadas se crean al cargar).
+  21: (x) => {
+    const az = x.azar as Record<string, EstadoAzar> | undefined;
+    if (az && !az.adquisiciones) az.adquisiciones = crearAzar(`${String(x.semilla)}::adquisiciones`);
+    return x;
+  },
 };
 
 export function migrar(datos: Record<string, unknown>, hasta = VERSION_FORMATO, migraciones = MIGRACIONES): Record<string, unknown> {
@@ -263,6 +270,7 @@ export function deserializar(texto: string): EstadoPartida {
   // Las partidas de antes de la fase 5 no tenían magnates: se crean al cargar, con el mundo de ese momento.
   if (!p.magnates) crearMagnates(p);
   if (!p.startups) sembrarStartups(p, p.azar.startups);
+  if (!p.mercadoEmpresas) crearMercadoEmpresas(p, p.azar.adquisiciones);
   return p;
 }
 

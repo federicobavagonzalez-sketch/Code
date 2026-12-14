@@ -8,7 +8,7 @@ import type { ClienteServicio, CobroServicio, EtapaRonda, FamiliaId, Habilidad, 
 
 export type { ClienteServicio, CobroServicio, EtapaRonda, FamiliaId, Habilidad, Instrumento, NivelServicio, PaisId, RubroId, Segmento };
 
-export const VERSION_FORMATO = 21;
+export const VERSION_FORMATO = 22;
 
 // ---------------- Mundo ----------------
 
@@ -3527,6 +3527,61 @@ export interface EstadoStartups {
   resultados: { startupId: string; nombre: string; semana: number; costoUSD: number; cobradoUSD: number; como: 'cerro' | 'vendida' | 'bolsa' | 'vendiste' }[];
 }
 
+// ---------------- Mercado de empresas (Fase 6) ----------------
+
+export type TipoDuenioPrivada = 'familia' | 'fundador' | 'fondo' | 'magnate';
+export type TipoProblemaOculto = 'deuda' | 'juicio' | 'cliente' | 'contable';
+
+export interface ProblemaOculto {
+  tipo: TipoProblemaOculto;
+  /** Qué tan grave (fracción de las ventas de un año; en "contable", puntos de margen). */
+  gravedad: number;
+  /** Ya lo sabés (por la due diligence o porque explotó). */
+  conocido: boolean;
+}
+
+export interface PersonaClave {
+  nombre: string;
+  cargo: string;
+  /** Cuánto pesa en la empresa (0..1): si se va, se pierde algo de eso. */
+  peso: number;
+}
+
+/** Una empresa privada del mundo (no la manejás vos): se simula una vez por mes con pocos números. */
+export interface EmpresaPrivada {
+  id: string;
+  nombre: string;
+  pais: PaisId;
+  rubro: RubroId;
+  sector: SectorBolsaId;
+  anioFundacion: number;
+  duenio: { tipo: TipoDuenioPrivada; nombre: string; magnateId?: string };
+  /** Ventas anuales al ritmo de hoy, en la moneda del país. */
+  ventas: Centavos;
+  crecimiento: number;
+  crecimientoBase: number;
+  /** Margen que muestra (EBITDA sobre ventas). */
+  margen: number;
+  margenBase: number;
+  deuda: Centavos;
+  caja: Centavos;
+  empleados: number;
+  gente: PersonaClave[];
+  problemas: ProblemaOculto[];
+  estado: 'activa' | 'cerrada' | 'comprada';
+  /** Si la compraste: el id de la empresa en tu holding. */
+  empresaId?: string;
+  /** Valor estimado a fin de cada trimestre (moneda del país). */
+  historial: { semana: number; valor: Centavos; ventas: Centavos }[];
+  semanaFin?: number;
+}
+
+export interface EstadoMercadoEmpresas {
+  privadas: EmpresaPrivada[];
+  /** Due diligence en curso o terminadas (por empresa). */
+  revisiones: { empresaId: string; desde: number; hasta: number; costo: Centavos }[];
+}
+
 export interface EstadoPartida {
   formato: 'capitalist';
   version: number;
@@ -3540,6 +3595,8 @@ export interface EstadoPartida {
   magnates?: EstadoMagnates;
   /** Startups del mundo, tus inversiones de ángel y tu fondo (Fase 5). */
   startups?: EstadoStartups;
+  /** Empresas privadas del mundo que se pueden comprar, y tus compras en curso (Fase 6). */
+  mercadoEmpresas?: EstadoMercadoEmpresas;
   fundador: Fundador;
   empresas: Empresa[];
   noticias: Noticia[];

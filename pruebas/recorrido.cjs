@@ -22,7 +22,7 @@ const movil = process.argv[4] === 'movil';
   const page = await ctx.newPage();
   const errores = [];
   page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errores.push(`[${m.type()}] ${m.text()}`); });
-  page.on('pageerror', (e) => errores.push(`[pageerror] ${e.message}`));
+  page.on('pageerror', (e) => errores.push(`[pageerror] ${e.message} ${process.env.PILA ? e.stack : ""}`));
   page.on('dialog', (d) => d.accept());
   await page.goto(`http://localhost:${process.env.PUERTO || 4173}/`);
   const shot = async (n) => page.screenshot({ path: `${SAL}/${rubro}-${pais}${movil ? '-movil' : ''}-${n}.png`, fullPage: true });
@@ -136,6 +136,13 @@ const movil = process.argv[4] === 'movil';
   await page.waitForTimeout(300);
   await page.evaluate(() => window.scrollTo(0, 0));
   await shot('09f-bolsa-cartera');
+  // Comprar empresas: el buscador y la ficha de una privada.
+  await nav('Comprar empresas');
+  await shot('09g-mercado');
+  await page.locator('.tabla-mercado tr.fila-click').nth(3).click().catch(() => {});
+  await page.waitForTimeout(400);
+  await shot('09h-mercado-ficha');
+  if (process.env.SOLO_MERCADO) { console.log('ERRORES:', errores.length ? errores.join('\n') : 'ninguno'); await browser.close(); return; }
   if (process.env.SOLO_OPERACION) { console.log('ERRORES:', errores.length ? errores.join('\n') : 'ninguno'); await page.locator('.escena, canvas').first().screenshot({ path: `${SAL}/${rubro}-${pais}${movil ? '-movil' : ''}-09c-escena.png` }).catch(() => {}); await browser.close(); return; }
   await nav('Finanzas');
   await shot('10-finanzas');

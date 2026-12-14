@@ -482,13 +482,17 @@ tr.elegida td { background: var(--acento-suave); }
 .tarjeta-interna { border: 1px solid var(--borde); border-radius: 10px; padding: 12px 14px; background: var(--pagina); }
 .tarjeta-interna h3 { margin: 0; }
 .ficha-bolsa { border: 2px solid var(--acento); scroll-margin-top: 80px; }
-.tabla-bolsa td { vertical-align: top; }
+.tabla-bolsa td, .tabla-mercado td { vertical-align: top; }
 @media (max-width: 640px) {
   .tabla-bolsa th:nth-child(4), .tabla-bolsa td:nth-child(4),
   .tabla-bolsa th:nth-child(5), .tabla-bolsa td:nth-child(5),
   .tabla-bolsa th:nth-child(6), .tabla-bolsa td:nth-child(6),
   .tabla-bolsa th:nth-child(7), .tabla-bolsa td:nth-child(7) { display: none; }
   .tabla-bolsa td:first-child { min-width: 130px; }
+  .tabla-mercado th:nth-child(2), .tabla-mercado td:nth-child(2),
+  .tabla-mercado th:nth-child(3), .tabla-mercado td:nth-child(3),
+  .tabla-mercado th:nth-child(4), .tabla-mercado td:nth-child(4) { display: none; }
+  .tabla-mercado td:first-child { min-width: 0; }
   .tabla-sectores .descripcion-sector { display: none; }
   .ficha-bolsa .metricas { grid-template-columns: 1fr 1fr; }
 }
