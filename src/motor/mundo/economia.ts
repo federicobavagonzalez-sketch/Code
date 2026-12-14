@@ -8,6 +8,7 @@ import { entre, normal, sucede, type EstadoAzar } from '../nucleo/azar';
 import type { Fecha } from '../nucleo/calendario';
 import { formatoNumero, formatoPorcentaje } from '../nucleo/dinero';
 import type { EstadoMundo, EstadoPais, FaseCiclo, Suceso } from '../tipos';
+import { cierreMensualHistorico, faseHistorica, hitosDelMes, humorTecnologiaHistorico, siguiendoHistoria } from './historia';
 
 const OBJETIVO_CICLO: Record<FaseCiclo, number> = {
   crecimiento: 0.35,
@@ -75,8 +76,27 @@ export function crearMundo(az: EstadoAzar): EstadoMundo {
 /** Avanza la economía una semana. Cambios grandes (inflación, tasas) se recalculan a fin de mes. */
 export function avanzarEconomia(mundo: EstadoMundo, f: Fecha, az: EstadoAzar): Suceso[] {
   const sucesos: Suceso[] = [];
+  // Al llegar al presente, la historia se termina y la economía sigue sola.
+  if (mundo.historia && f.anio > mundo.historia.hasta) {
+    delete mundo.historia;
+    for (const p of Object.values(mundo.paises)) {
+      p.semanasEnFase = 0;
+      p.duracionFase = duracionFase(p.fase, PAISES[p.id], az);
+    }
+    sucesos.push({ tipo: 'mundo', titulo: 'Llegaste al presente', texto: 'Desde acá, la economía ya no sigue la historia: nadie sabe qué viene.', frena: false });
+  }
+  const historia = siguiendoHistoria(mundo, f);
+  if (historia && f.semanaDelMes === 0) sucesos.push(...hitosDelMes(mundo, f));
   for (const p of Object.values(mundo.paises)) {
     const d = PAISES[p.id];
+    if (historia) {
+      semanaHistorica(p, d, f, az, sucesos);
+      if (f.esFinDeMes) {
+        cierreMensualHistorico(mundo, p.id, f);
+        sucesos.push(...cierreMensualPais(p, d, f, az, mundo.paises.US.indicePrecios, true));
+      }
+      continue;
+    }
     // Ciclo: se mueve suave hacia el objetivo de la fase.
     p.semanasEnFase++;
     const objetivo = OBJETIVO_CICLO[p.fase] * (p.fase === 'recesion' ? Math.sqrt(d.volatilidad) : 1);
@@ -108,12 +128,36 @@ export function avanzarEconomia(mundo: EstadoMundo, f: Fecha, az: EstadoAzar): S
   }
   // Humor del mercado para software: oscila con más fuerza (euforias y sequías).
   const us = mundo.paises.US;
-  mundo.humorSoftware += (1 + 0.5 * us.ciclo - mundo.humorSoftware) * 0.02 + normal(az) * 0.025;
+  const objetivoHumor = historia ? humorTecnologiaHistorico(f.anio, f.mes) : 1 + 0.5 * us.ciclo;
+  mundo.humorSoftware += (objetivoHumor - mundo.humorSoftware) * (historia ? 0.06 : 0.02) + normal(az) * 0.025;
   mundo.humorSoftware = Math.max(0.35, Math.min(2.2, mundo.humorSoftware));
   return sucesos;
 }
 
-function cierreMensualPais(p: EstadoPais, d: DatosPais, f: Fecha, az: EstadoAzar, indiceUS: number): Suceso[] {
+/** Una semana de un país siguiendo la historia: la fase del ciclo sale de las recesiones fechadas. */
+function semanaHistorica(p: EstadoPais, d: DatosPais, f: Fecha, az: EstadoAzar, sucesos: Suceso[]): void {
+  const h = faseHistorica(p.id, f.anio, f.mes);
+  if (h.fase !== p.fase) {
+    p.fase = h.fase;
+    p.semanasEnFase = 0;
+    if (h.recesion) sucesos.push({ tipo: 'mundo', titulo: h.recesion.titulo, texto: h.recesion.texto, frena: false });
+    else if (h.fase === 'recuperacion') sucesos.push({ tipo: 'mundo', titulo: `${d.nombre}: la economía empieza a recuperarse`, texto: 'Lo peor de la recesión parece haber pasado. La demanda vuelve de a poco.', frena: false });
+  } else p.semanasEnFase++;
+  p.duracionFase = p.semanasEnFase + 52;
+  const objetivo = Math.max(-1, OBJETIVO_CICLO[p.fase] * (p.fase === 'recesion' ? Math.sqrt(d.volatilidad) * h.fuerza : 1));
+  p.ciclo += (objetivo - p.ciclo) * 0.06 + normal(az) * 0.01 * d.volatilidad;
+  p.ciclo = Math.max(-1, Math.min(1, p.ciclo));
+}
+
+function cierreMensualPais(p: EstadoPais, d: DatosPais, f: Fecha, az: EstadoAzar, indiceUS: number, historico = false): Suceso[] {
+  const sucesos: Suceso[] = [];
+  if (!historico) sucesos.push(...cierreMensualAleatorio(p, d, az, indiceUS));
+  cierreMensualComun(p, d, f, az);
+  return sucesos;
+}
+
+/** Inflación, tasas y dólar cuando la economía sigue sola (sin historia). */
+function cierreMensualAleatorio(p: EstadoPais, d: DatosPais, az: EstadoAzar, indiceUS: number): Suceso[] {
   const sucesos: Suceso[] = [];
   const vol = d.volatilidad;
   // Inflación: vuelve despacio a su nivel de largo plazo, baja en recesión, con ruido.
@@ -161,6 +205,12 @@ function cierreMensualPais(p: EstadoPais, d: DatosPais, f: Fecha, az: EstadoAzar
     }
   }
 
+  return sucesos;
+}
+
+/** Lo que pasa todos los meses, con historia o sin ella: ánimo de los inversores, alimentos e historial. */
+function cierreMensualComun(p: EstadoPais, d: DatosPais, f: Fecha, az: EstadoAzar): void {
+  const vol = d.volatilidad;
   // Ánimo de los inversores: sigue al ciclo, con ruido.
   p.humorInversor += (1 + 0.35 * p.ciclo - p.humorInversor) * 0.08 + normal(az) * 0.03;
   p.humorInversor = Math.max(0.4, Math.min(1.8, p.humorInversor));
@@ -171,7 +221,6 @@ function cierreMensualPais(p: EstadoPais, d: DatosPais, f: Fecha, az: EstadoAzar
 
   p.historial.push({ semana: f.semanaAbsoluta, inflacion: p.inflacionAnual, tipoDeCambio: p.tipoDeCambio, tasa: p.tasaBase, ciclo: p.ciclo });
   if (p.historial.length > 600) p.historial.splice(0, p.historial.length - 600);
-  return sucesos;
 }
 
 /** Clima por ciudad: anomalía de temperatura con memoria y olas de calor en verano. */

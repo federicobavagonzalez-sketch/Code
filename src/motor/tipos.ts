@@ -23,6 +23,10 @@ export interface EstadoPais {
   tipoDeCambio: number;
   /** Por cuánto se dividió la moneda en los cambios de moneda (1 = nunca; 1000 = se le sacaron 3 ceros). */
   escalaMoneda?: number;
+  /** Índice de precios al empezar la partida (1 si empezaste en el presente; menos si empezaste antes). */
+  indiceInicio?: number;
+  /** Nombre de la moneda vigente (cambia con los cambios de moneda históricos). */
+  nombreMoneda?: string;
   tasaBase: number;
   /** Actividad económica: −1 recesión fuerte, 0 normal, +1 auge. */
   ciclo: number;
@@ -42,6 +46,8 @@ export interface EstadoMundo {
   humorSoftware: number;
   /** Clima por ciudad: anomalía de temperatura (desvíos) y ola de calor en curso (semanas). */
   clima: Record<string, { anomalia: number; olaDeCalor: number }>;
+  /** Si la economía sigue la historia aproximada: hasta qué año (después sigue aleatoria). */
+  historia?: { hasta: number };
 }
 
 // ---------------- Personas ----------------

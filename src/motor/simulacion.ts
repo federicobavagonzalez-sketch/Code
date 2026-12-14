@@ -69,6 +69,8 @@ import { marcaVigente, mesesDeCaja, valuacion } from './empresa/valuacion';
 import { cierreMesFundador, crearFundador, movimientosVacios, trabajoPosible } from './fundador';
 import { avanzarClima, avanzarEconomia, crearMundo } from './mundo/economia';
 import { revisarCambioDeMoneda } from './mundo/moneda';
+import { aplicarEpoca } from './mundo/historia';
+import { EPOCAS } from '../datos/epocas';
 import { crearFlujos } from './nucleo/azar';
 import { textoFecha } from './nucleo/calendario';
 import { formatoMoneda, formatoNumero, formatoPorcentaje, redondear, type Centavos } from './nucleo/dinero';
@@ -86,21 +88,37 @@ export interface ConfigPartida {
   pais: PaisId;
   trasfondo: string;
   edad?: number;
+  /** Año en que empieza la partida (una de las épocas; si falta, el presente). */
+  anio?: number;
+  /** Si la economía sigue la historia aproximada hasta el presente (si falta, sí) o es aleatoria desde el principio. */
+  historia?: boolean;
 }
 
 export function nuevaPartida(c: ConfigPartida): EstadoPartida {
   if (!PAISES[c.pais]) throw new Error('País desconocido');
   if (!TRASFONDOS.some((t) => t.id === c.trasfondo)) throw new Error('Trasfondo desconocido');
+  const anio = c.anio ?? ANIO_INICIO;
+  if (!EPOCAS.some((x) => x.anio === anio)) throw new Error('Época desconocida');
   const azar = crearFlujos(c.semilla);
   const fundador = crearFundador(c.nombre, c.pais, c.trasfondo, c.edad);
+  const mundo = crearMundo(azar.mundo);
+  aplicarEpoca(mundo, anio, c.historia ?? true);
+  // Los ahorros y las deudas del trasfondo están en plata de 2026: se llevan a los precios de la época.
+  const indice = mundo.paises[c.pais].indicePrecios;
+  if (indice !== 1) {
+    fundador.caja = redondear(fundador.caja * indice);
+    fundador.deuda = redondear(fundador.deuda * indice);
+    fundador.mes = movimientosVacios(fundador.caja);
+    fundador.mesAnterior = movimientosVacios(fundador.caja);
+  }
   const p: EstadoPartida = {
     formato: 'capitalist',
     version: VERSION_FORMATO,
     semilla: c.semilla,
-    anioInicio: ANIO_INICIO,
+    anioInicio: anio,
     semana: 0,
     azar,
-    mundo: crearMundo(azar.mundo),
+    mundo,
     bolsa: { empresas: [], indices: [] },
     fundador,
     empresas: [],

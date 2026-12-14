@@ -11,7 +11,7 @@
 | 4 | Bolsa | **Terminada** (2026-12-14) |
 | 5 | Patrimonio y ranking | **Terminada** (2026-12-14) |
 | 6 | Comprar y vender empresas | **En curso**: partes 1 a 4 hechas (mercado, compra amistosa, hostil, integración y fusiones, que te compren a vos); falta cierre con bots |
-| 7 | Mundo, épocas y rubros de época | Pendiente |
+| 7 | Mundo, épocas y rubros de época | **En curso**: parte 1 hecha (épocas e historia económica) |
 | 8 | Vida y legado | Pendiente |
 | 9 | Pulido y publicación | Pendiente |
 
@@ -623,6 +623,50 @@ publicidad), ahorrador 16, precio máximo 8, precio mínimo 3. Ninguna gana siem
   fondos); hoy el camino es licenciar a una farmacéutica antes de la fase III. Un socio local, más adelante.
 - **Ropa en Argentina** con hiperinflación casi nadie sobrevive; marcas chicas online en Argentina, lo mismo.
 - **Trasfondo gastronómico** con poca plata: no alcanza para abrir sin préstamo o socios (como en la realidad).
+
+## Fase 7 — Mundo: épocas, tecnologías, ciclos y expansión (en curso)
+
+### Plan
+
+1. **Épocas e historia económica**: empezar en 1980, 1990, 2000, 2010 o hoy; la economía sigue la historia aproximada (o es al azar).
+2. **Tecnologías por época**: internet, celulares, smartphones, nube, redes, autos eléctricos, IA. Habilitan rubros (la columna "Existe" de `RUBROS.md`), cambian la adopción y los costos, y a veces vuelven viejo un producto.
+3. **Rubros de época**: videoclub, casa de fotos y venta por catálogo (con su final cuando llega la tecnología que los mata).
+4. **Ciclo mundial y burbujas**: crisis que se contagian entre países, burbujas por rubro que se inflan y explotan, cambios de regulación.
+5. **Expansión**: vender afuera (rubros digitales) y abrir filial en el otro país; más países como destino, con datos aproximados.
+6. **Diario, bots, calibración y cierre.**
+
+Decisión (2026-12-14): **se funda en Argentina o en EE. UU.**; los otros países llegan como destinos de expansión con datos
+más simples. Motivo: cada país de fundación necesita sueldos de 120 puestos, sociedades, ciudades, bolsa, inversores y
+magnates propios, y hay casi 300 lugares del motor que distinguen AR de EE. UU. Sumar 18 países completos costaría
+varias fases; como destinos de expansión alcanza con mercado, precios, impuestos y riesgo.
+
+Simplificación declarada: la población, los hogares y las empresas de cada país son los de hoy en todas las épocas (en
+1980 la Argentina tenía 28 millones de habitantes y EE. UU. 227). La diferencia entre épocas sale de los precios, la
+economía y, desde la parte 2, de las tecnologías.
+
+### Parte 1 — épocas e historia económica (2026-12-14)
+
+- **Datos** (`src/datos/epocas.ts`): las 5 épocas; índice de precios de EE. UU. año por año; para cada país, inflación,
+  tasa y clima de inversión en tecnología por año, el dólar oficial argentino mes a mes en los saltos (1981, 1989, 2002,
+  2015, 2018, 2019, 2023), los cambios de moneda (peso argentino en 1983, austral en 1985, peso en 1992), las
+  recesiones fechadas con su fuerza y hitos para el diario (Malvinas, Plan Austral, hiperinflación, Bonex,
+  convertibilidad, corralito, cepo, lunes negro, punto com, 2008, pandemia…). "Qué tan caro está el país en dólares"
+  en cada año de inicio (la Argentina de 1980 y de la convertibilidad, cara; la de 1990, muy barata).
+- **Motor** (`src/motor/mundo/historia.ts`): `aplicarEpoca` lleva el mundo al año elegido (precios = valores de 2026 ×
+  índice de la época, dólar, inflación, tasas, clima de inversión); los ahorros y deudas del fundador se llevan a esa
+  plata. Con historia, cada semana la fase del ciclo sale de las recesiones fechadas y cada mes la inflación, la tasa y
+  el dólar salen de la tabla; los cambios de moneda llegan en su fecha (y la moneda cambia de nombre). La tasa argentina
+  es la "nominal anual" que se usa en el país (12 × la tasa de un mes), así la hiperinflación no da intereses absurdos.
+  Al pasar 2026, la historia se termina ("Llegaste al presente") y la economía sigue aleatoria, como antes.
+- **Empezar hoy no cambia nada**: mismos números y el mismo azar que antes (las partidas guardadas siguen igual).
+- **Pantallas**: en "¿Quién sos?" se elige la época y si la economía sigue la historia o es al azar; los montos del
+  trasfondo se muestran en plata de esa época (y en australes si empezás en 1990). En "Vos", la moneda vigente y si
+  la economía sigue la historia.
+- **Tests** (`pruebas/motor/epocas.test.ts`, 6): empezar hoy no cambia; 1990 con precios y tasas de esa época; el
+  dólar histórico respeta los cambios de moneda; de 1990 a 1993 llegan la convertibilidad y el peso nuevo (dólar a 1);
+  al llegar al presente sigue sola; al azar desde 2000 no hay corralito.
+- Recorrido de 1980 a 2028 sin empresa: los tres cambios de moneda, la hiperinflación (4.900% en 1989), el uno a uno,
+  la salida de 2002 y el dólar de 2026 cerca de los datos de hoy; el balance cierra todos los años.
 
 ## Fase 6 — Comprar y vender empresas (en curso)
 

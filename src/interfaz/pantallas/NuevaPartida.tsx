@@ -4,6 +4,8 @@
 import { useMemo, useState } from 'react';
 import { PAISES } from '../../datos/paises';
 import { TRASFONDOS } from '../../datos/trasfondos';
+import { ANIO_PRESENTE, EPOCAS } from '../../datos/epocas';
+import { indiceInicialEpoca, nombreMonedaEn } from '../../motor/mundo/historia';
 import type { PaisId } from '../../datos/tipos';
 import { crearFundador } from '../../motor/fundador';
 import { formatoMoneda } from '../../motor/nucleo/dinero';
@@ -23,11 +25,17 @@ export function NuevaPartida({ onVolver, onCrear }: { onVolver: () => void; onCr
   const [trasfondo, setTrasfondo] = useState('facultad');
   const [edad, setEdad] = useState<number | null>(null);
   const [semilla, setSemilla] = useState(semillaAlAzar);
+  const [anio, setAnio] = useState(ANIO_PRESENTE);
+  const [historia, setHistoria] = useState(true);
   const [error, setError] = useState('');
 
   const t = TRASFONDOS.find((x) => x.id === trasfondo)!;
   const vista = useMemo(() => crearFundador('Vos', pais, trasfondo, edad ?? undefined), [pais, trasfondo, edad]);
   const moneda = PAISES[pais].moneda;
+  // Los montos del trasfondo están en plata de hoy: se llevan a los precios de la época elegida.
+  const indice = indiceInicialEpoca(pais, anio);
+  const enEpoca = (x: number) => Math.round(x * indice);
+  const pasado = anio < ANIO_PRESENTE;
 
   const crear = () => {
     const n = nombre.trim();
@@ -36,7 +44,7 @@ export function NuevaPartida({ onVolver, onCrear }: { onVolver: () => void; onCr
       return;
     }
     try {
-      onCrear(nuevaPartida({ semilla: semilla.trim() || semillaAlAzar(), nombre: n, pais, trasfondo, edad: edad ?? undefined }));
+      onCrear(nuevaPartida({ semilla: semilla.trim() || semillaAlAzar(), nombre: n, pais, trasfondo, edad: edad ?? undefined, anio, historia }));
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     }
@@ -85,6 +93,34 @@ export function NuevaPartida({ onVolver, onCrear }: { onVolver: () => void; onCr
       </div>
 
       <div className="tarjeta">
+        <h2>¿Cuándo empieza tu historia?</h2>
+        <p className="secundario chico" style={{ marginBottom: 10 }}>Cuanto antes empezás, más cosas faltan por inventar (y más crisis te tocan vivir). Los precios, el dólar y las tasas son los de esa época.</p>
+        <div className="opciones">
+          {EPOCAS.map((x) => (
+            <button key={x.anio} className={`opcion ${anio === x.anio ? 'activo' : ''}`} onClick={() => setAnio(x.anio)}>
+              <span className="t">{x.nombre}</span>
+              <span className="d">{x.descripcion}</span>
+            </button>
+          ))}
+        </div>
+        {pasado && (
+          <>
+            <h3 style={{ marginTop: 14 }}>¿Cómo sigue la economía?</h3>
+            <div className="opciones" style={{ marginTop: 6 }}>
+              <button className={`opcion ${historia ? 'activo' : ''}`} onClick={() => setHistoria(true)}>
+                <span className="t">Como fue la historia</span>
+                <span className="d">Las crisis, devaluaciones, cambios de moneda y burbujas llegan en sus fechas (aproximadas). Desde 2026 sigue al azar.</span>
+              </button>
+              <button className={`opcion ${!historia ? 'activo' : ''}`} onClick={() => setHistoria(false)}>
+                <span className="t">Al azar</span>
+                <span className="d">Arranca con la economía de {anio}, pero desde ahí las crisis y los auges son aleatorios: no sirve saber qué pasó.</span>
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+
+      <div className="tarjeta">
         <h2>Tu historia</h2>
         <div className="opciones" style={{ marginTop: 6 }}>
           {TRASFONDOS.map((x) => (
@@ -101,14 +137,15 @@ export function NuevaPartida({ onVolver, onCrear }: { onVolver: () => void; onCr
             <div className="tabla-cont">
               <table className="tabla" style={{ marginTop: 6 }}>
                 <tbody>
-                  <tr><td>Ahorros</td><td className="n">{formatoMoneda(vista.caja, moneda)}</td></tr>
-                  <tr><td>Deudas</td><td className="n">{formatoMoneda(vista.deuda, moneda)}</td></tr>
-                  <tr><td>Tu costo de vida por mes</td><td className="n">{formatoMoneda(vista.costoDeVidaMensual, moneda)}</td></tr>
-                  <tr><td>Lo que podrían poner amigos y familia</td><td className="n">{formatoMoneda(vista.amigosFamiliaDisponible, moneda)}</td></tr>
+                  <tr><td>Ahorros</td><td className="n">{formatoMoneda(enEpoca(vista.caja), moneda)}</td></tr>
+                  <tr><td>Deudas</td><td className="n">{formatoMoneda(enEpoca(vista.deuda), moneda)}</td></tr>
+                  <tr><td>Tu costo de vida por mes</td><td className="n">{formatoMoneda(enEpoca(vista.costoDeVidaMensual), moneda)}</td></tr>
+                  <tr><td>Lo que podrían poner amigos y familia</td><td className="n">{formatoMoneda(enEpoca(vista.amigosFamiliaDisponible), moneda)}</td></tr>
                   <tr><td>Reputación</td><td className="n">{vista.reputacion}/100</td></tr>
                 </tbody>
               </table>
             </div>
+            {pasado && pais === 'AR' && <p className="secundario chico" style={{ marginTop: 6 }}>En {nombreMonedaEn(pais, anio)}, la moneda de {anio}.</p>}
             <p className="nota exito chico" style={{ marginTop: 10 }}><b>A favor:</b> {t.ventaja}</p>
             <p className="nota peligro chico" style={{ marginTop: 6 }}><b>En contra:</b> {t.desventaja}</p>
           </div>

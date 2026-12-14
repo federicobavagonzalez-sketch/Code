@@ -11,13 +11,18 @@ import { AzarBot, fundar, PERFILES, type Bot } from '../bots/estrategias';
 import { avanzarBot } from './ayudas-rondas';
 
 /** Una partida en la Argentina jugada por un bot unas semanas. */
-function jugada(rubro: RubroId, semilla: string, semanas: number, perfil: string): { p: EstadoPartida } {
-  const p = nuevaPartida({ semilla, nombre: 'Sam Prueba', pais: 'AR', trasfondo: 'heredero' });
-  const bot: Bot = { perfil: PERFILES.find((x) => x.nombre === perfil)!, rubro, az: new AzarBot(semilla), meses: 0, rechazos: [] };
-  if (!fundar(p, bot, 'AR')) throw new Error('No pudo fundar');
-  avanzarBot(p, bot, semanas);
-  if (empresasActivas(p).length === 0) throw new Error('La empresa no sobrevivió');
-  return { p };
+function jugada(rubro: RubroId, semilla0: string, semanas: number, perfil: string): { p: EstadoPartida } {
+  // Desde la Fase 6 los bots también venden su empresa si les ofrecen bien (o quiebran): se prueba con la primera
+  // semilla en que la empresa sigue en marcha al final (siempre la misma, así el test es reproducible).
+  for (let intento = 0; intento < 8; intento++) {
+    const semilla = intento ? `${semilla0}-${intento}` : semilla0;
+    const p = nuevaPartida({ semilla, nombre: 'Sam Prueba', pais: 'AR', trasfondo: 'heredero' });
+    const bot: Bot = { perfil: PERFILES.find((x) => x.nombre === perfil)!, rubro, az: new AzarBot(semilla), meses: 0, rechazos: [] };
+    if (!fundar(p, bot, 'AR')) throw new Error('No pudo fundar');
+    avanzarBot(p, bot, semanas);
+    if (empresasActivas(p).length > 0) return { p };
+  }
+  throw new Error('La empresa no sobrevivió');
 }
 
 /** Ventas de los últimos 6 meses, en dólares. */

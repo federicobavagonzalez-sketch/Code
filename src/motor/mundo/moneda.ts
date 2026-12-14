@@ -12,6 +12,8 @@ import { PAISES } from '../../datos/paises';
 import type { PaisId } from '../../datos/tipos';
 import { TODAS_LAS_CUENTAS, type Cuenta, type Libro } from '../contabilidad/libro';
 import { formatoNumero } from '../nucleo/dinero';
+import { fecha } from '../nucleo/calendario';
+import { cambioMonedaHistorico, siguiendoHistoria } from './historia';
 import { PREFIJO_EVENTO } from '../financiamiento/directorio';
 import { PREFIJO_OFERTA } from '../adquisiciones/venta';
 import { familiaDe } from '../familias';
@@ -19,12 +21,36 @@ import type { Empresa, EstadoPartida, EstadoPais, MovimientosFundador, Suceso } 
 
 /** Cuánto más caros están los precios desde que empezó la partida (1 = igual), sin contar los ceros que se le sacaron a la moneda. */
 export function indiceDesdeElInicio(ep: EstadoPais): number {
-  return ep.indicePrecios * (ep.escalaMoneda ?? 1);
+  return (ep.indicePrecios * (ep.escalaMoneda ?? 1)) / (ep.indiceInicio ?? 1);
 }
 
 /** Revisa (a fin de mes) si algún país cambia de moneda, y lo aplica. */
 export function revisarCambioDeMoneda(p: EstadoPartida): Suceso[] {
   const sucesos: Suceso[] = [];
+  const f = fecha(p.semana, p.anioInicio);
+  if (siguiendoHistoria(p.mundo, f)) {
+    // Con la historia, los cambios de moneda llegan en sus fechas de verdad (1983, 1985 y 1992 en la Argentina).
+    for (const id of Object.keys(p.mundo.paises) as PaisId[]) {
+      const c = cambioMonedaHistorico(id, f);
+      if (!c) continue;
+      const ep = p.mundo.paises[id];
+      const antes = ep.nombreMoneda ?? 'pesos';
+      const dolarAntes = ep.tipoDeCambio;
+      cambiarMoneda(p, id, c.factor);
+      ep.nombreMoneda = c.nombre;
+      const tuyo = p.fundador.pais === id || p.empresas.some((e) => e.pais === id && (e.estado === 'operando' || e.estado === 'sinVos'));
+      sucesos.push({
+        tipo: 'mundo',
+        titulo: `${PAISES[id].nombre} cambia de moneda: nacen los ${c.nombre}`,
+        texto:
+          `Desde el mes que viene, ${formatoNumero(c.factor, 0)} ${antes} son 1 de los nuevos ${c.nombre}. ` +
+          `Todos los precios, sueldos, saldos, deudas y valuaciones se dividen por ${formatoNumero(c.factor, 0)} (también los números de meses pasados, para poder compararlos). ` +
+          `No cambia lo que vale nada: el dólar pasa de ${formatoNumero(dolarAntes, 0)} a ${formatoNumero(ep.tipoDeCambio, 2)}.`,
+        frena: tuyo,
+      });
+    }
+    return sucesos;
+  }
   for (const id of Object.keys(p.mundo.paises) as PaisId[]) {
     const regla = PAISES[id].cambioDeMoneda;
     const ep = p.mundo.paises[id];
@@ -32,6 +58,7 @@ export function revisarCambioDeMoneda(p: EstadoPartida): Suceso[] {
     const factor = Math.pow(10, regla.ceros);
     const dolarAntes = ep.tipoDeCambio;
     cambiarMoneda(p, id, factor);
+    if (ep.nombreMoneda) ep.nombreMoneda = 'pesos';
     const tuyo = p.fundador.pais === id || p.empresas.some((e) => e.pais === id && (e.estado === 'operando' || e.estado === 'sinVos'));
     const d = PAISES[id];
     sucesos.push({

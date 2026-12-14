@@ -153,6 +153,7 @@ export function Vos() {
               <tbody>
                 <tr><td><Termino id="ciclo">Momento económico</Termino></td><td className="n">{textoFase(pais.fase)}</td></tr>
                 <tr><td><Termino id="inflacion">Inflación anual</Termino></td><td className="n">{formatoPorcentaje(pais.inflacionAnual, 1)}</td></tr>
+                {f.pais !== 'US' && pais.nombreMoneda && <tr><td>Moneda</td><td className="n">{pais.nombreMoneda}</td></tr>}
                 {f.pais !== 'US' && <tr><td><Termino id="tipoDeCambio">Dólar</Termino></td><td className="n">{formatoMoneda(Math.round(pais.tipoDeCambio * 100), moneda)}</td></tr>}
                 <tr><td>Tasa de interés de referencia</td><td className="n">{formatoPorcentaje(pais.tasaBase, 1)}</td></tr>
                 <tr><td>Precios desde que empezaste</td><td className="n">+{formatoPorcentaje(indiceDesdeElInicio(pais) - 1, 0)}</td></tr>
@@ -160,7 +161,7 @@ export function Vos() {
               </tbody>
             </table>
           </div>
-          <p className="secundario muychico" style={{ marginTop: 6 }}>Hoy es {textoFecha(fechaDe(p))}.</p>
+          <p className="secundario muychico" style={{ marginTop: 6 }}>Hoy es {textoFecha(fechaDe(p))}.{p.mundo.historia ? ` La economía sigue la historia aproximada hasta ${p.mundo.historia.hasta}; después, nadie sabe.` : p.anioInicio < 2026 ? ' La economía es al azar desde que empezaste.' : ''}</p>
         </div>
       </div>
 
