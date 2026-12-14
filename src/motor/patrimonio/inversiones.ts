@@ -9,6 +9,7 @@ import type { PaisId } from '../../datos/tipos';
 import { aMonedaFundador, empresaPublica, valorCartera, venderAcciones } from '../bolsa/cartera';
 import { venderEnBolsa } from '../bolsa/cotizada';
 import { valorLujos } from './lujos';
+import { valorStartups, valorTusFondos } from './startups';
 import { empresaPublicaDe } from '../bolsa/salida';
 import { limitar, monedaDe, nuevoId } from '../contexto';
 import { valuacion } from '../empresa/valuacion';
@@ -44,7 +45,7 @@ function inversiones(p: EstadoPartida): InversionPersonal[] {
 }
 
 /** Suma (o resta) plata en tu bolsillo; lo que no alcanza para pagar pasa a tu deuda personal. */
-function moverCaja(p: EstadoPartida, monto: Centavos, campo: 'rentas' | 'prestamos' | 'inversiones'): void {
+export function moverCaja(p: EstadoPartida, monto: Centavos, campo: 'rentas' | 'prestamos' | 'inversiones'): void {
   const f = p.fundador;
   if (monto >= 0) {
     f.caja += monto;
@@ -690,6 +691,10 @@ export function balancePersonal(p: EstadoPartida): BalancePersonal {
   for (const [id, l] of Object.entries(porTipo)) if (l.valor > 0) activos.push({ id, ...l });
   const enLujos = valorLujos(p);
   if (enLujos > 0) activos.push({ id: 'lujos', nombre: 'Lujos (casas, autos, arte…)', valor: enLujos, liquido: false, nota: 'Venderlos lleva tiempo y comisiones; casi todos pierden valor.' });
+  const enStartups = valorStartups(p);
+  if (enStartups > 0) activos.push({ id: 'startups', nombre: 'Startups (como ángel)', valor: enStartups, liquido: false, nota: 'A la valuación de su última ronda. Solo se cobran si las venden o salen a bolsa; muchas cierran.' });
+  const enFondos = valorTusFondos(p);
+  if (enFondos > 0) activos.push({ id: 'fondos', nombre: 'Tu parte de tu fondo', valor: enFondos, liquido: false, nota: 'Lo que pusiste vos en tu fondo, a lo que vale hoy. El carry cuenta recién cuando se cobra.' });
   const cartera = valorCartera(p);
   if (cartera > 0) activos.push({ id: 'cartera', nombre: 'Acciones en la bolsa', valor: cartera, liquido: true, nota: 'Se venden en el día.' });
   for (const e of empresasConAcciones(p)) {

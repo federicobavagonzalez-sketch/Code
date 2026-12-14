@@ -8,7 +8,7 @@ import type { ClienteServicio, CobroServicio, EtapaRonda, FamiliaId, Habilidad, 
 
 export type { ClienteServicio, CobroServicio, EtapaRonda, FamiliaId, Habilidad, Instrumento, NivelServicio, PaisId, RubroId, Segmento };
 
-export const VERSION_FORMATO = 20;
+export const VERSION_FORMATO = 21;
 
 // ---------------- Mundo ----------------
 
@@ -3392,6 +3392,109 @@ export interface EstadoMagnates {
   mejorPuesto: number | null;
 }
 
+// ---------------- Startups para invertir y tu fondo (Fase 5) ----------------
+
+export type EtapaStartupId = 'preseed' | 'seed' | 'serieA' | 'serieB' | 'serieC' | 'serieD';
+
+/** Una ronda abierta de una startup del mundo. Montos en dólares. */
+export interface RondaStartup {
+  etapa: EtapaStartupId;
+  montoUSD: number;
+  preUSD: number;
+  /** Semana en que abrió y en que cierra. */
+  desde: number;
+  cierra: number;
+  /** Si te invitaron a vos (con tu plata) y a tu fondo. */
+  paraVos: boolean;
+  paraFondo: boolean;
+  /** Lo que ya pusiste vos y tu fondo en esta ronda (dólares). */
+  tuyoUSD: number;
+  fondoUSD: number;
+  /** Si es una ronda para abajo (valuación más baja que la anterior). */
+  baja: boolean;
+}
+
+/** Una startup inventada que evoluciona sola. Montos en dólares. */
+export interface Startup {
+  id: string;
+  nombre: string;
+  pais: PaisId;
+  rubro: RubroId;
+  idea: string;
+  fundadores: string;
+  /** Qué tan buena es de verdad (0..1). No se muestra: se intuye por cómo crece. */
+  calidad: number;
+  etapa: EtapaStartupId | null;
+  /** Ingresos anuales recurrentes (ARR) y crecimiento del último año. */
+  arrUSD: number;
+  crecimiento: number;
+  acciones: number;
+  /** Precio por acción de la última ronda. */
+  precioUSD: number;
+  /** Plata que pusieron todos los inversores (para la preferencia de liquidación). */
+  invertidoUSD: number;
+  /** Semana en que se le acaba la plata de la última ronda. */
+  plataHasta: number;
+  ronda: RondaStartup | null;
+  estado: 'activa' | 'cerrada' | 'vendida' | 'bolsa';
+  nacio: number;
+  /** Semana en que terminó (cerró, la vendieron o salió a bolsa). */
+  fin?: number;
+  salidaUSD?: number;
+  vida: { semana: number; texto: string }[];
+  /** Valuación (post-money) en cada ronda. */
+  rondas: { semana: number; etapa: EtapaStartupId; montoUSD: number; postUSD: number; baja: boolean }[];
+}
+
+/** Tu parte de una startup (con tu plata). `costo` en tu moneda; `costoUSD` en dólares. */
+export interface TenenciaStartup {
+  startupId: string;
+  acciones: number;
+  costo: Centavos;
+  costoUSD: number;
+  semana: number;
+}
+
+export interface FondoPropio {
+  id: string;
+  nombre: string;
+  numero: number;
+  estado: 'levantando' | 'invirtiendo' | 'cosechando' | 'cerrado' | 'fracasado';
+  /** Meta al salir a levantar y tamaño final (dólares). */
+  metaUSD: number;
+  tamanoUSD: number;
+  /** Semana en que salió a levantar, en que cerró (empieza a invertir) y en que termina. */
+  desde: number;
+  cierre: number;
+  finInversion: number;
+  fin: number;
+  /** Plata sin invertir (dólares). */
+  cajaUSD: number;
+  invertidoUSD: number;
+  /** Distribuciones a los inversores (incluye tu parte) y tu carry cobrado. */
+  distribuidoUSD: number;
+  carryUSD: number;
+  /** Comisiones que te quedaron (netas del costo del equipo), en dólares. */
+  comisionesUSD: number;
+  /** Si el equipo invierte solo en las rondas a las que lo invitan. */
+  automatico: boolean;
+  tenencias: { startupId: string; acciones: number; invertidoUSD: number; semana: number }[];
+  /** Lo que te costó tu parte (2%), en tu moneda. */
+  aporteCosto: Centavos;
+  historial: { semana: number; valorUSD: number; multiplo: number }[];
+}
+
+export interface EstadoStartups {
+  lista: Startup[];
+  proximoId: number;
+  /** Tu reputación como inversor (0..100). */
+  reputacion: number;
+  tuyas: TenenciaStartup[];
+  fondos: FondoPropio[];
+  /** Lo que ganaste o perdiste en cada startup que terminó (para la historia y la reputación). */
+  resultados: { startupId: string; nombre: string; semana: number; costoUSD: number; cobradoUSD: number; como: 'cerro' | 'vendida' | 'bolsa' | 'vendiste' }[];
+}
+
 export interface EstadoPartida {
   formato: 'capitalist';
   version: number;
@@ -3403,6 +3506,8 @@ export interface EstadoPartida {
   bolsa: EstadoBolsa;
   /** Los magnates del mundo y el ranking (Fase 5). */
   magnates?: EstadoMagnates;
+  /** Startups del mundo, tus inversiones de ángel y tu fondo (Fase 5). */
+  startups?: EstadoStartups;
   fundador: Fundador;
   empresas: Empresa[];
   noticias: Noticia[];

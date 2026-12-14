@@ -19,6 +19,7 @@ import {
 } from './patrimonio/inversiones';
 import { comprarLujo, mesLujos, venderLujo } from './patrimonio/lujos';
 import { crearMagnates, mesMagnates } from './magnates/magnates';
+import { cambiarAutomatico, invertirConFondo, invertirEnStartup, levantarFondo, mesStartups, semanaStartups, sembrarStartups, venderStartup } from './patrimonio/startups';
 import { crearBolsa, semanaBolsa } from './bolsa/mercado';
 import { dividendoCotizada, semanaVidaBolsa } from './bolsa/cotizada';
 import { costosBolsaMes, semanaCotizada } from './bolsa/salida';
@@ -106,6 +107,7 @@ export function nuevaPartida(c: ConfigPartida): EstadoPartida {
   };
   p.bolsa = crearBolsa(p.mundo, azar.bolsa);
   crearMagnates(p);
+  sembrarStartups(p, p.azar.startups);
   agregarNoticias(p, [
     {
       tipo: 'empresa',
@@ -479,7 +481,12 @@ export type AccionPatrimonio =
   | { tipo: 'tomarPrestamo'; monto: number }
   | { tipo: 'devolverPrestamo'; monto: number }
   | { tipo: 'comprarLujo'; lujoId: string }
-  | { tipo: 'venderLujo'; id: string };
+  | { tipo: 'venderLujo'; id: string }
+  | { tipo: 'invertirStartup'; startupId: string; montoUSD: number }
+  | { tipo: 'invertirFondo'; startupId: string; montoUSD: number }
+  | { tipo: 'venderStartup'; startupId: string }
+  | { tipo: 'levantarFondo'; metaUSD: number }
+  | { tipo: 'fondoAutomatico'; fondoId: string; automatico: boolean };
 
 function accionPatrimonio(p: EstadoPartida, a: AccionPatrimonio): ResultadoAccion {
   const montoOk = (x: unknown) => esNumero(x) && x > 0;
@@ -506,6 +513,16 @@ function accionPatrimonio(p: EstadoPartida, a: AccionPatrimonio): ResultadoAccio
       return comprarLujo(p, a.lujoId);
     case 'venderLujo':
       return venderLujo(p, a.id);
+    case 'invertirStartup':
+      return montoOk(a.montoUSD) ? invertirEnStartup(p, a.startupId, a.montoUSD) : { ok: false, mensaje: 'Monto inválido.' };
+    case 'invertirFondo':
+      return montoOk(a.montoUSD) ? invertirConFondo(p, a.startupId, a.montoUSD) : { ok: false, mensaje: 'Monto inválido.' };
+    case 'venderStartup':
+      return venderStartup(p, a.startupId);
+    case 'levantarFondo':
+      return montoOk(a.metaUSD) ? levantarFondo(p, p.azar.startups, a.metaUSD) : { ok: false, mensaje: 'Monto inválido.' };
+    case 'fondoAutomatico':
+      return cambiarAutomatico(p, a.fondoId, !!a.automatico);
     default:
       return { ok: false, mensaje: 'Acción desconocida.' };
   }
@@ -938,12 +955,12 @@ export function semanaEnEstado(p: EstadoPartida): Suceso[] {
   agregarNoticias(p, vencidos);
   todos.push(...vencidos);
 
-  const patrimonio = semanaPatrimonio(p);
+  const patrimonio = [...semanaPatrimonio(p), ...semanaStartups(p)];
   agregarNoticias(p, patrimonio);
   todos.push(...patrimonio);
 
   if (f.esFinDeMes) {
-    const personales = [...mesPatrimonio(p, p.azar.patrimonio), ...mesLujos(p, p.azar.patrimonio, f.esFinDeAnio, () => patrimonioNeto(p)), ...mesMagnates(p, p.azar.magnates, () => patrimonioNeto(p), f.esFinDeTrimestre), ...cierreMesFundador(p, () => patrimonioNeto(p)), ...revisarLogros(p)];
+    const personales = [...mesPatrimonio(p, p.azar.patrimonio), ...mesLujos(p, p.azar.patrimonio, f.esFinDeAnio, () => patrimonioNeto(p)), ...mesStartups(p, p.azar.startups), ...mesMagnates(p, p.azar.magnates, () => patrimonioNeto(p), f.esFinDeTrimestre), ...cierreMesFundador(p, () => patrimonioNeto(p)), ...revisarLogros(p)];
     agregarNoticias(p, personales);
     todos.push(...personales);
     // Con el mes ya cerrado en todos los libros, si algún país le saca ceros a su moneda, es ahora.

@@ -7,6 +7,7 @@ import type { DatosTrasfondo, PuestoId } from '../datos/tipos';
 import { centavosHoy, limitar, monedaDe } from './contexto';
 import { entregarInversiones, tasaCuenta } from './patrimonio/inversiones';
 import { entregarLujos, factorVivienda } from './patrimonio/lujos';
+import { entregarStartups } from './patrimonio/startups';
 import { centavos, formatoMoneda, redondear, type Centavos } from './nucleo/dinero';
 import type { EstadoPartida, Fundador, MovimientosFundador, PaisId, Suceso } from './tipos';
 
@@ -212,7 +213,7 @@ export function cierreMesFundador(p: EstadoPartida, patrimonio: () => Centavos):
       const cancelada = f.deuda;
       f.caja -= enCuenta;
       // También se entregan plazos fijos, bonos, oro e inmuebles (se venden para pagarles a los acreedores).
-      const entregado = enCuenta + entregarInversiones(p) + entregarLujos(p);
+      const entregado = enCuenta + entregarInversiones(p) + entregarLujos(p) + entregarStartups(p);
       f.mes.otros -= enCuenta;
       f.deuda = 0;
       f.quiebraPersonal = p.semana;

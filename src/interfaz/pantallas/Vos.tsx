@@ -95,7 +95,7 @@ export function Vos() {
                 <tr><td>− Costo de vida</td><td className="n neg">{formatoMoneda(-m.costoDeVida, moneda)}</td></tr>
                 <tr><td>− Intereses de deudas (o + rendimiento de ahorros)</td><td className={`n ${m.intereses > 0 ? 'neg' : ''}`}>{formatoMoneda(-m.intereses, moneda)}</td></tr>
                 {(m.inversiones ?? 0) !== 0 && <tr><td>± Compras y ventas de acciones, inversiones y bienes</td><td className={`n ${(m.inversiones ?? 0) < 0 ? 'neg' : ''}`}>{formatoMoneda(m.inversiones ?? 0, moneda)}</td></tr>}
-                {(m.rentas ?? 0) !== 0 && <tr><td>± Intereses de plazos fijos y bonos, alquileres</td><td className={`n ${(m.rentas ?? 0) < 0 ? 'neg' : ''}`}>{formatoMoneda(m.rentas ?? 0, moneda)}</td></tr>}
+                {(m.rentas ?? 0) !== 0 && <tr><td>± Intereses de plazos fijos y bonos, alquileres, comisiones de tu fondo</td><td className={`n ${(m.rentas ?? 0) < 0 ? 'neg' : ''}`}>{formatoMoneda(m.rentas ?? 0, moneda)}</td></tr>}
                 {(m.prestamos ?? 0) !== 0 && <tr><td>± Préstamo con tus acciones</td><td className={`n ${(m.prestamos ?? 0) < 0 ? 'neg' : ''}`}>{formatoMoneda(m.prestamos ?? 0, moneda)}</td></tr>}
                 {(m.lujos ?? 0) !== 0 && <tr><td>± Mantenimiento de tus lujos{(p.fundador.lujos ?? []).some((x) => x.temporada !== undefined) ? ' y tu equipo' : ''}</td><td className={`n ${(m.lujos ?? 0) < 0 ? 'neg' : ''}`}>{formatoMoneda(m.lujos ?? 0, moneda)}</td></tr>}
                 <tr><td>± Otros (aportes, pagos de deudas, garantías)</td><td className={`n ${m.otros < 0 ? 'neg' : ''}`}>{formatoMoneda(m.otros, moneda)}</td></tr>

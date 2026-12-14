@@ -348,6 +348,8 @@ function cambiarFundador(p: EstadoPartida, factor: number): void {
   }
   for (const x of f.lujos ?? []) x.costo = r(x.costo, factor);
   if (f.prestamoAcciones) f.prestamoAcciones.monto = r(f.prestamoAcciones.monto, factor);
+  for (const t of p.startups?.tuyas ?? []) t.costo = r(t.costo, factor);
+  for (const x of p.startups?.fondos ?? []) x.aporteCosto = r(x.aporteCosto, factor);
 }
 
 /** Los bonos en pesos de ese país valen menos pesos nuevos (los tengas viviendo donde vivas). */

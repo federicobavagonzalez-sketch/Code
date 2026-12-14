@@ -282,6 +282,15 @@ export function invariantes(p: EstadoPartida): string[] {
   }
   for (const x of p.fundador.lujos ?? []) if (!(Number.isFinite(x.valorUSD) && x.valorUSD > 0 && Number.isInteger(x.costo))) problemas.push(`Fundador: lujo ${x.lujoId} con números inválidos`);
   if (p.fundador.prestamoAcciones && !(Number.isInteger(p.fundador.prestamoAcciones.monto) && p.fundador.prestamoAcciones.monto >= 0)) problemas.push('Fundador: préstamo con acciones inválido');
+  for (const s of p.startups?.lista ?? []) {
+    if (![s.arrUSD, s.precioUSD, s.acciones, s.invertidoUSD, s.crecimiento].every(Number.isFinite) || s.acciones <= 0 || s.arrUSD < 0) problemas.push(`Startup ${s.nombre}: números inválidos`);
+    if (s.ronda && !(s.ronda.montoUSD > 0 && s.ronda.preUSD > 0)) problemas.push(`Startup ${s.nombre}: ronda inválida`);
+  }
+  for (const t of p.startups?.tuyas ?? []) if (!(t.acciones > 0 && Number.isInteger(t.costo) && t.costo >= 0)) problemas.push(`Fundador: startup ${t.startupId} con números inválidos`);
+  for (const f of p.startups?.fondos ?? []) {
+    if (!(f.cajaUSD >= -1 && [f.cajaUSD, f.distribuidoUSD, f.carryUSD, f.comisionesUSD].every(Number.isFinite))) problemas.push(`Fondo ${f.nombre}: números inválidos`);
+    if (f.tenencias.some((t) => !(t.acciones > 0))) problemas.push(`Fondo ${f.nombre}: tenencia inválida`);
+  }
   if (p.bolsa.oro && !(p.bolsa.oro.precioUSD > 0 && Number.isFinite(p.bolsa.oro.precioUSD))) problemas.push(`Oro con precio inválido (${p.bolsa.oro.precioUSD})`);
   const ctrl = controlFundador(p);
   if (ctrl !== 0) problemas.push(`Fundador: la caja personal no cuadra con sus movimientos (diferencia ${ctrl})`);

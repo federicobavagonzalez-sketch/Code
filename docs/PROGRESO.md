@@ -9,7 +9,7 @@
 | 2 | Financiamiento completo | **Terminada** (2026-12-10) |
 | 3 | Más rubros (en 4 tandas: A, B, C, D) | **Tandas A y B terminadas** (2026-12-11 y 2026-12-13: 28 rubros jugables); tanda C con 41 rubros; su cierre (parte 6) y la tanda D, postergados el 2026-12-14 para terminar antes el resto del juego |
 | 4 | Bolsa | **Terminada** (2026-12-14) |
-| 5 | Patrimonio y ranking | **En curso** (desde el 2026-12-14): partes 1 a 3 hechas |
+| 5 | Patrimonio y ranking | **En curso** (desde el 2026-12-14): partes 1 a 4 hechas |
 | 6 | Comprar y vender empresas | Pendiente |
 | 7 | Mundo, épocas y rubros de época | Pendiente |
 | 8 | Vida y legado | Pendiente |
@@ -631,9 +631,37 @@ Plan (un commit por parte):
 1. **Patrimonio e inversiones simples** — hecha.
 2. **Lujos** — hecha.
 3. **Los 100 magnates inventados y el ranking** — hecha.
-4. **Inversor ángel y fondo propio**: poner plata en startups de otros (con su riesgo) y armar tu propio fondo con plata de terceros.
+4. **Inversor ángel y fondo propio** — hecha.
 5. **Holding con gerentes**: tener varias empresas a la vez, dejando a un gerente a cargo de las que no manejás.
 6. **Bots, calibración y cierre de la fase**.
+
+### Parte 4 — inversor ángel y fondo propio (2026-12-14)
+
+- **Startups del mundo** (datos en `src/datos/startups.ts`): nacen unas 2 por mes en EE. UU. y 1 en la Argentina, en
+  12 rubros con su idea y sus fundadores; cada una tiene una calidad oculta que se intuye por cómo crecen sus ventas.
+  Levantan rondas de pre-seed a Serie D (valuaciones y cupos de referencia; la Argentina más chicas), se quedan sin
+  plata y cierran, consiguen puentes o rondas para abajo, las compran o salen a bolsa (más con buen clima). En cada
+  ronda se agranda el pool de opciones (diluye). Hay unas 150 a 200 vivas a la vez.
+- **Ángel**: te invitan a rondas según tus contactos con inversores y tu reputación como inversor (a las mejores cuesta
+  más entrar; a las de afuera, más); si ya sos accionista, siempre te invitan a poner tu parte. Cheque mínimo US$ 25
+  mil (AR 10 mil). Desde la Serie A podés vender tu parte con 30% de descuento. En una venta, si no alcanza para
+  devolver lo invertido, se reparte por lo que puso cada uno (preferencia); si sobra, por acciones. Impuesto a la
+  ganancia al cobrar.
+- Calibración: un ángel que pone en todo lo que lo invitan (unas 250 startups en 15 años) termina entre 1,2 y 1,8
+  veces lo que puso; tres de cada cuatro cierran y la mejor paga 40 a 130 veces.
+- **Reputación como inversor** (0 a 100): baja un poco con cada cierre, sube con las buenas salidas y con fondos que
+  devuelven mucho; suma algo tu fama de empresario.
+- **Tu fondo de capital de riesgo**: con reputación 25 y al menos 3 inversiones, salís a levantar (tamaño razonable
+  según tu reputación: de US$ 15 M a mil millones); tarda 6 a 12 meses y conseguís más o menos según reputación,
+  fondos anteriores y clima (menos del 40%: no se arma). Ponés 2%, cobrás 2% por año (menos el equipo) y 20% de carry
+  después de devolver la plata; 5 años de inversión y 10 de vida; al final lo que queda se vende con 30% de descuento.
+  El equipo puede invertir solo (repartiendo a lo largo de los años y guardando para seguir poniendo) o vos elegís.
+  Calibración: un fondo de US$ 55 M terminó entre 0,9 y 3,1 veces.
+- **Pantalla nueva "Startups"** (🚀): rondas para vos (con tu plata o con el fondo), tus startups con su historia,
+  tu fondo (tamaño, invertido, múltiplo, comisiones, carry, gráfico) y cómo terminaron tus inversiones. Entran al
+  patrimonio como ilíquidas (a la valuación de la última ronda) y tu 2% del fondo; las comisiones aparecen en tu
+  bolsillo. Glosario: fondo de capital de riesgo, carry, comisión de manejo, múltiplo del fondo, reputación.
+- Formato de partida 21 (azar propio); partidas viejas en `pruebas/partidas/v20/`. Tests: `pruebas/motor/startups.test.ts`.
 
 ### Parte 3 — los magnates y el ranking (2026-12-14)
 

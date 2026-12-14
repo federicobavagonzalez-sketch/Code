@@ -514,3 +514,4 @@ tr.elegida td { background: var(--acento-suave); }
 .tabla tr.fila-tuya td { background: color-mix(in srgb, var(--acento) 14%, transparent); font-weight: 650; }
 @media (min-width: 641px) { .solo-movil { display: none; } }
 @media (max-width: 640px) { .solo-compu { display: none; } .tabla-ranking td, .tabla-ranking th { padding-left: 6px; padding-right: 6px; } }
+.etiqueta-etapa { font-size: 0.78rem; font-weight: 650; padding: 2px 8px; border-radius: 99px; background: var(--superficie-2); white-space: nowrap; }
