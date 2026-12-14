@@ -130,6 +130,8 @@ const movil = process.argv[4] === 'movil';
   await shot('09d-bolsa');
   await page.locator('.tabla-bolsa tr.fila-click').nth(2).click();
   await page.waitForTimeout(300);
+  await page.getByRole('button', { name: 'Ver cómo' }).click().catch(() => {});
+  await page.waitForTimeout(200);
   await shot('09e-bolsa-ficha');
   await page.locator('.ficha-bolsa input').first().fill('10').catch(() => {});
   await page.getByRole('button', { name: 'Comprar', exact: true }).click().catch(() => {});

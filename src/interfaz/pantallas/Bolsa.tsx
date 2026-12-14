@@ -10,7 +10,8 @@ import { monedaDe } from '../../motor/contexto';
 import { fecha } from '../../motor/nucleo/calendario';
 import { formatoMoneda, formatoMonedaCorto, formatoNumero, formatoPorcentaje, redondear } from '../../motor/nucleo/dinero';
 import type { EmpresaPublica, HistorialPrecio } from '../../motor/tipos';
-import { CampoNumero, Segmentado, Termino, Valor } from '../componentes/basicos';
+import { CampoMoneda, CampoNumero, Deslizador, Segmentado, Termino, Valor } from '../componentes/basicos';
+import { costoOPA, defensaDe, deudaMaximaOPA, ultimaOPA } from '../../motor/adquisiciones/hostil';
 import { GraficoLineas } from '../componentes/graficos';
 import { etiquetaMes } from '../componentes/historia';
 import { useJuego } from '../juego';
@@ -264,6 +265,54 @@ function Ficha({ e, cerrar }: { e: EmpresaPublica; cerrar: () => void }) {
           </div>
           <p className="secundario chico">Se paga con tu plata personal. Comisión del agente: {formatoPorcentaje(MERCADOS_BOLSA[e.pais].comision, 1)}. Una orden grande mueve el precio. Por la bolsa se puede llegar hasta el {formatoPorcentaje(TOPE_PARTICIPACION, 0)} de una empresa.</p>
         </div>
+      )}
+      {e.estado === 'cotiza' && !e.empresaId && <PanelOPA e={e} />}
+    </div>
+  );
+}
+
+function PanelOPA({ e }: { e: EmpresaPublica }) {
+  const { partida: p, hacer } = useJuego();
+  const [abierto, setAbierto] = useState(false);
+  const [prima, setPrima] = useState(0.35);
+  const [deuda, setDeuda] = useState(0);
+  const mf = monedaDe(p.fundador.pais);
+  const mb = PAISES[e.pais].moneda;
+  const defensa = defensaDe(p, e);
+  const previa = ultimaOPA(p, e.id);
+  const espera = previa && p.semana - previa.semana < 52;
+  const maxDeuda = deudaMaximaOPA(e);
+  const c = costoOPA(p, e, prima, Math.min(deuda, maxDeuda));
+  return (
+    <div className="tarjeta-interna pila">
+      <div className="fila" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+        <h3 style={{ margin: 0 }}>Comprarla entera</h3>
+        {!abierto && <button className="boton chico" onClick={() => setAbierto(true)}>Ver cómo</button>}
+      </div>
+      {abierto && (
+        <>
+          <p className="chico">
+            Hacés una <Termino id="opa">oferta pública</Termino> a todos sus accionistas: un precio por acción más alto que el de hoy. Si venden suficientes, deja de cotizar y pasa a tu holding. Si no, perdés lo que cobran bancos y abogados.
+          </p>
+          {defensa === 'dobleVoto' ? (
+            <p className="nota">Su fundador tiene acciones con más votos: controla la empresa y no se puede comprar sin él.</p>
+          ) : espera ? (
+            <p className="nota">Ya hiciste una oferta hace menos de un año ({previa!.resultado === 'fracaso' ? 'fracasó' : 'se la llevó otro comprador'}).</p>
+          ) : (
+            <>
+              {defensa === 'pildora' && <p className="nota">Tiene <Termino id="pildora">píldora venenosa</Termino>: comprarla contra la voluntad del directorio sale bastante más caro.</p>}
+              <div className="grilla dos">
+                <Deslizador etiqueta="Prima sobre el precio de hoy" valor={prima} min={0} max={1} paso={0.01} onCambio={setPrima} texto={`${formatoPorcentaje(prima, 0)} más: ${formatoMoneda(redondear(c.porAccion), mb, true)} por acción`} />
+                <label className="campo"><span>Lo presta un banco (máx. {formatoMonedaCorto(maxDeuda, mb)})</span><CampoMoneda valor={deuda} moneda={mb} onCambio={(x) => setDeuda(Math.min(x, maxDeuda))} etiqueta="Deuda" /></label>
+              </div>
+              <p className="chico">
+                Ponés vos <Valor texto={formatoMonedaCorto(c.tuPlata, mf)} titulo="Cuánto cuesta la oferta" pasos={c.pasos} />
+                {c.tuPlata > p.fundador.caja ? <span className="neg"> (no te alcanza)</span> : null}. Con poca prima, los accionistas no venden; si el directorio no la quiere, puede aparecer otro comprador que pague más.
+              </p>
+              <button className="boton primario" style={{ alignSelf: 'flex-start' }} disabled={c.tuPlata > p.fundador.caja} onClick={() => { if (window.confirm(`¿Ofrecer ${formatoMoneda(redondear(c.porAccion), mb, true)} por cada acción de ${e.nombre}? Los honorarios (${formatoMoneda(c.honorarios, mf)}) se pagan aunque fracase.`)) hacer({ tipo: 'comprarEmpresa', accion: { tipo: 'opa', empresaId: e.id, prima, deuda: Math.min(deuda, maxDeuda) } }); }}>Lanzar la oferta</button>
+            </>
+          )}
+        </>
       )}
     </div>
   );

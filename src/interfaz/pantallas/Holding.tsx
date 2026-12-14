@@ -14,6 +14,7 @@ import { CampoMoneda, Segmentado } from '../componentes/basicos';
 import { GraficoLineas } from '../componentes/graficos';
 import { etiquetaMes } from '../componentes/historia';
 import { useJuego } from '../juego';
+import { costoFusion, motivoNoFusion } from '../../motor/adquisiciones/integracion';
 
 const RUMBO_INICIAL: RumboGerencia = { objetivo: 'equilibrio', presupuesto: 'normal', riesgo: 'medio', reparto: 0.3 };
 
@@ -158,10 +159,11 @@ function TarjetaDelegada({ e, tuya }: { e: Empresa; tuya: number }) {
   const moneda = monedaDe(e.pais);
   const monedaTuya = monedaDe(p.fundador.pais);
   const [rumbo, setRumbo] = useState<RumboGerencia>({ objetivo: g.objetivo, presupuesto: g.presupuesto, riesgo: g.riesgo, reparto: g.reparto });
-  const [panel, setPanel] = useState<'nada' | 'rumbo' | 'gerente' | 'aportar'>('nada');
+  const [panel, setPanel] = useState<'nada' | 'rumbo' | 'gerente' | 'aportar' | 'fusionar'>('nada');
   const [aporte, setAporte] = useState(0);
   const [cand, setCand] = useState(1);
   const accion = (a: AccionHolding) => hacer({ tipo: 'holding', empresaId: e.id, accion: a });
+  const otras = p.empresas.filter((o) => o.id !== e.id && o.estado === 'sinVos' && o.gerencia);
   const cambio = g.inicio.valor > 0 ? x.valor / g.inicio.valor - 1 : 0;
   const h = x.historial.slice(-60);
   const controlas = parteAcciones(e) >= 0.5;
@@ -187,6 +189,7 @@ function TarjetaDelegada({ e, tuya }: { e: Empresa; tuya: number }) {
         <button className={`boton ${panel === 'rumbo' ? 'primario' : ''}`} onClick={() => setPanel(panel === 'rumbo' ? 'nada' : 'rumbo')}>Cambiar el rumbo</button>
         <button className={`boton ${panel === 'gerente' ? 'primario' : ''}`} onClick={() => setPanel(panel === 'gerente' ? 'nada' : 'gerente')}>Cambiar de gerente</button>
         <button className={`boton ${panel === 'aportar' ? 'primario' : ''}`} onClick={() => setPanel(panel === 'aportar' ? 'nada' : 'aportar')}>Poner plata</button>
+        {otras.length > 0 && <button className={`boton ${panel === 'fusionar' ? 'primario' : ''}`} onClick={() => setPanel(panel === 'fusionar' ? 'nada' : 'fusionar')}>Fusionar con otra</button>}
         {!e.financiamiento.cotizacion && controlas && <button className="boton" onClick={() => { if (window.confirm(`¿Vender ${e.nombre} por unos ${formatoMoneda(ofertaCompra(p, e), moneda)}? Cobrás según tu parte y las preferencias de los inversores.`)) accion({ tipo: 'vender' }); }}>Vender la empresa</button>}
       </div>
       {panel === 'rumbo' && (
@@ -206,6 +209,20 @@ function TarjetaDelegada({ e, tuya }: { e: Empresa; tuya: number }) {
             ))}
           </div>
           <button className="boton primario" style={{ alignSelf: 'flex-start' }} onClick={() => { accion({ tipo: 'cambiarGerente', candidato: cand }); setPanel('nada'); }}>Contratar y reemplazar</button>
+        </div>
+      )}
+      {panel === 'fusionar' && (
+        <div className="pila">
+          <p className="chico secundario">Se suma la otra empresa a esta: ventas, caja y deuda juntas, con {g.gerente.nombre} a cargo. Ahorran costos (oficinas, compras, administración), pero juntarlas cuesta plata y a veces las culturas chocan y por un tiempo crece y gana menos. Solo entre empresas del mismo sector y país, y que sean 100% tuyas.</p>
+          {otras.map((o) => {
+            const motivo = motivoNoFusion(p, e, o);
+            return (
+              <div key={o.id} className="fila" style={{ justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+                <span><b>{o.nombre}</b> <span className="secundario chico">· {RUBROS[o.rubro].nombre}{motivo ? ` · ${motivo}` : ` · cuesta ${formatoMonedaCorto(costoFusion(e, o), moneda)}`}</span></span>
+                <button className="boton chico" disabled={!!motivo} onClick={() => { if (window.confirm(`¿Fusionar ${o.nombre} dentro de ${e.nombre}? No se puede deshacer.`)) { hacer({ tipo: 'comprarEmpresa', accion: { tipo: 'fusionar', empresaId: e.id, conId: o.id } }); setPanel('nada'); } }}>Fusionar</button>
+              </div>
+            );
+          })}
         </div>
       )}
       {panel === 'aportar' && (

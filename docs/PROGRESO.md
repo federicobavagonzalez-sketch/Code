@@ -10,7 +10,7 @@
 | 3 | Más rubros (en 4 tandas: A, B, C, D) | **Tandas A y B terminadas** (2026-12-11 y 2026-12-13: 28 rubros jugables); tanda C con 41 rubros; su cierre (parte 6) y la tanda D, postergados el 2026-12-14 para terminar antes el resto del juego |
 | 4 | Bolsa | **Terminada** (2026-12-14) |
 | 5 | Patrimonio y ranking | **Terminada** (2026-12-14) |
-| 6 | Comprar y vender empresas | **En curso**: partes 1 (mercado de empresas) y 2 (compra amistosa) hechas |
+| 6 | Comprar y vender empresas | **En curso**: partes 1 a 3 hechas (mercado, compra amistosa, hostil, integración y fusiones) |
 | 7 | Mundo, épocas y rubros de época | Pendiente |
 | 8 | Vida y legado | Pendiente |
 | 9 | Pulido y publicación | Pendiente |
@@ -695,6 +695,28 @@ publicidad), ahorrador 16, precio máximo 8, precio mínimo 3. Ninguna gana siem
   Glosario: compra apalancada y earn-out.
 - Tests: `pruebas/motor/compraEmpresas.test.ts` (lo que piden, rechazos y bloqueo, contraoferta, deuda y su tope,
   revisión, una compra de cada rubro con 3 años de holding sano y guardado, earn-out, trampas).
+
+### Parte 3 — compra hostil, integración y fusiones (2026-12-14)
+
+- **Oferta pública por una empresa que cotiza** (`src/motor/adquisiciones/hostil.ts`, ficha de la Bolsa →
+  "Comprarla entera"): elegís la prima sobre el precio de hoy y cuánto presta un banco (hasta 3,5 veces su EBITDA
+  menos su deuda). Los accionistas venden si la prima pasa lo que suelen exigir (25%, más lo barata que esté la
+  acción contra su valor de fondo, más 15% si tiene píldora venenosa, que tiene 30% de las empresas); la chance sube
+  suave alrededor de ese punto. Si el fundador tiene acciones con más votos, no se puede. Si la prima no supera por
+  10 puntos lo que exigen, el directorio la toma como hostil y en 30% de los casos consigue un "caballero blanco" que
+  paga 8 puntos más: te quedás sin la empresa pero tus acciones se venden a ese precio. Los honorarios (2%, mínimo
+  US$ 100 mil) se pagan siempre; después de un intento hay que esperar un año. Si sale, deja de cotizar y entra al
+  holding con sus números auditados (sin sorpresas y sin el descuento de las privadas). El aviso al pasar el 5% ya
+  existía desde la Fase 4.
+- **Comprar un competidor** (`integracion.ts`, pantalla Marketing y competencia → columna "Comprarlo"): tu empresa
+  lo paga con su caja. Sus ventas se estiman por su parte del mercado contra la tuya; vale 5 veces lo que gana (o
+  0,3 veces sus ventas si pierde) más su caja, y piden 25% más. Cierra y sus clientes se reparten entre los que
+  quedan; lo pagado va a una cuenta contable nueva, **valor llave** (activo). Medio año de espera entre compras.
+- **Fusionar dos empresas del holding** (Holding → "Fusionar con otra"): mismo sector y país, 100% tuyas. Suman
+  ventas, caja y deuda; +2 puntos de margen por ahorro; cuesta 3% de las ventas juntas; en 35% de los casos chocan
+  las culturas (−4 puntos de crecimiento y −2 de margen, que se recuperan con el tiempo).
+- Formato de guardado 23 (cuenta "llave" en los libros). Glosario: oferta pública y píldora venenosa.
+- Tests: `pruebas/motor/integracion.test.ts`.
 
 ## Fase 5 — Patrimonio y ranking (terminada el 2026-12-14)
 

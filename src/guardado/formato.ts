@@ -230,6 +230,15 @@ export const MIGRACIONES: Record<number, (x: Objeto) => Objeto> = {
     if (az && !az.adquisiciones) az.adquisiciones = crearAzar(`${String(x.semilla)}::adquisiciones`);
     return x;
   },
+  // 22 → 23 (Fase 6, integración): la cuenta de valor llave (lo pagado por competidores comprados).
+  22: (x) => {
+    for (const e of (x.empresas ?? []) as Objeto[]) {
+      const libro = e.libro as { saldos: Objeto } | undefined;
+      if (libro?.saldos && libro.saldos.llave == null) libro.saldos.llave = 0;
+      for (const h of (e.historial ?? []) as { saldos?: Objeto }[]) if (h.saldos && h.saldos.llave == null) h.saldos.llave = 0;
+    }
+    return x;
+  },
 };
 
 export function migrar(datos: Record<string, unknown>, hasta = VERSION_FORMATO, migraciones = MIGRACIONES): Record<string, unknown> {

@@ -4,7 +4,7 @@
 // con un gerente: su gerente general de siempre, si se queda. Los problemas escondidos aparecen al comprarla; la
 // revisión a fondo (due diligence) antes de ofertar descubre la mayoría, y así podés pagar menos o no comprar.
 
-import { DEUDA_COMPRA, DUE_DILIGENCE, DUENIOS_PRIVADA, EARNOUT, HONORARIOS_COMPRA, NEGOCIACION, PESO_EARNOUT, PRIMA_BASE, SE_VA_GENTE } from '../../datos/mercadoEmpresas';
+import { DESCUENTO_PRIVADA, DEUDA_COMPRA, DUE_DILIGENCE, DUENIOS_PRIVADA, EARNOUT, HONORARIOS_COMPRA, NEGOCIACION, PESO_EARNOUT, PRIMA_BASE, SE_VA_GENTE } from '../../datos/mercadoEmpresas';
 import { RUBROS, deUSD, limitar, monedaDe, nuevoId } from '../contexto';
 import { aMonedaFundador } from '../bolsa/cartera';
 import { crearLibro } from '../contabilidad/libro';
@@ -119,7 +119,7 @@ export function revision(p: EstadoPartida, id: string): { desde: number; hasta: 
   return mercadoEmpresas(p).revisiones.filter((r) => r.empresaId === id).at(-1);
 }
 
-function pagar(p: EstadoPartida, monto: Centavos): void {
+export function pagar(p: EstadoPartida, monto: Centavos): void {
   p.fundador.caja -= monto;
   p.fundador.mes.otros -= monto;
 }
@@ -274,12 +274,34 @@ function gerenteDeCompra(p: EstadoPartida, e: Empresa, x: EmpresaPrivada, az: Es
 }
 
 function cerrarCompra(p: EstadoPartida, x: EmpresaPrivada, o: PropuestaCompra, n: NegociacionCompra): Suceso[] {
-  const az = p.azar.adquisiciones;
   const moneda = monedaDe(x.pais);
   const mf = monedaDe(p.fundador.pais);
   const tuya = plataTuyaCompra(p, x, o);
   pagar(p, tuya.total);
-  const pasos = [...tuya.pasos];
+  const r = incorporarAlHolding(p, x, o, o.precio - o.deuda, [...tuya.pasos]);
+  n.estado = 'comprada';
+  if (o.earnout > 0) {
+    mercadoEmpresas(p).earnouts ??= [];
+    mercadoEmpresas(p).earnouts!.push({ empresaId: r.empresa.id, nombre: r.empresa.nombre, monto: o.earnout, ventasObjetivo: redondear(x.ventas * Math.pow(1 + EARNOUT.crecimientoObjetivo, 2) * Math.pow(1 + p.mundo.paises[x.pais].inflacionAnual, 2)), vence: p.semana + EARNOUT.semanas, beneficiario: quien(x), estado: 'pendiente' });
+  }
+  return [
+    {
+      tipo: 'empresa',
+      titulo: `Compraste ${r.empresa.nombre}`,
+      texto: `Pagaste ${formatoMoneda(o.precio, moneda)} (pusiste ${formatoMoneda(tuya.total, mf)} de tu plata). Entra a tu holding: la seguís y le fijás el rumbo desde la pantalla Holding.${r.sorpresas > 0 ? ` Aparecieron ${r.sorpresas === 1 ? 'un problema escondido' : `${r.sorpresas} problemas escondidos`}.` : ''}`,
+      frena: true,
+      pasos: r.pasos,
+    },
+  ];
+}
+
+/**
+ * La empresa pasa a tu holding: aparecen sus problemas escondidos, se puede ir gente clave y queda a cargo un
+ * gerente. `o.deuda` es la deuda nueva que toma por la compra; `aportado`, lo que pusiste vos (su moneda).
+ */
+export function incorporarAlHolding(p: EstadoPartida, x: EmpresaPrivada, o: { precio: Centavos; deuda: Centavos }, aportado: Centavos, pasos: string[], cotizaba = false): { empresa: Empresa; sorpresas: number; pasos: string[] } {
+  const az = p.azar.adquisiciones;
+  const moneda = monedaDe(x.pais);
   // Los problemas escondidos aparecen ahora (los que ya conocías también pegan: los tenías que descontar del precio).
   let ventas = x.ventas;
   let margen = x.margen;
@@ -328,35 +350,23 @@ function cerrarCompra(p: EstadoPartida, x: EmpresaPrivada, o: PropuestaCompra, n
   };
   e.externa = ext;
   // El primer valor: lo que vale con los números de verdad (ya con los problemas y la deuda nueva).
+  // (si cotizaba, sin el descuento de las privadas: es una empresa grande y conocida)
   const real = valorPrivada(p, { ...x, ventas, margen, deuda, caja });
-  iniciarExterna(p, e, ext, real.valor);
+  iniciarExterna(p, e, ext, cotizaba ? Math.max(0, redondear(real.negocio / DESCUENTO_PRIVADA + caja - deuda)) : real.valor);
   const gerente = gerenteDeCompra(p, e, x, az, seQuedaGG);
   e.gerencia = { gerente: { ...gerente, desde: p.semana }, objetivo: 'equilibrio', presupuesto: 'normal', riesgo: 'medio', reparto: 0.5, dividendosCobrados: 0, inicio: { semana: p.semana, ventasAnuales: ventas, valor: ext.valor } };
-  e.financiamiento.accionistas[0].aportado = o.precio - o.deuda;
+  e.financiamiento.accionistas[0].aportado = aportado;
   p.empresas.push(e);
   x.estado = 'comprada';
   x.empresaId = e.id;
   x.semanaFin = p.semana;
-  n.estado = 'comprada';
-  if (o.earnout > 0) {
-    mercadoEmpresas(p).earnouts ??= [];
-    mercadoEmpresas(p).earnouts!.push({ empresaId: e.id, nombre: e.nombre, monto: o.earnout, ventasObjetivo: redondear(x.ventas * Math.pow(1 + EARNOUT.crecimientoObjetivo, 2) * Math.pow(1 + p.mundo.paises[x.pais].inflacionAnual, 2)), vence: p.semana + EARNOUT.semanas, beneficiario: quien(x), estado: 'pendiente' });
-  }
   pasos.push(
     ...(sorpresas.length > 0 ? ['Sorpresas al tomarla:', ...sorpresas] : x.problemas.length === 0 ? ['No apareció ningún problema escondido.'] : []),
     seVan.length > 0 ? `Se fueron con el cambio de dueño: ${seVan.join(', ')}. Se llevan algunos clientes.` : 'La gente clave se queda.',
     seQuedaGG ? `${gerente.nombre}, su gerente general, sigue a cargo (habilidad ${gerente.habilidad} de 100).` : `Su gerente general se fue: queda a cargo ${gerente.nombre} (habilidad ${gerente.habilidad} de 100), que contrató el holding.`,
     `Con los números reales vale unos ${formatoMoneda(ext.valor, moneda)}; pagaste ${formatoMoneda(o.precio, moneda)}.`,
   );
-  return [
-    {
-      tipo: 'empresa',
-      titulo: `Compraste ${e.nombre}`,
-      texto: `Pagaste ${formatoMoneda(o.precio, moneda)} (pusiste ${formatoMoneda(tuya.total, mf)} de tu plata). Entra a tu holding: la seguís y le fijás el rumbo desde la pantalla Holding.${sorpresas.length > 0 ? ` Aparecieron ${sorpresas.length === 1 ? 'un problema escondido' : `${sorpresas.length} problemas escondidos`}.` : ''}`,
-      frena: true,
-      pasos,
-    },
-  ];
+  return { empresa: e, sorpresas: sorpresas.length, pasos };
 }
 
 // ---------------- El mes ----------------

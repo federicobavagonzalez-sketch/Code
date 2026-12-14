@@ -17,6 +17,7 @@ export const CUENTAS_ACTIVO = [
   'amortizacionAcumulada', // resta del activo fijo (saldo negativo)
   'cartera', // préstamos dados a clientes (fintech y bancos)
   'previsiones', // lo que se calcula que no se va a cobrar de la cartera (saldo negativo)
+  'llave', // valor llave: lo pagado por negocios comprados (competidores) por encima de sus bienes
 ] as const;
 
 export const CUENTAS_PASIVO = [
@@ -83,6 +84,7 @@ export const NOMBRE_CUENTA: Record<Cuenta, string> = {
   amortizacionAcumulada: 'Amortización acumulada',
   cartera: 'Préstamos a clientes (cartera)',
   previsiones: 'Previsión por incobrables',
+  llave: 'Valor llave (negocios comprados)',
   cuentasPorPagar: 'Proveedores a pagar',
   sueldosAPagar: 'Sueldos a pagar',
   cargasAPagar: 'Cargas sociales a pagar',

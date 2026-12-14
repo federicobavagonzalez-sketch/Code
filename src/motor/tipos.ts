@@ -8,7 +8,7 @@ import type { ClienteServicio, CobroServicio, EtapaRonda, FamiliaId, Habilidad, 
 
 export type { ClienteServicio, CobroServicio, EtapaRonda, FamiliaId, Habilidad, Instrumento, NivelServicio, PaisId, RubroId, Segmento };
 
-export const VERSION_FORMATO = 22;
+export const VERSION_FORMATO = 23;
 
 // ---------------- Mundo ----------------
 
@@ -3229,6 +3229,8 @@ export interface Empresa {
   externa?: EmpresaExterna | null;
   /** Si la maneja un gerente que pusiste vos (tu holding): quién es y el rumbo que le fijaste. */
   gerencia?: Gerencia | null;
+  /** Semanas en que compró a un competidor (Fase 6). */
+  compras?: number[];
 }
 
 /** Un gerente general que contratás para que maneje una de tus empresas. Sueldo por año, en la moneda de la empresa. */
@@ -3590,6 +3592,8 @@ export interface EstadoMercadoEmpresas {
   negociaciones?: NegociacionCompra[];
   /** Pagos extra prometidos si a la empresa comprada le va bien (earn-out). */
   earnouts?: EarnOut[];
+  /** Tus ofertas públicas por empresas que cotizan (compras hostiles). */
+  opas?: { empresaId: string; semana: number; resultado: 'exito' | 'fracaso' | 'caballero' }[];
 }
 
 /** Una oferta tuya por una empresa privada. Montos en la moneda de la empresa. */

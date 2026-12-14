@@ -4,7 +4,8 @@ import { caja } from '../../motor/contabilidad/libro';
 import { monedaDe, RUBROS } from '../../motor/contexto';
 import { presupuestoMensualTotal } from '../../motor/empresa/marketing';
 import { descripcionPersonalidad } from '../../motor/mercado/demanda';
-import { formatoMoneda, formatoNumero, formatoPorcentaje } from '../../motor/nucleo/dinero';
+import { precioCompetidor } from '../../motor/adquisiciones/integracion';
+import { formatoMoneda, formatoMonedaCorto, formatoNumero, formatoPorcentaje } from '../../motor/nucleo/dinero';
 import { CampoMoneda, Progreso } from '../componentes/basicos';
 import { GraficoLineas } from '../componentes/graficos';
 import { ultimosMeses } from '../componentes/historia';
@@ -13,7 +14,7 @@ import { useJuego } from '../juego';
 const PERSONALIDAD: Record<string, string> = { barato: 'Barato', premium: 'Premium', copion: 'Copión', quemador: 'Quema plata', establecido: 'Establecido' };
 
 export function Ventas() {
-  const { empresa: e, hacer } = useJuego();
+  const { empresa: e, hacer, partida: p } = useJuego();
   if (!e) return null;
   const moneda = monedaDe(e.pais);
   const r = RUBROS[e.rubro];
@@ -95,6 +96,7 @@ export function Ventas() {
                   <th className="n">Calidad</th>
                   <th className="n">Los conoce</th>
                   <th className="n">Participación</th>
+                  <th className="n">Comprarlo</th>
                 </tr>
               </thead>
               <tbody>
@@ -106,12 +108,24 @@ export function Ventas() {
                     <td className="n">{formatoNumero(c.calidad, 0)}</td>
                     <td className="n">{formatoPorcentaje(c.conocimiento, 0)}</td>
                     <td className="n">{c.estado === 'cerrado' ? '—' : formatoPorcentaje(c.participacion, 1)}</td>
+                    <td className="n">
+                      {(() => {
+                        if (c.estado === 'cerrado') return '—';
+                        const pc = precioCompetidor(p, e!, m, c);
+                        if (!pc) return <span className="secundario muychico">Faltan números</span>;
+                        return (
+                          <button className="boton chico" disabled={pc.precio > caja(e!.libro)} title={pc.precio > caja(e!.libro) ? 'La empresa no tiene esa caja' : undefined} onClick={() => { if (window.confirm(`¿Comprar ${c.nombre} por ${formatoMoneda(pc.precio, moneda)} con la caja de la empresa? Cierra y sus clientes se reparten.`)) hacer({ tipo: 'comprarEmpresa', accion: { tipo: 'competidor', empresaId: e!.id, mercadoId: m.id, competidorId: c.id } }); }}>
+                            {formatoMonedaCorto(pc.precio, moneda)}
+                          </button>
+                        );
+                      })()}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <p className="secundario muychico" style={{ marginTop: 6 }}>Los competidores reaccionan: si les sacás clientes, bajan precios o gastan más. Algunos cierran; aparecen nuevos cuando el mercado da plata.</p>
+          <p className="secundario muychico" style={{ marginTop: 6 }}>Los competidores reaccionan: si les sacás clientes, bajan precios o gastan más. Algunos cierran; aparecen nuevos cuando el mercado da plata. Podés comprar uno con la caja de la empresa: cierra y sus clientes se reparten entre los que quedan, vos incluido (tocá el precio). Después hay que esperar medio año para comprar otro.</p>
         </div>
       ))}
     </div>

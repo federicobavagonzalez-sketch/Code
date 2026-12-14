@@ -21,6 +21,8 @@ import { comprarLujo, mesLujos, venderLujo } from './patrimonio/lujos';
 import { crearMagnates, mesMagnates } from './magnates/magnates';
 import { crearMercadoEmpresas, mesMercadoEmpresas } from './adquisiciones/mercado';
 import { aceptarContraoferta, mesCompras, ofertarEmpresa, revisarEmpresa } from './adquisiciones/compra';
+import { lanzarOPA } from './adquisiciones/hostil';
+import { comprarCompetidor, fusionar } from './adquisiciones/integracion';
 import { aportarHolding, cambiarGerente, cambiarRumbo, delegarEmpresa, mesHolding, venderDelHolding, type RumboGerencia } from './empresa/holding';
 import { cambiarAutomatico, invertirConFondo, invertirEnStartup, levantarFondo, mesStartups, semanaStartups, sembrarStartups, venderStartup } from './patrimonio/startups';
 import { crearBolsa, semanaBolsa } from './bolsa/mercado';
@@ -498,7 +500,10 @@ export type AccionPatrimonio =
 export type AccionCompra =
   | { tipo: 'revisar'; empresaId: string }
   | { tipo: 'ofertar'; empresaId: string; precio: number; deuda: number; earnout: number }
-  | { tipo: 'aceptarContraoferta'; empresaId: string };
+  | { tipo: 'aceptarContraoferta'; empresaId: string }
+  | { tipo: 'opa'; empresaId: string; prima: number; deuda: number }
+  | { tipo: 'competidor'; empresaId: string; mercadoId: string; competidorId: string }
+  | { tipo: 'fusionar'; empresaId: string; conId: string };
 
 /** Tu holding: delegar la empresa que manejás en un gerente y fijar el rumbo de las que ya delegaste. */
 export type AccionHolding =
@@ -603,8 +608,8 @@ export function aplicarEnEstado(p: EstadoPartida, a: Accion): ResultadoAccion {
   }
   if (a.tipo === 'comprarEmpresa') {
     const c = a.accion;
-    const r = c.tipo === 'revisar' ? revisarEmpresa(p, c.empresaId) : c.tipo === 'ofertar' ? ofertarEmpresa(p, c.empresaId, { precio: c.precio, deuda: c.deuda, earnout: c.earnout }) : c.tipo === 'aceptarContraoferta' ? aceptarContraoferta(p, c.empresaId) : { ok: false, mensaje: 'Acción desconocida.' };
-    if (r.ok && r.sucesos) agregarNoticias(p, r.sucesos);
+    const r = c.tipo === 'revisar' ? revisarEmpresa(p, c.empresaId) : c.tipo === 'ofertar' ? ofertarEmpresa(p, c.empresaId, { precio: c.precio, deuda: c.deuda, earnout: c.earnout }) : c.tipo === 'aceptarContraoferta' ? aceptarContraoferta(p, c.empresaId) : c.tipo === 'opa' ? lanzarOPA(p, c.empresaId, c.prima, c.deuda) : c.tipo === 'competidor' ? comprarCompetidor(p, c.empresaId, c.mercadoId, c.competidorId) : c.tipo === 'fusionar' ? fusionar(p, c.empresaId, c.conId) : { ok: false, mensaje: 'Acción desconocida.' };
+    if (r.ok && r.sucesos) agregarNoticias(p, r.sucesos, c.tipo === 'competidor' ? c.empresaId : undefined);
     return r;
   }
   if (a.tipo === 'holding') {

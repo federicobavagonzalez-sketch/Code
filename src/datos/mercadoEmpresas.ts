@@ -60,3 +60,19 @@ export const EARNOUT = { maximo: 0.5, semanas: 104, crecimientoObjetivo: 0.1 };
 
 /** Probabilidad de que cada persona clave se vaya al cambiar de dueño (más si era de una familia). */
 export const SE_VA_GENTE = { base: 0.22, familia: 0.12 };
+
+/** Comprar un competidor con tu empresa: prima que piden sus dueños y cómo se estima lo que vale. */
+export const COMPRA_COMPETIDOR = { prima: 0.25, vecesEbitda: 5, vecesVentasSiPierde: 0.3, semanasEspera: 26 };
+
+/**
+ * Fusionar dos empresas de tu holding del mismo sector: ahorro de costos (puntos de margen), costo de juntarlas
+ * (fracción de las ventas sumadas) y el riesgo de que las culturas choquen (frena el crecimiento y el margen).
+ */
+export const FUSION = { sinergia: 0.02, costo: 0.03, choque: 0.35, choqueCrecimiento: 0.04, choqueMargen: 0.02 };
+
+/**
+ * Oferta pública por una empresa que cotiza (compra hostil): prima mínima que suelen pedir los accionistas, cuánto
+ * más piden si tiene píldora venenosa, cuántas la tienen, la chance de que aparezca un comprador amigo del
+ * directorio (y cuánto más paga) y cuánto hay que esperar para volver a intentarlo.
+ */
+export const OPA = { primaBase: 0.25, pildora: 0.15, conPildora: 0.3, caballero: 0.3, caballeroExtra: 0.08, semanasEspera: 52, amistosaExtra: 0.1 };
