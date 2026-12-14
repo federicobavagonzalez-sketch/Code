@@ -5,11 +5,50 @@ import { PAISES } from '../datos/paises';
 import { TRASFONDOS } from '../datos/trasfondos';
 import type { DatosTrasfondo, PuestoId } from '../datos/tipos';
 import { centavosHoy, limitar, monedaDe } from './contexto';
-import { entregarInversiones, tasaCuenta } from './patrimonio/inversiones';
-import { entregarLujos, factorVivienda } from './patrimonio/lujos';
+import { entregarInversiones, tasaCuenta, valorInversion } from './patrimonio/inversiones';
+import { entregarLujos, factorVivienda, valorLujo } from './patrimonio/lujos';
 import { entregarStartups } from './patrimonio/startups';
-import { centavos, formatoMoneda, redondear, type Centavos } from './nucleo/dinero';
+import { centavos, formatoMoneda, formatoPorcentaje, redondear, type Centavos } from './nucleo/dinero';
 import type { EstadoPartida, Fundador, MovimientosFundador, PaisId, Suceso } from './tipos';
+
+/** Descuento de una venta apurada para pagar deudas (remate). */
+const DESCUENTO_REMATE = 0.1;
+
+/**
+ * Vende de apuro inversiones y lujos (de los más fáciles de vender a los más difíciles) hasta juntar para pagar la
+ * deuda. Solo si todo junto alcanza; si no, no vende nada (queda la quiebra). Devuelve lo que entró a la cuenta.
+ */
+function rematarParaPagar(p: EstadoPartida, deuda: Centavos): Centavos {
+  const f = p.fundador;
+  const orden = { plazoFijo: 0, bono: 1, oro: 2, inmueble: 3 } as Record<string, number>;
+  const inversiones = [...(f.inversiones ?? [])].sort((a, b) => (orden[a.tipo] ?? 9) - (orden[b.tipo] ?? 9));
+  const lujos = [...(f.lujos ?? [])];
+  const neto = (v: Centavos) => redondear(v * (1 - DESCUENTO_REMATE));
+  const total = Math.max(0, f.caja) + inversiones.reduce((t, x) => t + neto(valorInversion(p, x)), 0) + lujos.reduce((t, x) => t + neto(valorLujo(p, x)), 0);
+  if (total < deuda) return 0;
+  let entro = 0;
+  for (const x of inversiones) {
+    if (f.caja >= deuda) break;
+    const v = neto(valorInversion(p, x));
+    f.inversiones = (f.inversiones ?? []).filter((y) => y !== x);
+    f.caja += v;
+    f.mes.otros += v;
+    entro += v;
+  }
+  for (const x of lujos) {
+    if (f.caja >= deuda) break;
+    const v = neto(valorLujo(p, x));
+    f.lujos = (f.lujos ?? []).filter((y) => y !== x);
+    f.caja += v;
+    f.mes.otros += v;
+    entro += v;
+  }
+  const pago = Math.min(f.caja, deuda);
+  f.caja -= pago;
+  f.deuda -= pago;
+  f.mes.otros -= pago;
+  return entro;
+}
 
 export function trasfondo(id: string): DatosTrasfondo {
   const t = TRASFONDOS.find((x) => x.id === id);
@@ -208,7 +247,18 @@ export function cierreMesFundador(p: EstadoPartida, patrimonio: () => Centavos):
   // ningún banco te presta con tu firma (Argentina: concurso o quiebra de persona; EE. UU.: el "Chapter 7").
   if (f.deuda > limite) {
     const netoAnual = centavosHoy(p, f.pais, trabajoPosible(p).sueldoBase) * (1 - d.impuestos.personal) * 12;
-    if (f.deuda > netoAnual * 10) {
+    // Antes de la quiebra: si lo que tenés alcanza, los acreedores cobran rematando tus inversiones y lujos.
+    const debia = f.deuda;
+    const remate = f.deuda > netoAnual * 10 ? rematarParaPagar(p, f.deuda) : 0;
+    if (remate > 0) {
+      sucesos.push({
+        tipo: 'alerta',
+        titulo: 'Remataron parte de tus bienes para pagar tus deudas',
+        texto: `Debías ${formatoMoneda(debia, moneda)}. Como lo que tenías alcanzaba, los acreedores cobraron vendiendo inversiones y lujos tuyos de apuro (${formatoPorcentaje(DESCUENTO_REMATE, 0)} menos de lo que valían): entraron ${formatoMoneda(remate, moneda)}.`,
+        frena: true,
+      });
+    }
+    if (f.deuda > netoAnual * 10 && f.caja < f.deuda) {
       const enCuenta = Math.max(0, f.caja);
       const cancelada = f.deuda;
       f.caja -= enCuenta;
