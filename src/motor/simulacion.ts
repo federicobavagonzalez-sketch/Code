@@ -19,6 +19,7 @@ import {
 } from './patrimonio/inversiones';
 import { comprarLujo, mesLujos, venderLujo } from './patrimonio/lujos';
 import { crearMagnates, mesMagnates } from './magnates/magnates';
+import { aportarHolding, cambiarGerente, cambiarRumbo, delegarEmpresa, mesHolding, venderDelHolding, type RumboGerencia } from './empresa/holding';
 import { cambiarAutomatico, invertirConFondo, invertirEnStartup, levantarFondo, mesStartups, semanaStartups, sembrarStartups, venderStartup } from './patrimonio/startups';
 import { crearBolsa, semanaBolsa } from './bolsa/mercado';
 import { dividendoCotizada, semanaVidaBolsa } from './bolsa/cotizada';
@@ -157,7 +158,7 @@ export function validarEmpresa(p: EstadoPartida, c: ConfigEmpresa): string | nul
   const f = p.fundador;
   const rubro = RUBROS[c.rubro];
   if (!rubro) return 'Elegí un rubro.';
-  if (empresasActivas(p).length >= 1) return 'Por ahora manejás una empresa a la vez: cerrá o vendé la actual para fundar otra.';
+  if (empresasActivas(p).length >= 1) return 'Ya manejás una empresa: para fundar otra, cerrala, vendela o dejala a cargo de un gerente (pantalla Holding).';
   const nombre = (c.nombre ?? '').trim();
   if (nombre.length < 2 || nombre.length > 40) return 'El nombre tiene que tener entre 2 y 40 letras.';
   if (p.empresas.some((e) => e.nombre.toLowerCase() === nombre.toLowerCase())) return 'Ya usaste ese nombre en otra empresa.';
@@ -466,6 +467,7 @@ export type Accion =
   | { tipo: 'bolsa'; operacion: 'comprar' | 'vender'; empresaId: string; acciones: number }
   | { tipo: 'dejarTrabajo' }
   | { tipo: 'patrimonio'; accion: AccionPatrimonio }
+  | { tipo: 'holding'; empresaId: string; accion: AccionHolding }
   | { tipo: 'familia'; empresaId: string; accion: Record<string, unknown> }
   | { tipo: 'financiamiento'; empresaId: string; accion: AccionFinanciamiento };
 
@@ -487,6 +489,34 @@ export type AccionPatrimonio =
   | { tipo: 'venderStartup'; startupId: string }
   | { tipo: 'levantarFondo'; metaUSD: number }
   | { tipo: 'fondoAutomatico'; fondoId: string; automatico: boolean };
+
+/** Tu holding: delegar la empresa que manejás en un gerente y fijar el rumbo de las que ya delegaste. */
+export type AccionHolding =
+  | ({ tipo: 'delegar'; candidato: number } & RumboGerencia)
+  | ({ tipo: 'rumbo' } & RumboGerencia)
+  | { tipo: 'cambiarGerente'; candidato: number }
+  | { tipo: 'vender' }
+  | { tipo: 'aportar'; monto: number };
+
+function accionHolding(p: EstadoPartida, empresaId: string, a: AccionHolding): ResultadoAccion & { sucesos?: Suceso[] } {
+  const e = p.empresas.find((x) => x.id === empresaId);
+  if (!e) return { ok: false, mensaje: 'No encontré esa empresa.' };
+  const rumbo = (x: RumboGerencia): RumboGerencia => ({ objetivo: x.objetivo, presupuesto: x.presupuesto, riesgo: x.riesgo, reparto: esNumero(x.reparto) ? x.reparto : -1 });
+  switch (a.tipo) {
+    case 'delegar':
+      return delegarEmpresa(p, e, a.candidato, rumbo(a));
+    case 'rumbo':
+      return cambiarRumbo(e, rumbo(a));
+    case 'cambiarGerente':
+      return cambiarGerente(p, e, a.candidato);
+    case 'vender':
+      return venderDelHolding(p, e);
+    case 'aportar':
+      return esNumero(a.monto) ? aportarHolding(p, e, Math.round(a.monto)) : { ok: false, mensaje: 'Monto inválido.' };
+    default:
+      return { ok: false, mensaje: 'Acción desconocida.' };
+  }
+}
 
 function accionPatrimonio(p: EstadoPartida, a: AccionPatrimonio): ResultadoAccion {
   const montoOk = (x: unknown) => esNumero(x) && x > 0;
@@ -559,6 +589,11 @@ export function aplicarEnEstado(p: EstadoPartida, a: Accion): ResultadoAccion {
   }
   if (a.tipo === 'patrimonio') {
     const r = accionPatrimonio(p, a.accion);
+    return r;
+  }
+  if (a.tipo === 'holding') {
+    const r = accionHolding(p, a.empresaId, a.accion);
+    if (r.ok && r.sucesos) agregarNoticias(p, r.sucesos, a.empresaId);
     return r;
   }
   if (a.tipo === 'buscarTrabajo') {
@@ -945,7 +980,7 @@ export function semanaEnEstado(p: EstadoPartida): Suceso[] {
   if (f.esFinDeMes) {
     for (const e of p.empresas) {
       if (e.estado !== 'sinVos') continue;
-      const s = [...mesExterna(p, e), ...semanaCotizada(p, e, true, f.esFinDeTrimestre), ...semanaVidaBolsa(p, e, true)];
+      const s = [...mesExterna(p, e), ...mesHolding(p, e, f.esFinDeTrimestre), ...semanaCotizada(p, e, true, f.esFinDeTrimestre), ...semanaVidaBolsa(p, e, true)];
       agregarNoticias(p, s, e.id);
       todos.push(...s);
     }

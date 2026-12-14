@@ -3227,6 +3227,34 @@ export interface Empresa {
   cambioSociedad?: { hacia: string; delaware: boolean; listo: number } | null;
   /** Cuando sigue sin vos: un modelo simple, mensual (ventas, crecimiento, margen, caja). */
   externa?: EmpresaExterna | null;
+  /** Si la maneja un gerente que pusiste vos (tu holding): quién es y el rumbo que le fijaste. */
+  gerencia?: Gerencia | null;
+}
+
+/** Un gerente general que contratás para que maneje una de tus empresas. Sueldo por año, en la moneda de la empresa. */
+export interface GerenteHolding {
+  nombre: string;
+  edad: number;
+  /** 0..100: qué tan bueno es (se nota en el crecimiento, el margen y los errores). */
+  habilidad: number;
+  estilo: 'cauteloso' | 'equilibrado' | 'agresivo';
+  lealtad: number;
+  sueldoAnual: Centavos;
+  trayectoria: string;
+  desde: number;
+}
+
+export interface Gerencia {
+  gerente: GerenteHolding;
+  objetivo: 'crecer' | 'equilibrio' | 'ganancias';
+  presupuesto: 'chico' | 'normal' | 'grande';
+  riesgo: 'bajo' | 'medio' | 'alto';
+  /** Qué parte de la plata que sobra se reparte como dividendos cada trimestre. */
+  reparto: number;
+  /** Dividendos que ya te tocaron (en la moneda de la empresa, antes de impuestos). */
+  dividendosCobrados: Centavos;
+  /** Cómo le fue con este gerente: crecimiento y margen al tomarla. */
+  inicio: { semana: number; ventasAnuales: Centavos; valor: Centavos };
 }
 
 export interface EmpresaExterna {
@@ -3238,6 +3266,8 @@ export interface EmpresaExterna {
   valor: Centavos;
   /** Recurrente (software) o no. */
   recurrente: boolean;
+  /** Ajuste para que el valor siga desde donde estaba cuando dejaste de manejarla (sin saltos por cambiar de cuenta). */
+  ajuste?: number;
   /** Biotecnología: lo que valen sus candidatos (pesados por sus chances) y lo que gasta por mes. */
   biotec?: { pipeline: Centavos; gastoMensual: Centavos };
   historial: { semana: number; valor: Centavos; ventasAnuales: Centavos }[];

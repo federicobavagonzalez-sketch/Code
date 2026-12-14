@@ -9,7 +9,7 @@
 | 2 | Financiamiento completo | **Terminada** (2026-12-10) |
 | 3 | Más rubros (en 4 tandas: A, B, C, D) | **Tandas A y B terminadas** (2026-12-11 y 2026-12-13: 28 rubros jugables); tanda C con 41 rubros; su cierre (parte 6) y la tanda D, postergados el 2026-12-14 para terminar antes el resto del juego |
 | 4 | Bolsa | **Terminada** (2026-12-14) |
-| 5 | Patrimonio y ranking | **En curso** (desde el 2026-12-14): partes 1 a 4 hechas |
+| 5 | Patrimonio y ranking | **En curso** (desde el 2026-12-14): partes 1 a 5 hechas |
 | 6 | Comprar y vender empresas | Pendiente |
 | 7 | Mundo, épocas y rubros de época | Pendiente |
 | 8 | Vida y legado | Pendiente |
@@ -632,8 +632,23 @@ Plan (un commit por parte):
 2. **Lujos** — hecha.
 3. **Los 100 magnates inventados y el ranking** — hecha.
 4. **Inversor ángel y fondo propio** — hecha.
-5. **Holding con gerentes**: tener varias empresas a la vez, dejando a un gerente a cargo de las que no manejás.
+5. **Holding con gerentes**: tener varias empresas a la vez, dejando a un gerente a cargo de las que no manejás — hecha.
 6. **Bots, calibración y cierre de la fase**.
+
+### Parte 5 — holding con gerentes (2026-12-14)
+
+- **Pantalla Holding** 🏢: elegís una de 3 candidatas o candidatos a gerente general (habilidad, estilo, lealtad,
+  sueldo según el tamaño de la empresa; en la Argentina cobran menos). La lista cambia cada trimestre.
+- **Delegar es para siempre**: la empresa pasa a manejarse sola (modelo agregado, como las que te sacó el directorio)
+  y vos quedás libre para fundar otra. El valor no salta al delegar: arranca de lo que valía con vos.
+- **Rumbo**: objetivo (crecer, ganar plata, cuidar la caja), presupuesto (chico, normal, grande), riesgo y cuánto
+  de la ganancia se reparte. El gerente lo cumple mejor o peor según su habilidad; los flojos se mandan macanas.
+- **Dividendos trimestrales** a tu bolsillo (con impuesto) por encima de una reserva de caja; aviso si la caja baja.
+- **Cambiar de gerente** (indemnización de medio año y un trimestre de transición), **poner plata** de tu bolsillo
+  y **vender la empresa** a un comprador (si tenés la mayoría y no cotiza en bolsa).
+- Si controlás la empresa, los inversores ya no pueden forzar una venta.
+- Arreglo: la venta de una empresa sin vos pagaba en la moneda equivocada si eras de otro país; ahora se convierte.
+- Prueba: `pruebas/motor/holding.test.ts`.
 
 ### Parte 4 — inversor ángel y fondo propio (2026-12-14)
 

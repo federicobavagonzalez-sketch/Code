@@ -3,6 +3,8 @@
 // perdiste la mayoría, te echa de gerente general. La empresa sigue sin vos (con un modelo más
 // simple, mensual) y vos seguís como accionista: cobrás si algún día se vende.
 
+import { ajustesGerencia, parteAcciones } from '../empresa/holding';
+import { aMonedaFundador } from '../bolsa/cartera';
 import { INVERSORES } from '../../datos/inversores';
 import { PAISES } from '../../datos/paises';
 import { estadoResultados, sumarMovimientos } from '../contabilidad/libro';
@@ -387,7 +389,7 @@ function crearExterna(p: EstadoPartida, e: Empresa): EmpresaExterna {
   const deuda = -(e.libro.saldos.deudaBancaria ?? 0) - (e.libro.saldos.notasConvertibles ?? 0);
   const ult3 = estadoResultados(sumarMovimientos(e.historial.slice(-3)));
   const biotec = e.familia === 'biotec' ? { pipeline: valorPipeline(p, e), gastoMensual: Math.max(0, redondear((ult3.ventas - ult3.ebitda) / Math.max(1, Math.min(3, e.historial.length)))) } : undefined;
-  return {
+  const x: EmpresaExterna = {
     biotec,
     desde: p.semana,
     ventasAnuales: Math.max(0, ventas),
@@ -399,6 +401,11 @@ function crearExterna(p: EstadoPartida, e: Empresa): EmpresaExterna {
     recurrente: software,
     historial: [{ semana: p.semana, valor: valuacion(p, e).valor, ventasAnuales: Math.max(0, ventas) }],
   };
+  // La cuenta mensual (simplificada) puede dar distinto que la valuación completa: se ajusta para que no haya un salto.
+  const operativo = valorExterna(p, e, x) - Math.max(0, x.caja);
+  const objetivo = x.valor - Math.max(0, x.caja);
+  if (operativo > 0 && objetivo > 0) x.ajuste = limitar(objetivo / operativo, 0.25, 4);
+  return x;
 }
 
 function valorExterna(p: EstadoPartida, e: Empresa, x: EmpresaExterna): Centavos {
@@ -424,7 +431,9 @@ function valorExterna(p: EstadoPartida, e: Empresa, x: EmpresaExterna): Centavos
 
 /** Como cuando la manejabas: si la última ronda vale más que los números, se usa esa marca (pierde 2% por mes después del año). */
 function valorConMarca(p: EstadoPartida, e: Empresa, x: EmpresaExterna): Centavos {
-  const fundamental = valorExterna(p, e, x);
+  const bruto = valorExterna(p, e, x);
+  const caja = Math.max(0, x.caja);
+  const fundamental = x.ajuste && bruto > caja ? redondear((bruto - caja) * x.ajuste + caja) : bruto;
   const m = e.financiamiento.marca;
   if (!m) return fundamental;
   const meses = (p.semana - m.semana) / 4.33;
@@ -440,11 +449,13 @@ export function mesExterna(p: EstadoPartida, e: Empresa): Suceso[] {
   const moneda = monedaDe(e.pais);
   const infl = Math.pow(1 + p.mundo.paises[e.pais].inflacionAnual, 1 / 12);
   // Un marketplace grande ya cubrió sus ciudades: crece menos que un software.
-  const objetivo = x.recurrente ? (e.familia === 'plataformas' ? 0.12 : 0.25) : 0.06;
-  x.crecimiento = limitar(x.crecimiento + (objetivo - x.crecimiento) * 0.04 + normal(az) * 0.02 + (humorPara(p, e) - 1) * 0.005, -0.5, 2);
+  // Si la maneja un gerente de tu holding, su habilidad y el rumbo que le fijaste mueven los objetivos.
+  const aj = ajustesGerencia(e);
+  const objetivo = (x.recurrente ? (e.familia === 'plataformas' ? 0.12 : 0.25) : 0.06) + aj.crecimiento;
+  x.crecimiento = limitar(x.crecimiento + (objetivo - x.crecimiento) * 0.04 + normal(az) * 0.02 * aj.ruido + (humorPara(p, e) - 1) * 0.005, -0.5, 2);
   x.ventasAnuales = redondear(x.ventasAnuales * Math.pow(1 + x.crecimiento, 1 / 12) * infl);
-  const margenObjetivo = (x.recurrente ? 0.2 : 0.1) - Math.max(0, x.crecimiento - 0.5) * 0.3;
-  x.margen = limitar(x.margen + (margenObjetivo - x.margen) * 0.03 + normal(az) * 0.005, -1.5, 0.45);
+  const margenObjetivo = (x.recurrente ? 0.2 : 0.1) - Math.max(0, x.crecimiento - 0.5) * 0.3 + aj.margen;
+  x.margen = limitar(x.margen + (margenObjetivo - x.margen) * 0.03 + normal(az) * 0.005 * aj.ruido, -1.5, 0.45);
   if (!x.biotec) x.caja = redondear(x.caja * infl + (x.ventasAnuales / 12) * x.margen);
   const s: Suceso[] = [];
   if (x.biotec) s.push(...mesBiotecExterna(p, e, x, infl));
@@ -471,7 +482,9 @@ export function mesExterna(p: EstadoPartida, e: Empresa): Suceso[] {
   // ¿Se vende? Los fondos tienen que devolver la plata en unos 10 años: cuanto más tiempo pasa, más presionan.
   const primera = e.financiamiento.series[0]?.semana ?? x.desde;
   const anios = (p.semana - primera) / 52;
-  const prob = x.valor > 0 ? 0.008 + 0.004 * Math.max(0, anios - 5) : 0;
+  // Si controlás la empresa desde tu holding, nadie la puede vender sin vos.
+  const controlas = !!e.gerencia && parteAcciones(e) >= 0.5;
+  const prob = x.valor > 0 && !controlas ? 0.008 + 0.004 * Math.max(0, anios - 5) : 0;
   if (sucede(az, prob)) s.push(...venderSinVos(p, e, redondear(x.valor * entre(az, 0.85, 1.3))));
   return s;
 }
@@ -538,7 +551,8 @@ export function venderSinVos(p: EstadoPartida, e: Empresa, precio: Centavos): Su
   const aportado = e.financiamiento.accionistas.filter((a) => a.tipo === 'fundador').reduce((s, a) => s + a.aportado, 0);
   const tasa = PAISES[e.pais].impuestos.gananciasCapital;
   const impuesto = redondear(Math.max(0, w.fundador - aportado) * tasa);
-  const neto = w.fundador - impuesto;
+  // (en la moneda de la empresa; a tu bolsillo, en la tuya)
+  const neto = aMonedaFundador(p, e.pais, w.fundador - impuesto);
   p.fundador.caja += neto;
   p.fundador.mes.otros += neto;
   p.fundador.ingresosAcumulados += neto;

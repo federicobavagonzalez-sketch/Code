@@ -217,6 +217,13 @@ function cambiarEmpresa(p: EstadoPartida, e: Empresa, factor: number): void {
   e.mora.vencido = r(e.mora.vencido, factor);
   e.quebrantos = r(e.quebrantos, factor);
 
+  if (e.gerencia) {
+    const g = e.gerencia;
+    g.gerente.sueldoAnual = r(g.gerente.sueldoAnual, factor);
+    g.dividendosCobrados = r(g.dividendosCobrados, factor);
+    g.inicio.ventasAnuales = r(g.inicio.ventasAnuales, factor);
+    g.inicio.valor = r(g.inicio.valor, factor);
+  }
   if (e.externa) {
     const x = e.externa;
     x.ventasAnuales = r(x.ventasAnuales, factor);
