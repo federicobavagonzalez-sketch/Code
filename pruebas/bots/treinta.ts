@@ -116,6 +116,10 @@ export function probarQueNingunaDomina(resultados: ResultadoBot[]): void {
     for (const r of m) ganadores.set(r.perfil, (ganadores.get(r.perfil) ?? 0) + 1 / m.length);
   }
   const total = celdas.size;
+  // Cuántas veces usaron las compras y ventas de empresas (Fase 6).
+  const usos = new Map<string, number>();
+  for (const r of resultados) for (const [k, v] of Object.entries(r.usos)) if (k.startsWith('comprarEmpresa') || k.startsWith('oferta/')) usos.set(k, (usos.get(k) ?? 0) + v);
+  console.log(`\nCompras y ventas de empresas: ${[...usos].sort().map(([k, v]) => `${k} ${v}`).join(', ') || 'ninguna'}`);
   console.log(`\nQuién terminó más rico, en las ${total} partidas: ${[...ganadores].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${Math.round(v * 10) / 10}`).join(', ')}`);
   for (const [perfil, n] of ganadores) expect(n / total, `${perfil} gana demasiado seguido`).toBeLessThanOrEqual(0.5);
 }

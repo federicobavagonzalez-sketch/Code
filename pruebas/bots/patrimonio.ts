@@ -12,6 +12,7 @@ import { cupoRonda, disponibleFondo, estadoStartups, requisitosFondo, tamanoMaxi
 import { aplicarEnEstado, type Accion } from '../../src/motor/simulacion';
 import type { EstadoPartida } from '../../src/motor/tipos';
 import { ultimos, type Bot } from './estrategias';
+import { comprarEmpresas } from './adquisiciones';
 
 function hacer(p: EstadoPartida, bot: Bot, a: Accion): boolean {
   const r = aplicarEnEstado(p, a);
@@ -61,6 +62,9 @@ export function patrimonioMensual(p: EstadoPartida, bot: Bot): void {
     }
     for (const x of st.fondos) if (x.estado === 'invirtiendo' && !x.automatico && disponibleFondo(p, x) > 0) hacer(p, bot, { tipo: 'patrimonio', accion: { tipo: 'fondoAutomatico', fondoId: x.id, automatico: true } });
   }
+
+  // Comprar empresas (Fase 6): con mucha plata de sobra.
+  if (f.caja - reserva > 0) comprarEmpresas(p, bot, f.caja - reserva);
 
   const libre = f.caja - reserva;
   if (libre <= 0) return;
@@ -156,6 +160,7 @@ function trampasPatrimonio(p: EstadoPartida, bot: Bot): void {
   const st = estadoStartups(p);
   const ajena = st.lista.find((s) => s.ronda && !s.ronda.paraVos);
   const e = empresasActivas(p)[0];
+  const priv = p.mercadoEmpresas?.privadas.find((x) => x.estado === 'activa');
   const raros: Accion[] = [
     { tipo: 'patrimonio', accion: { tipo: 'plazoFijo', monto: -1e9, semanas: 26, renovar: false } },
     { tipo: 'patrimonio', accion: { tipo: 'plazoFijo', monto: f.caja * 10 + 1e9, semanas: 26, renovar: false } },
@@ -176,6 +181,15 @@ function trampasPatrimonio(p: EstadoPartida, bot: Bot): void {
     { tipo: 'patrimonio', accion: { tipo: 'levantarFondo', metaUSD: 1e12 } },
     { tipo: 'patrimonio', accion: { tipo: 'fondoAutomatico', fondoId: 'no-existe', automatico: true } },
     { tipo: 'holding', empresaId: 'no-existe', accion: { tipo: 'vender' } },
+    { tipo: 'comprarEmpresa', accion: { tipo: 'ofertar', empresaId: 'no-existe', precio: 1e8, deuda: 0, earnout: 0 } },
+    { tipo: 'comprarEmpresa', accion: { tipo: 'ofertar', empresaId: priv?.id ?? 'x', precio: -1e8, deuda: 0, earnout: 0 } },
+    { tipo: 'comprarEmpresa', accion: { tipo: 'ofertar', empresaId: priv?.id ?? 'x', precio: 1e6, deuda: 2e6, earnout: 0 } },
+    { tipo: 'comprarEmpresa', accion: { tipo: 'ofertar', empresaId: priv?.id ?? 'x', precio: 1e6, deuda: 0, earnout: 0, socio: 0.9 } },
+    { tipo: 'comprarEmpresa', accion: { tipo: 'ofertar', empresaId: priv?.id ?? 'x', precio: 1e6, deuda: 0, earnout: 0, acciones: 5e5, accionesDe: 'no-existe' } },
+    { tipo: 'comprarEmpresa', accion: { tipo: 'ofertar', empresaId: priv?.id ?? 'x', precio: NaN, deuda: 0, earnout: 0 } },
+    { tipo: 'comprarEmpresa', accion: { tipo: 'aceptarContraoferta', empresaId: 'no-existe' } },
+    { tipo: 'comprarEmpresa', accion: { tipo: 'opa', empresaId: 'no-existe', prima: 0.3, deuda: 0 } },
+    { tipo: 'comprarEmpresa', accion: { tipo: 'fusionar', empresaId: e?.id ?? 'x', conId: e?.id ?? 'x' } },
     { tipo: 'holding', empresaId: e?.id ?? 'x', accion: { tipo: 'rumbo', objetivo: 'crecer', presupuesto: 'grande', riesgo: 'alto', reparto: 0.5 } },
     { tipo: 'holding', empresaId: e?.id ?? 'x', accion: { tipo: 'delegar', candidato: 7, objetivo: 'crecer', presupuesto: 'normal', riesgo: 'medio', reparto: 0.5 } },
     { tipo: 'holding', empresaId: e?.id ?? 'x', accion: { tipo: 'delegar', candidato: 0, objetivo: 'crecer', presupuesto: 'infinito' as never, riesgo: 'medio', reparto: 0.5 } },

@@ -2,6 +2,7 @@
 // de la nada, balances que no cierran, números absurdos) y estrategias que ganen siempre.
 // Deciden una vez por mes, como lo haría alguien que mira los números a fin de mes.
 
+import { atenderOfertasPorVos } from './adquisiciones';
 import { caja, estadoResultados, sumarMovimientos } from '../../src/motor/contabilidad/libro';
 import { PAISES } from '../../src/datos/paises';
 import { RUBRO_MARCA_ONLINE } from '../../src/datos/rubros/marca-online';
@@ -124,6 +125,8 @@ export interface Bot {
   ultimaVentaBolsa?: number;
   /** Fase 5: cuántas veces usó cada acción de patrimonio y de holding. */
   usos?: Record<string, number>;
+  /** Fase 6: la empresa privada que está tratando de comprar y cuántas ofertas lleva. */
+  compraEmpresa?: { id: string; intentos: number };
 }
 
 function hacer(p: EstadoPartida, bot: Bot, a: Accion): boolean {
@@ -2209,6 +2212,7 @@ function trampas(p: EstadoPartida, bot: Bot, e: Empresa): void {
 export function responderEventos(p: EstadoPartida, bot: Bot): void {
   if (buscaInversores(bot)) for (const e of empresasActivas(p)) atenderOfertas(p, bot, e);
   for (const e of empresasActivas(p)) atenderPedidos(p, bot, e);
+  atenderOfertasPorVos(p, bot);
   for (const ev of [...p.pendientes]) {
     const op = bot.perfil.azar ? ev.opciones[Math.floor(bot.az.sig() * ev.opciones.length)] : ev.opciones[ev.opciones.length - 1];
     hacer(p, bot, { tipo: 'responderEvento', eventoId: ev.id, opcionId: op.id });
