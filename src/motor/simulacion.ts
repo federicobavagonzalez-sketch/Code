@@ -20,6 +20,7 @@ import {
 import { comprarLujo, mesLujos, venderLujo } from './patrimonio/lujos';
 import { crearMagnates, mesMagnates } from './magnates/magnates';
 import { crearMercadoEmpresas, mesMercadoEmpresas } from './adquisiciones/mercado';
+import { aceptarContraoferta, mesCompras, ofertarEmpresa, revisarEmpresa } from './adquisiciones/compra';
 import { aportarHolding, cambiarGerente, cambiarRumbo, delegarEmpresa, mesHolding, venderDelHolding, type RumboGerencia } from './empresa/holding';
 import { cambiarAutomatico, invertirConFondo, invertirEnStartup, levantarFondo, mesStartups, semanaStartups, sembrarStartups, venderStartup } from './patrimonio/startups';
 import { crearBolsa, semanaBolsa } from './bolsa/mercado';
@@ -470,6 +471,7 @@ export type Accion =
   | { tipo: 'dejarTrabajo' }
   | { tipo: 'patrimonio'; accion: AccionPatrimonio }
   | { tipo: 'holding'; empresaId: string; accion: AccionHolding }
+  | { tipo: 'comprarEmpresa'; accion: AccionCompra }
   | { tipo: 'familia'; empresaId: string; accion: Record<string, unknown> }
   | { tipo: 'financiamiento'; empresaId: string; accion: AccionFinanciamiento };
 
@@ -491,6 +493,12 @@ export type AccionPatrimonio =
   | { tipo: 'venderStartup'; startupId: string }
   | { tipo: 'levantarFondo'; metaUSD: number }
   | { tipo: 'fondoAutomatico'; fondoId: string; automatico: boolean };
+
+/** Comprar empresas privadas (Fase 6). Montos en la moneda de la empresa, en centavos. */
+export type AccionCompra =
+  | { tipo: 'revisar'; empresaId: string }
+  | { tipo: 'ofertar'; empresaId: string; precio: number; deuda: number; earnout: number }
+  | { tipo: 'aceptarContraoferta'; empresaId: string };
 
 /** Tu holding: delegar la empresa que manejás en un gerente y fijar el rumbo de las que ya delegaste. */
 export type AccionHolding =
@@ -591,6 +599,12 @@ export function aplicarEnEstado(p: EstadoPartida, a: Accion): ResultadoAccion {
   }
   if (a.tipo === 'patrimonio') {
     const r = accionPatrimonio(p, a.accion);
+    return r;
+  }
+  if (a.tipo === 'comprarEmpresa') {
+    const c = a.accion;
+    const r = c.tipo === 'revisar' ? revisarEmpresa(p, c.empresaId) : c.tipo === 'ofertar' ? ofertarEmpresa(p, c.empresaId, { precio: c.precio, deuda: c.deuda, earnout: c.earnout }) : c.tipo === 'aceptarContraoferta' ? aceptarContraoferta(p, c.empresaId) : { ok: false, mensaje: 'Acción desconocida.' };
+    if (r.ok && r.sucesos) agregarNoticias(p, r.sucesos);
     return r;
   }
   if (a.tipo === 'holding') {
@@ -997,7 +1011,7 @@ export function semanaEnEstado(p: EstadoPartida): Suceso[] {
   todos.push(...patrimonio);
 
   if (f.esFinDeMes) {
-    const personales = [...mesPatrimonio(p, p.azar.patrimonio), ...mesLujos(p, p.azar.patrimonio, f.esFinDeAnio, () => patrimonioNeto(p)), ...mesStartups(p, p.azar.startups), ...mesMagnates(p, p.azar.magnates, () => patrimonioNeto(p), f.esFinDeTrimestre), ...mesMercadoEmpresas(p, p.azar.adquisiciones, f.esFinDeTrimestre), ...cierreMesFundador(p, () => patrimonioNeto(p)), ...revisarLogros(p)];
+    const personales = [...mesPatrimonio(p, p.azar.patrimonio), ...mesLujos(p, p.azar.patrimonio, f.esFinDeAnio, () => patrimonioNeto(p)), ...mesStartups(p, p.azar.startups), ...mesMagnates(p, p.azar.magnates, () => patrimonioNeto(p), f.esFinDeTrimestre), ...mesMercadoEmpresas(p, p.azar.adquisiciones, f.esFinDeTrimestre), ...mesCompras(p, p.azar.adquisiciones), ...cierreMesFundador(p, () => patrimonioNeto(p)), ...revisarLogros(p)];
     agregarNoticias(p, personales);
     todos.push(...personales);
     // Con el mes ya cerrado en todos los libros, si algún país le saca ceros a su moneda, es ahora.

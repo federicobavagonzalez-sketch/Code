@@ -10,7 +10,7 @@
 | 3 | Más rubros (en 4 tandas: A, B, C, D) | **Tandas A y B terminadas** (2026-12-11 y 2026-12-13: 28 rubros jugables); tanda C con 41 rubros; su cierre (parte 6) y la tanda D, postergados el 2026-12-14 para terminar antes el resto del juego |
 | 4 | Bolsa | **Terminada** (2026-12-14) |
 | 5 | Patrimonio y ranking | **Terminada** (2026-12-14) |
-| 6 | Comprar y vender empresas | **En curso**: parte 1 (mercado de empresas) hecha |
+| 6 | Comprar y vender empresas | **En curso**: partes 1 (mercado de empresas) y 2 (compra amistosa) hechas |
 | 7 | Mundo, épocas y rubros de época | Pendiente |
 | 8 | Vida y legado | Pendiente |
 | 9 | Pulido y publicación | Pendiente |
@@ -664,6 +664,37 @@ publicidad), ahorrador 16, precio máximo 8, precio mínimo 3. Ninguna gana siem
   abierta en el Chromium nuevo (el desplazamiento suave ahora devuelve algo y React lo tomaba como limpieza).
 - Tests: `pruebas/motor/mercadoEmpresas.test.ts` (creación, semilla, años de vida con cantidad estable, buscador,
   cambio de moneda, guardar y cargar).
+
+### Parte 2 — compra amistosa (2026-12-14)
+
+- `src/motor/adquisiciones/compra.ts`:
+  - **Lo que piden los dueños** (no se muestra): lo que vale × (1 + 15% de prima + su apego: familia 25%, fundador
+    15%, fondo 0, magnate 35%) × cómo andan ese año (0,92 a 1,12); si pierde plata, aflojan.
+  - **Ofertas**: si tu oferta llega a lo que piden, aceptan y se cierra en el acto; desde el 85%, contraofertan (8
+    semanas para aceptar); abajo, rechazan, y debajo del 60% se ofenden (cuenta doble). Con tres rechazos no
+    atienden por un año. El earn-out vale menos que plata hoy según el dueño (fundador 0,8; familia 0,6; magnate
+    0,5; fondo 0,3).
+  - **Forma de pago**: tu plata personal, más (si querés) deuda que un banco le presta a la empresa comprada
+    (compra apalancada: hasta 3,5 veces lo que gana, menos lo que ya debe), más un earn-out (hasta la mitad del
+    precio, se paga a los dos años si las ventas crecen 10% por año más la inflación). Honorarios de abogados y
+    bancos: 2% del precio, con un mínimo de US$ 25 mil.
+  - **Revisión a fondo (due diligence)**: 1,2% del valor (mínimo US$ 15 mil), unas 6 semanas; descubre cada
+    problema escondido con 85% de chances y avisa con una noticia.
+  - **Al cerrar**: todos los problemas escondidos pegan (deuda extra, juicio que se paga, cliente que se va,
+    margen real más bajo); los conocidos ya los tenías que descontar. Cada persona clave se puede ir (22%, 34% si
+    era de una familia) y se lleva clientes. La empresa entra al holding con su gerente general de siempre (si se
+    queda) o uno nuevo, con rumbo "equilibrio".
+- **Empresas del holding con deuda**: el modelo mensual de las empresas sin vos ahora lleva deuda aparte (paga
+  intereses a la tasa del país + 4 puntos, devuelve con lo que sobra, el banco refinancia hasta 4 veces lo que gana;
+  si no alcanza, quiebra) y su propio crecimiento de mercado. Su valor arranca en lo que valía con sus números reales.
+- Decisión: las empresas compradas quedan siempre en el holding con un gerente (no se pueden pasar a manejar vos):
+  manejarla vos exigiría armar su operación completa semana a semana con el tamaño que tiene, y eso todavía no
+  existe para empresas grandes. Comprar un competidor e integrarlo pasa a la parte 3.
+- Pantalla: en la ficha de cada empresa, "Comprarla" (revisión, precio, deuda, earn-out, cuánto ponés vos con su
+  "¿de dónde sale?", historial de ofertas y botón para aceptar la contraoferta); en Holding, deuda y precio pagado.
+  Glosario: compra apalancada y earn-out.
+- Tests: `pruebas/motor/compraEmpresas.test.ts` (lo que piden, rechazos y bloqueo, contraoferta, deuda y su tope,
+  revisión, una compra de cada rubro con 3 años de holding sano y guardado, earn-out, trampas).
 
 ## Fase 5 — Patrimonio y ranking (terminada el 2026-12-14)
 

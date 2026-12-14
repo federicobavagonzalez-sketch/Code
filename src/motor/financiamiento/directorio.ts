@@ -434,14 +434,14 @@ function valorExterna(p: EstadoPartida, e: Empresa, x: EmpresaExterna): Centavos
     return Math.max(0, redondear(x.ventasAnuales * mult + x.caja));
   }
   const ebitda = x.ventasAnuales * x.margen;
-  return Math.max(0, redondear(Math.max(0, ebitda) * 6 * humor * pais + x.caja));
+  return Math.max(0, redondear(Math.max(0, ebitda) * 6 * humor * pais + x.caja - (x.deuda ?? 0)));
 }
 
 /** Como cuando la manejabas: si la última ronda vale más que los números, se usa esa marca (pierde 2% por mes después del año). */
 function valorConMarca(p: EstadoPartida, e: Empresa, x: EmpresaExterna): Centavos {
   const bruto = valorExterna(p, e, x);
-  const caja = Math.max(0, x.caja);
-  const fundamental = x.ajuste && bruto > caja ? redondear((bruto - caja) * x.ajuste + caja) : bruto;
+  const neto = Math.max(0, x.caja) - (x.deuda ?? 0);
+  const fundamental = x.ajuste && bruto > neto ? Math.max(0, redondear((bruto - neto) * x.ajuste + neto)) : bruto;
   const m = e.financiamiento.marca;
   if (!m) return fundamental;
   const meses = (p.semana - m.semana) / 4.33;
@@ -463,7 +463,7 @@ export function mesExterna(p: EstadoPartida, e: Empresa): Suceso[] {
   // lo que suma un buen gerente también (mover una empresa enorme cuesta más).
   const ventasUSD = x.ventasAnuales / 100 / p.mundo.paises[e.pais].tipoDeCambio;
   const saturacion = 1 / (1 + ventasUSD / (x.recurrente ? 100e6 : 50e6));
-  const objetivo = (x.recurrente ? (e.familia === 'plataformas' ? 0.12 : 0.25) : 0.06) * saturacion + (aj.crecimiento > 0 ? aj.crecimiento * (0.3 + 0.7 * saturacion) : aj.crecimiento);
+  const objetivo = (x.recurrente ? (e.familia === 'plataformas' ? 0.12 : 0.25) : x.crecimientoBase ?? 0.06) * saturacion + (aj.crecimiento > 0 ? aj.crecimiento * (0.3 + 0.7 * saturacion) : aj.crecimiento);
   x.crecimiento = limitar(x.crecimiento + (objetivo - x.crecimiento) * 0.08 + normal(az) * 0.015 * aj.ruido * (0.4 + 0.6 * saturacion) + (humorPara(p, e) - 1) * 0.005, -0.5, 2);
   x.ventasAnuales = redondear(x.ventasAnuales * Math.pow(1 + x.crecimiento, 1 / 12) * infl);
   x.margenBase ??= margenBaseDe(x.margen);
@@ -471,6 +471,8 @@ export function mesExterna(p: EstadoPartida, e: Empresa): Suceso[] {
   x.margen = limitar(x.margen + (margenObjetivo - x.margen) * 0.03 + normal(az) * 0.005 * aj.ruido, -1.5, 0.45);
   if (!x.biotec) x.caja = redondear(x.caja * infl + (x.ventasAnuales / 12) * x.margen);
   const s: Suceso[] = [];
+  if (x.deuda && x.deuda > 0 && !x.biotec) s.push(...mesDeudaExterna(p, e, x));
+  if (e.estado !== 'sinVos') return s;
   if (x.biotec) s.push(...mesBiotecExterna(p, e, x, infl));
   else if (x.caja < 0) {
     // Sin caja: si crece, los fondos ponen más (y te diluyen); si no, quiebra.
@@ -500,6 +502,38 @@ export function mesExterna(p: EstadoPartida, e: Empresa): Suceso[] {
   const prob = x.valor > 0 && !controlas ? 0.008 + 0.004 * Math.max(0, anios - 5) : 0;
   if (sucede(az, prob)) s.push(...venderSinVos(p, e, redondear(x.valor * entre(az, 0.85, 1.3))));
   return s;
+}
+
+/**
+ * La deuda de una empresa sin vos (sobre todo las compradas con deuda): paga intereses, devuelve con lo que sobra y,
+ * si se queda sin caja pero gana plata, el banco refinancia hasta 4 veces lo que gana. Si no, quiebra.
+ */
+function mesDeudaExterna(p: EstadoPartida, e: Empresa, x: EmpresaExterna): Suceso[] {
+  const moneda = monedaDe(e.pais);
+  const deuda = x.deuda ?? 0;
+  const interes = redondear((deuda * (p.mundo.paises[e.pais].tasaBase + 0.04)) / 12);
+  x.caja -= interes;
+  const ebitda = x.ventasAnuales * x.margen;
+  // Devuelve una parte de lo que sobra (deja caja para un mes y medio de ventas).
+  const sobra = x.caja - redondear(x.ventasAnuales * 0.12);
+  if (sobra > 0) {
+    const paga = Math.min(deuda, redondear(sobra * 0.5));
+    x.deuda = deuda - paga;
+    x.caja -= paga;
+  }
+  if (x.caja < 0) {
+    if (ebitda > 0 && (x.deuda ?? 0) - x.caja <= ebitda * 4) {
+      x.deuda = (x.deuda ?? 0) - x.caja;
+      x.caja = 0;
+    } else {
+      e.estado = 'quebrada';
+      e.semanaFin = p.semana;
+      e.motivoFin = 'No pudo pagar su deuda';
+      e.externa = { ...x, valor: 0 };
+      return [{ tipo: 'alerta', titulo: `${e.nombre} no pudo pagar su deuda`, texto: `Debía ${formatoMoneda(x.deuda ?? 0, moneda)} y lo que gana no alcanza para los intereses. Los bancos se quedan con la empresa: tus acciones ya no valen nada.`, frena: true }];
+    }
+  }
+  return [];
 }
 
 /**
@@ -583,4 +617,17 @@ export function venderSinVos(p: EstadoPartida, e: Empresa, precio: Centavos): Su
       pasos: w.pasos,
     },
   ];
+}
+
+/**
+ * Deja lista la cuenta mensual de una empresa que entra a tu holding sin haberla manejado (una compra): el ajuste
+ * hace que el primer valor sea `valorObjetivo` (lo que valía con sus números), y de ahí en más se mueve con ellos.
+ */
+export function iniciarExterna(p: EstadoPartida, e: Empresa, x: EmpresaExterna, valorObjetivo: Centavos): void {
+  const neto = Math.max(0, x.caja) - (x.deuda ?? 0);
+  const operativo = valorExterna(p, e, { ...x, ajuste: undefined }) - neto;
+  const objetivo = valorObjetivo - neto;
+  if (operativo > 0 && objetivo > 0) x.ajuste = limitar(objetivo / operativo, 0.25, 4);
+  x.valor = valorConMarca(p, e, x);
+  x.historial = [{ semana: p.semana, valor: x.valor, ventasAnuales: x.ventasAnuales }];
 }

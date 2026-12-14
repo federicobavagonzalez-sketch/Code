@@ -139,9 +139,16 @@ const movil = process.argv[4] === 'movil';
   // Comprar empresas: el buscador y la ficha de una privada.
   await nav('Comprar empresas');
   await shot('09g-mercado');
-  await page.locator('.tabla-mercado tr.fila-click').nth(3).click().catch(() => {});
+  // La más barata (para que alcance la plata): filtro "Hasta US$ 1 M" y la última de la lista.
+  await page.getByRole('radio', { name: 'Hasta US$ 1 M' }).click().catch(() => {});
+  await page.locator('.tabla-mercado tr.fila-click').last().click().catch(() => {});
   await page.waitForTimeout(400);
   await shot('09h-mercado-ficha');
+  await page.getByRole('button', { name: /Revisarla a fondo/ }).click().catch(() => {});
+  await page.getByRole('button', { name: 'Hacer la oferta' }).click().catch(() => {});
+  await page.waitForTimeout(400);
+  await page.locator('.ficha-bolsa h3', { hasText: 'Comprarla' }).scrollIntoViewIfNeeded().catch(() => {});
+  await shot('09i-mercado-oferta');
   if (process.env.SOLO_MERCADO) { console.log('ERRORES:', errores.length ? errores.join('\n') : 'ninguno'); await browser.close(); return; }
   if (process.env.SOLO_OPERACION) { console.log('ERRORES:', errores.length ? errores.join('\n') : 'ninguno'); await page.locator('.escena, canvas').first().screenshot({ path: `${SAL}/${rubro}-${pais}${movil ? '-movil' : ''}-09c-escena.png` }).catch(() => {}); await browser.close(); return; }
   await nav('Finanzas');

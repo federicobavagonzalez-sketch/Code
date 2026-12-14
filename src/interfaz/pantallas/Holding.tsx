@@ -176,11 +176,11 @@ function TarjetaDelegada({ e, tuya }: { e: Empresa; tuya: number }) {
         <span className="etiqueta-etapa">{{ crecer: 'Crecer', equilibrio: 'Equilibrio', ganancias: 'Ganar plata' }[g.objetivo]} · riesgo {g.riesgo}</span>
       </div>
       <div className="kpi-principal">
-        <div className="k"><span className="etq">Vale</span><span className="val">{formatoMoneda(x.valor, moneda)}</span><span className={`chico ${cambio < 0 ? 'neg' : 'pos'}`}>{cambio >= 0 ? '+' : ''}{formatoPorcentaje(cambio, 0)} con este gerente</span></div>
+        <div className="k"><span className="etq">Vale</span><span className="val">{formatoMoneda(x.valor, moneda)}</span><span className={`chico ${cambio < 0 ? 'neg' : 'pos'}`}>{cambio >= 0 ? '+' : ''}{formatoPorcentaje(cambio, 0)} con este gerente</span>{x.compra && <span className="chico secundario">La pagaste {formatoMonedaCorto(x.compra.precio, moneda)}</span>}</div>
         <div className="k"><span className="etq">Tu parte</span><span className="val">{formatoMoneda(tuya, monedaTuya)}</span><span className="chico secundario">{formatoPorcentaje(parteAcciones(e), 0)} de las acciones</span></div>
         <div className="k"><span className="etq">Vende por año</span><span className="val">{formatoMoneda(x.ventasAnuales, moneda)}</span><span className={`chico ${x.crecimiento < 0 ? 'neg' : 'secundario'}`}>{x.crecimiento >= 0 ? '+' : ''}{formatoPorcentaje(x.crecimiento, 0)} por año</span></div>
-        <div className="k"><span className="etq">Margen</span><span className={`val ${x.margen < 0 ? 'neg' : ''}`}>{formatoPorcentaje(x.margen, 0)}</span><span className="chico secundario">Caja: {formatoMoneda(x.caja, moneda)}</span></div>
-        <div className="k"><span className="etq">Dividendos para vos</span><span className="val">{formatoMoneda(g.dividendosCobrados, moneda)}</span><span className="chico secundario">Desde que la delegaste</span></div>
+        <div className="k"><span className="etq">Margen</span><span className={`val ${x.margen < 0 ? 'neg' : ''}`}>{formatoPorcentaje(x.margen, 0)}</span><span className="chico secundario">Caja: {formatoMonedaCorto(x.caja, moneda)}{x.deuda ? ` · Deuda: ${formatoMonedaCorto(x.deuda, moneda)}` : ''}</span></div>
+        <div className="k"><span className="etq">Dividendos para vos</span><span className="val">{formatoMoneda(g.dividendosCobrados, moneda)}</span><span className="chico secundario">{x.compra ? 'Desde que la compraste' : 'Desde que la delegaste'}</span></div>
       </div>
       {h.length > 2 && <div style={{ marginTop: 16 }}><GraficoLineas titulo="Lo que vale" sinCero alto={160} etiquetas={h.map((y) => etiquetaMes(fecha(y.semana, p.anioInicio)))} series={[{ id: 'v', nombre: 'Valor', valores: h.map((y) => y.valor / 100) }]} formato={(v) => formatoMonedaCorto(v * 100, moneda)} /></div>}
       <div className="fila" style={{ gap: 8 }}>

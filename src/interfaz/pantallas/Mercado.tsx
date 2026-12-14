@@ -1,15 +1,17 @@
 // Comprar empresas: el buscador de empresas privadas y de la bolsa, con la ficha de cada una.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { costoRevision, deudaMaximaCompra, negociacion, plataTuyaCompra, revision } from '../../motor/adquisiciones/compra';
 import { PAISES } from '../../datos/paises';
 import type { PaisId, RubroId } from '../../datos/tipos';
 import { buscarEmpresas, explicacionDuenio, privada, problemasConocidos, textoDuenio, textoProblema, valorPrivada, type FiltroMercado } from '../../motor/adquisiciones/mercado';
 import { sector } from '../../motor/bolsa/mercado';
-import { RUBROS } from '../../motor/contexto';
-import { fecha } from '../../motor/nucleo/calendario';
-import { formatoMonedaCorto, formatoNumero, formatoPorcentaje } from '../../motor/nucleo/dinero';
+import { monedaDe, RUBROS } from '../../motor/contexto';
+import type { AccionCompra } from '../../motor/simulacion';
+import { fecha, textoFecha } from '../../motor/nucleo/calendario';
+import { formatoMoneda, formatoMonedaCorto, formatoNumero, formatoPorcentaje } from '../../motor/nucleo/dinero';
 import type { EmpresaPrivada } from '../../motor/tipos';
-import { Interruptor, Segmentado, Valor } from '../componentes/basicos';
+import { CampoMoneda, Interruptor, Segmentado, Termino, Valor } from '../componentes/basicos';
 import { GraficoLineas } from '../componentes/graficos';
 import { etiquetaMes } from '../componentes/historia';
 import { useJuego } from '../juego';
@@ -128,6 +130,7 @@ function Ficha({ x, cerrar }: { x: EmpresaPrivada; cerrar: () => void }) {
         <button className="boton chico" onClick={cerrar}>Cerrar</button>
       </div>
       {x.estado === 'cerrada' && <p className="nota">Ya no está en venta: cerró o la compró otra empresa.</p>}
+      {x.estado === 'comprada' && <p className="nota">La compraste: está en tu holding.</p>}
       <div className="metricas">
         <div className="metrica"><span className="etq">Vale (aprox.)</span><span className="val"><Valor texto={formatoMonedaCorto(v.valor, m)} titulo={`Cuánto vale ${x.nombre}`} pasos={[...v.pasos, 'Es lo que vale con los números que muestra. Los dueños van a pedir algo más para vender, y si esconde problemas vale menos.']} /></span><span className="pie">El negocio solo: {formatoMonedaCorto(v.negocio, m)}</span></div>
         <div className="metrica"><span className="etq">Ventas por año</span><span className="val">{formatoMonedaCorto(x.ventas, m)}</span><span className="pie">Crece {formatoPorcentaje(x.crecimiento, 0)} por año</span></div>
@@ -159,7 +162,83 @@ function Ficha({ x, cerrar }: { x: EmpresaPrivada; cerrar: () => void }) {
       {h.length > 1 && (
         <GraficoLineas titulo={`Lo que vale (${m === 'USD' ? 'dólares' : 'pesos'})`} sinCero alto={180} etiquetas={h.map((y) => etiquetaMes(fecha(y.semana, p.anioInicio)))} series={[{ id: 'v', nombre: 'Vale', valores: h.map((y) => y.valor / 100) }]} formato={(n) => formatoMonedaCorto(n * 100, m)} />
       )}
-      <p className="secundario chico">Pronto: hacer una oferta, revisarla a fondo y elegir cómo pagarla.</p>
+      {x.estado === 'activa' && <PanelCompra x={x} />}
+    </div>
+  );
+}
+
+function PanelCompra({ x }: { x: EmpresaPrivada }) {
+  const { partida: p, hacer } = useJuego();
+  const m = PAISES[x.pais].moneda;
+  const mf = monedaDe(p.fundador.pais);
+  const v = valorPrivada(p, x);
+  const sugerido = Math.max(100_000, Math.round((v.valor * 1.1) / 100_000) * 100_000);
+  const [precio, setPrecio] = useState(sugerido);
+  const [deuda, setDeuda] = useState(0);
+  const [earnout, setEarnout] = useState(0);
+  const n = negociacion(p, x.id);
+  const rev = revision(p, x.id);
+  const revisando = !!rev && rev.hasta > p.semana;
+  const costoRev = costoRevision(p, x);
+  const maxDeuda = deudaMaximaCompra(p, x);
+  const o = { precio, deuda: Math.min(deuda, maxDeuda, precio), earnout };
+  const tuya = plataTuyaCompra(p, x, o);
+  const u = n?.ofertas.at(-1);
+  const contra = u?.respuesta === 'contraoferta' && u.contraoferta && p.semana - u.semana <= 8 ? u : null;
+  const bloqueada = !!n?.bloqueadaHasta && n.bloqueadaHasta > p.semana;
+  const accion = (a: AccionCompra) => hacer({ tipo: 'comprarEmpresa', accion: a });
+  return (
+    <div className="tarjeta-interna pila">
+      <h3>Comprarla</h3>
+      <p className="chico">
+        La pagás con tu plata (tenés {formatoMoneda(p.fundador.caja, mf)}) y entra a tu holding con un gerente: su gerente general de siempre, si se queda. Los dueños no te dicen cuánto quieren: ofertá y vas a ver si aceptan, contraofertan o se ofenden.
+      </p>
+      <div className="fila" style={{ flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
+        <button className="boton" disabled={revisando || costoRev > p.fundador.caja || (!!rev && p.semana - rev.hasta < 52)} onClick={() => accion({ tipo: 'revisar', empresaId: x.id })}>
+          {revisando ? 'La están revisando…' : rev && p.semana - rev.hasta < 52 ? 'Ya la revisaste' : `Revisarla a fondo (${formatoMonedaCorto(costoRev, mf)})`}
+        </button>
+        <span className="secundario chico">{revisando ? `Los resultados llegan en unas ${Math.max(1, rev!.hasta - p.semana)} semanas (al cierre del mes).` : 'Contadores y abogados miran sus papeles unas 6 semanas: suelen encontrar los problemas escondidos.'}</span>
+      </div>
+      {bloqueada ? (
+        <p className="nota">Los dueños se cansaron de tus ofertas: no atienden hasta dentro de {Math.ceil((n!.bloqueadaHasta! - p.semana) / 4.33)} meses.</p>
+      ) : (
+        <>
+          <div className="grilla tres">
+            <label className="campo"><span>Precio por el 100%</span><CampoMoneda valor={precio} moneda={m} onCambio={setPrecio} etiqueta="Precio" /></label>
+            <label className="campo"><span>Lo presta un banco (máx. {formatoMonedaCorto(maxDeuda, m)})</span><CampoMoneda valor={deuda} moneda={m} onCambio={(c) => setDeuda(Math.min(c, maxDeuda))} etiqueta="Deuda" /></label>
+            <label className="campo"><span>Earn-out (extra si le va bien)</span><CampoMoneda valor={earnout} moneda={m} onCambio={(c) => setEarnout(Math.min(c, Math.round(precio / 2)))} etiqueta="Earn-out" /></label>
+          </div>
+          <p className="secundario chico">
+            <Termino id="lbo">Lo que presta el banco</Termino> queda como deuda de la empresa: ponés menos plata, pero paga intereses y si le va mal puede quebrar. <Termino id="earnout">El earn-out</Termino> se paga en dos años solo si las ventas crecen lo pactado: a los vendedores les vale menos que plata hoy (a un fondo, mucho menos).
+          </p>
+          <p className="chico">
+            Ponés vos <Valor texto={formatoMoneda(tuya.total, mf)} titulo="Cuánto ponés vos" pasos={tuya.pasos} />
+            {tuya.total > p.fundador.caja ? <span className="neg"> (no te alcanza)</span> : null}.
+          </p>
+          <div className="botonera">
+            <button className="boton primario" disabled={tuya.total > p.fundador.caja || precio <= 0} onClick={() => { if (window.confirm(`¿Ofrecer ${formatoMoneda(precio, m)} por ${x.nombre}? Si aceptan, la compra se cierra en el acto.`)) accion({ tipo: 'ofertar', empresaId: x.id, ...o }); }}>Hacer la oferta</button>
+            {contra && <button className="boton" onClick={() => { if (window.confirm(`¿Aceptar la contraoferta de ${formatoMoneda(contra.contraoferta!, m)}?`)) accion({ tipo: 'aceptarContraoferta', empresaId: x.id }); }}>Aceptar su contraoferta ({formatoMonedaCorto(contra.contraoferta!, m)})</button>}
+          </div>
+        </>
+      )}
+      {n && n.ofertas.length > 0 && (
+        <div className="tabla-cont">
+          <table className="tabla">
+            <thead><tr><th>Cuándo</th><th className="n">Precio</th><th className="n">Banco</th><th className="n">Earn-out</th><th>Respuesta</th></tr></thead>
+            <tbody>
+              {n.ofertas.map((y, i) => (
+                <tr key={i}>
+                  <td>{textoFecha(fecha(y.semana, p.anioInicio))}</td>
+                  <td className="n">{formatoMonedaCorto(y.precio, m)}</td>
+                  <td className="n">{y.deuda > 0 ? formatoMonedaCorto(y.deuda, m) : '—'}</td>
+                  <td className="n">{y.earnout > 0 ? formatoMonedaCorto(y.earnout, m) : '—'}</td>
+                  <td>{y.respuesta === 'acepta' ? 'Aceptó' : y.respuesta === 'contraoferta' ? `Pide ${formatoMonedaCorto(y.contraoferta ?? 0, m)}` : 'Rechazó'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

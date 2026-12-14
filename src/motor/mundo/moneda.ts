@@ -69,9 +69,22 @@ export function cambiarMoneda(p: EstadoPartida, pais: PaisId, factor: number): v
       h.ventas = r(h.ventas, factor);
     }
   }
-  for (const v of p.mercadoEmpresas?.revisiones ?? []) {
-    const x = p.mercadoEmpresas!.privadas.find((y) => y.id === v.empresaId);
-    if (x && x.pais === pais) v.costo = r(v.costo, factor);
+  // Lo que pagaste por las revisiones va en tu moneda.
+  if (p.fundador.pais === pais) for (const v of p.mercadoEmpresas?.revisiones ?? []) v.costo = r(v.costo, factor);
+  for (const n of p.mercadoEmpresas?.negociaciones ?? []) {
+    const x = p.mercadoEmpresas!.privadas.find((y) => y.id === n.empresaId);
+    if (!x || x.pais !== pais) continue;
+    for (const o of n.ofertas) {
+      o.precio = r(o.precio, factor);
+      o.deuda = r(o.deuda, factor);
+      o.earnout = r(o.earnout, factor);
+      if (o.contraoferta != null) o.contraoferta = r(o.contraoferta, factor);
+    }
+  }
+  for (const eo of p.mercadoEmpresas?.earnouts ?? []) {
+    if (p.empresas.find((y) => y.id === eo.empresaId)?.pais !== pais) continue;
+    eo.monto = r(eo.monto, factor);
+    eo.ventasObjetivo = r(eo.ventasObjetivo, factor);
   }
   const moneda = PAISES[pais].moneda;
   for (const a of p.ajustes) if (a.moneda === moneda) a.monto = r(a.monto, factor);
@@ -243,6 +256,11 @@ function cambiarEmpresa(p: EstadoPartida, e: Empresa, factor: number): void {
     x.ventasAnuales = r(x.ventasAnuales, factor);
     x.caja = r(x.caja, factor);
     x.valor = r(x.valor, factor);
+    if (x.deuda != null) x.deuda = r(x.deuda, factor);
+    if (x.compra) {
+      x.compra.precio = r(x.compra.precio, factor);
+      x.compra.deudaCompra = r(x.compra.deudaCompra, factor);
+    }
     // (una biotecnológica sin vos: lo que valen sus candidatos y lo que gasta por mes)
     if (x.biotec) {
       x.biotec.pipeline = r(x.biotec.pipeline, factor);

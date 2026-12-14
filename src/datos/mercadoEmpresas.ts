@@ -42,3 +42,21 @@ export const SUFIJOS_PRIVADA: Record<PaisId, string[]> = {
   AR: ['e Hijos', 'Hnos.', 'S.A.', 'y Asociados', 'Grupo', 'S.R.L.'],
   US: ['& Sons', 'Brothers', 'Inc.', 'Group', '& Co.', 'Holdings'],
 };
+
+/** Abogados, contadores y bancos que arman la compra: fracción del precio, con un mínimo en dólares. */
+export const HONORARIOS_COMPRA = { fraccion: 0.02, minimoUSD: 25_000 };
+
+/** Cuánto vale para cada tipo de dueño un peso de earn-out (pago futuro si le va bien): menos que un peso hoy. */
+export const PESO_EARNOUT: Record<'familia' | 'fundador' | 'fondo' | 'magnate', number> = { familia: 0.6, fundador: 0.8, fondo: 0.3, magnate: 0.5 };
+
+/** Negociación: desde qué fracción de lo que piden contraofertan, cuántos rechazos aguantan y por cuánto dejan de atender. */
+export const NEGOCIACION = { contraoferta: 0.85, ofensiva: 0.6, rechazos: 3, semanasBloqueo: 52, semanasContraoferta: 8 };
+
+/** Compra apalancada: un banco presta a la empresa comprada hasta tantas veces lo que gana por año (contando su deuda). */
+export const DEUDA_COMPRA = { vecesEbitda: 3.5 };
+
+/** Earn-out: como mucho esta fracción del precio, a cobrar en tantas semanas si las ventas llegan al objetivo. */
+export const EARNOUT = { maximo: 0.5, semanas: 104, crecimientoObjetivo: 0.1 };
+
+/** Probabilidad de que cada persona clave se vaya al cambiar de dueño (más si era de una familia). */
+export const SE_VA_GENTE = { base: 0.22, familia: 0.12 };

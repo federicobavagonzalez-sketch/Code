@@ -3270,6 +3270,12 @@ export interface EmpresaExterna {
   ajuste?: number;
   /** Margen al que tiende sin vos (el que tenía con vos, entre 3% y 12%): un supermercado no pasa a ganar como un software. */
   margenBase?: number;
+  /** Deuda con bancos (empresas compradas, sobre todo si la compra fue apalancada): paga intereses y se va devolviendo. */
+  deuda?: Centavos;
+  /** Crecimiento propio al que tiende (empresas compradas: el de su mercado). */
+  crecimientoBase?: number;
+  /** Si la compraste: cuándo y cuánto pagaste por el 100% (precio al cerrar, en su moneda). */
+  compra?: { semana: number; precio: Centavos; deudaCompra: Centavos };
   /** Biotecnología: lo que valen sus candidatos (pesados por sus chances) y lo que gasta por mes. */
   biotec?: { pipeline: Centavos; gastoMensual: Centavos };
   historial: { semana: number; valor: Centavos; ventasAnuales: Centavos }[];
@@ -3578,8 +3584,47 @@ export interface EmpresaPrivada {
 
 export interface EstadoMercadoEmpresas {
   privadas: EmpresaPrivada[];
-  /** Due diligence en curso o terminadas (por empresa). */
+  /** Due diligence en curso o terminadas (por empresa). El costo va en tu moneda. */
   revisiones: { empresaId: string; desde: number; hasta: number; costo: Centavos }[];
+  /** Tus negociaciones para comprar empresas privadas (Fase 6, parte 2). */
+  negociaciones?: NegociacionCompra[];
+  /** Pagos extra prometidos si a la empresa comprada le va bien (earn-out). */
+  earnouts?: EarnOut[];
+}
+
+/** Una oferta tuya por una empresa privada. Montos en la moneda de la empresa. */
+export interface OfertaCompra {
+  semana: number;
+  /** Precio por el 100% que se paga al cerrar (con tu plata más la deuda). */
+  precio: Centavos;
+  /** Parte del precio que presta un banco a la empresa comprada (compra apalancada). */
+  deuda: Centavos;
+  /** Pago extra si en dos años las ventas llegan al objetivo. */
+  earnout: Centavos;
+  respuesta: 'acepta' | 'contraoferta' | 'rechaza';
+  /** Lo que piden si contraofertan (precio al cerrar, con la misma deuda y earn-out). */
+  contraoferta?: Centavos;
+}
+
+export interface NegociacionCompra {
+  empresaId: string;
+  ofertas: OfertaCompra[];
+  /** Ofertas rechazadas: con tres se cansan y no atienden por un año. */
+  rechazos: number;
+  bloqueadaHasta?: number;
+  estado: 'abierta' | 'comprada' | 'cerrada';
+}
+
+export interface EarnOut {
+  /** La empresa comprada (en tu holding). */
+  empresaId: string;
+  nombre: string;
+  /** En la moneda de la empresa. */
+  monto: Centavos;
+  ventasObjetivo: Centavos;
+  vence: number;
+  beneficiario: string;
+  estado: 'pendiente' | 'pagado' | 'no alcanzo';
 }
 
 export interface EstadoPartida {
