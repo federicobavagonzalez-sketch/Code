@@ -3,9 +3,11 @@ import { familiaDe } from '../../src/motor/familias';
 
 import { descuadre, estadoResultados, sumarMovimientos } from '../../src/motor/contabilidad/libro';
 import { aUSD, empresasActivas } from '../../src/motor/contexto';
-import { aplicarEnEstado, nuevaPartida, patrimonioEnEmpresas, semanaEnEstado } from '../../src/motor/simulacion';
+import { aplicarEnEstado, nuevaPartida, semanaEnEstado } from '../../src/motor/simulacion';
 import type { EstadoPartida, PaisId, RubroId } from '../../src/motor/tipos';
 import { invariantes, resumenAnual } from '../ayudas';
+import { patrimonioNeto } from '../../src/motor/patrimonio/inversiones';
+import { patrimonioMensual } from './patrimonio';
 import { AzarBot, fundar, mensual, responderEventos, type Bot, type Perfil } from './estrategias';
 
 export interface ResultadoBot {
@@ -31,12 +33,16 @@ export interface ResultadoBot {
   /** Salidas a bolsa y ventas de acciones en la bolsa. */
   salidasBolsa: number;
   ventasBolsa: number;
+  /** Fase 5: acciones de patrimonio y holding que usó, y empresas en su holding al final. */
+  usos: Record<string, number>;
+  enHolding: number;
   ms: number;
 }
 
 export function patrimonioUSD(p: EstadoPartida): number {
   const f = p.fundador;
-  return aUSD(p, f.pais, f.caja - f.deuda + patrimonioEnEmpresas(p));
+  // Todo lo que tiene menos lo que debe: plata, inversiones, lujos, startups, su parte de cada empresa.
+  return aUSD(p, f.pais, patrimonioNeto(p));
 }
 
 export function jugarBot(perfil: Perfil, rubro: RubroId, pais: PaisId, semilla: string, anios: number, trasfondo: string, detalle?: string[]): ResultadoBot {
@@ -65,6 +71,7 @@ export function jugarBot(perfil: Perfil, rubro: RubroId, pais: PaisId, semilla: 
       if (e.historial.length !== mesesVistos) {
         mesesVistos = e.historial.length;
         mensual(p, bot);
+        patrimonioMensual(p, bot);
         const inv = invariantes(p);
         if (inv.length) problemas.push(`semana ${p.semana}: ${inv.slice(0, 3).join(' | ')}`);
         const ult = e.historial.slice(-12);
@@ -76,6 +83,7 @@ export function jugarBot(perfil: Perfil, rubro: RubroId, pais: PaisId, semilla: 
       const f = p.fundador;
       if (s % 26 === 0 && f.caja > 0 && f.deuda === 0) fundar(p, bot, pais);
       if (empresasActivas(p).length === 0 && !f.trabajo) aplicarEnEstado(p, { tipo: 'buscarTrabajo' });
+      patrimonioMensual(p, bot);
       const inv = invariantes(p);
       if (inv.length) problemas.push(`semana ${p.semana}: ${inv.slice(0, 3).join(' | ')}`);
     }
@@ -109,6 +117,8 @@ export function jugarBot(perfil: Perfil, rubro: RubroId, pais: PaisId, semilla: 
     trampasAceptadas: [...new Set(bot.trampasAceptadas ?? [])],
     salidasBolsa: bot.salidasBolsa ?? 0,
     ventasBolsa: bot.ventasBolsa ?? 0,
+    usos: bot.usos ?? {},
+    enHolding: p.empresas.filter((x) => x.gerencia && x.estado === 'sinVos').length,
     ms: performance.now() - t0,
   };
 }

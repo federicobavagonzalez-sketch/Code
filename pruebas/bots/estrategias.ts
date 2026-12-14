@@ -122,6 +122,8 @@ export interface Bot {
   salidasBolsa?: number;
   ventasBolsa?: number;
   ultimaVentaBolsa?: number;
+  /** Fase 5: cuántas veces usó cada acción de patrimonio y de holding. */
+  usos?: Record<string, number>;
 }
 
 function hacer(p: EstadoPartida, bot: Bot, a: Accion): boolean {
