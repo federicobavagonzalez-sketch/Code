@@ -9,7 +9,7 @@
 | 2 | Financiamiento completo | **Terminada** (2026-12-10) |
 | 3 | Más rubros (en 4 tandas: A, B, C, D) | **Tandas A y B terminadas** (2026-12-11 y 2026-12-13: 28 rubros jugables); tanda C con 41 rubros; su cierre (parte 6) y la tanda D, postergados el 2026-12-14 para terminar antes el resto del juego |
 | 4 | Bolsa | **Terminada** (2026-12-14) |
-| 5 | Patrimonio y ranking | **En curso** (desde el 2026-12-14): partes 1 a 5 hechas |
+| 5 | Patrimonio y ranking | **Terminada** (2026-12-14) |
 | 6 | Comprar y vender empresas | Pendiente |
 | 7 | Mundo, épocas y rubros de época | Pendiente |
 | 8 | Vida y legado | Pendiente |
@@ -624,7 +624,7 @@ publicidad), ahorrador 16, precio máximo 8, precio mínimo 3. Ninguna gana siem
 - **Ropa en Argentina** con hiperinflación casi nadie sobrevive; marcas chicas online en Argentina, lo mismo.
 - **Trasfondo gastronómico** con poca plata: no alcanza para abrir sin préstamo o socios (como en la realidad).
 
-## Fase 5 — Patrimonio y ranking (en curso)
+## Fase 5 — Patrimonio y ranking (terminada el 2026-12-14)
 
 Plan (un commit por parte):
 
@@ -633,7 +633,35 @@ Plan (un commit por parte):
 3. **Los 100 magnates inventados y el ranking** — hecha.
 4. **Inversor ángel y fondo propio** — hecha.
 5. **Holding con gerentes**: tener varias empresas a la vez, dejando a un gerente a cargo de las que no manejás — hecha.
-6. **Bots, calibración y cierre de la fase**.
+6. **Bots, calibración y cierre de la fase** — hecha.
+
+### Parte 6 — bots, calibración y cierre (2026-12-14)
+
+- **Los bots usan la Fase 5** (`pruebas/bots/patrimonio.ts`): guardan unos meses de costo de vida y el resto lo
+  invierten según la estrategia (el ahorrador, plazo fijo y oro; el sensato, inmuebles, bonos y plazo fijo; el
+  agresivo y el que busca inversores, bonos de más riesgo y startups como ángel; el que busca inversores arma su
+  fondo; el azaroso, cualquier cosa, y a veces vende). El agresivo se compra lujos; el sensato, una casa cuando es
+  rico. El sensato, el agresivo y el de precio alto dejan su empresa a un gerente cuando tiene 8 años y gana plata, y
+  fundan otra; cambian al gerente si es flojo y ponen plata si la caja se achica. El patrimonio de los bots ahora
+  es el neto completo (inversiones, lujos, startups, fondos y cada empresa).
+- **Resultado** (`npm run bots`, 4.428 partidas de 30 años, 41 rubros): sin reglas rotas. 1.094 empresas delegadas
+  (960 seguían en el holding al final), 25.617 cheques a startups, 109 fondos levantados, 857 lujos, 188 salidas a
+  bolsa. Ninguna estrategia domina: la que más veces terminó primera (agresivo) ganó el 25% de las partidas. El
+  patrimonio más alto fue de US$ 6.800 millones (compraventa); para entrar al ranking hacen falta unos US$ 10.200
+  millones: ningún bot llegó en 30 años.
+- **Lo que encontraron y se corrigió**:
+  - Una empresa con gerente crecía sin freno: un software de US$ 3 millones de ventas llegaba a US$ 8.500
+    millones en 20 años y el bot, a US$ 92.000 millones. Ahora, sin vos, cuanto más grande es una empresa menos
+    crece (y menos suma el gerente), y es más estable; el crecimiento vuelve más rápido a lo normal. El mismo
+    software llega a unos US$ 460 millones.
+  - Sin vos, toda empresa iba hacia un margen de 10%: un supermercado que ganaba 1% pasaba a ganar 16% y su valor
+    se multiplicaba por 50. Ahora cada una tiende al margen que tenía con vos (entre 3% y 12%; el software, 20%).
+  - Vender una "parte" inválida de un inmueble (por ejemplo, 5 veces el inmueble) se aceptaba: ahora se rechaza.
+  - Pruebas: el bot tramposo juega exactamente como el sensato salvo las trampas (las que se aceptan recortadas se
+    deshacen después de controlarlas), así la comparación mide solo las trampas.
+- Prueba nueva en `pruebas/motor/holding.test.ts`: una empresa enorme con gerente no se duplica en 5 años.
+- Rendimiento: avanzar un trimestre con los 100 magnates, las startups y el holding tarda menos de 35 ms en todas
+  las partidas de ejemplo.
 
 ### Parte 5 — holding con gerentes (2026-12-14)
 
@@ -1341,6 +1369,23 @@ por gastar poco), precio máximo 16, precio mínimo 11. Ninguna gana siempre. Po
 - **Laboratorio:** el que gasta poco gana seguido (el negocio es de volumen con costos fijos altos).
 - Siguen los de la tanda A (los bots no arman cadenas de locales; licencias y medicamentos desde la Argentina) y
   los de la parte 6 (constructora con poca plata en la Argentina; terrenos grandes sin fideicomiso).
+
+## Lista "Cómo sé que está bien hecho" — estado al cerrar la Fase 5
+
+| Punto | Estado | Cómo se verifica |
+| --- | --- | --- |
+| Dos rubros distintos no comparten pantalla ni decisiones de precio | ✅ (41 rubros) | Igual que en la Fase 4 |
+| SaaS bien manejado llega a ~US$ 100 M de ARR en 7–10 años | ✅ en EE. UU. | Bots "inversores" |
+| Aires: gana antes, crece más lento, escala por sucursales/franquicias/compras | ✅ en parte | Comprar empresas, Fase 6 |
+| Restaurante: gana poco por local y crece de a un local | ✅ | Bots: el mejor llega a US$ 68 millones en 30 años (con varias empresas) |
+| Biotecnológica: vale miles de millones sin vender y puede caer casi a cero | ✅ | Igual que en la Fase 4 |
+| Ninguna estrategia fija domina | ✅ | `npm run bots` (4.428 partidas, 41 rubros, ahora invirtiendo y delegando): la que más gana, 25% |
+| Se puede quebrar y te pueden echar | ✅ | Además: quiebras personales entregan inversiones, lujos y startups; empresas con gerente que quiebran |
+| Ningún número importante sin explicación | ✅ | Patrimonio, ranking, startups, fondo y holding con "¿de dónde sale?" |
+| Dilución y waterfall = cuenta a mano | ✅ | La preferencia de las startups usa la misma regla |
+| Llegar al top 100 lleva décadas | ✅ | Para entrar hacen falta ~US$ 10.200 millones; ningún bot llegó en 30 años (el mejor, US$ 6.800 millones) |
+| Un trimestre con el mundo completo < 2 s | ✅ | Con magnates, startups y holding: menos de 35 ms por trimestre en las partidas de ejemplo |
+| Partida exportada abre igual en compu y celular | ✅ | Tests de guardado (formato 21, con migraciones) |
 
 ## Lista "Cómo sé que está bien hecho" — estado al cerrar la Fase 4
 

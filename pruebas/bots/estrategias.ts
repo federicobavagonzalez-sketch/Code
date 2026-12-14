@@ -2181,9 +2181,16 @@ function trampas(p: EstadoPartida, bot: Bot, e: Empresa): void {
   const acotables = new Set(['area', 'horasExtra', 'familia/precios', 'familia/carta', 'familia/precio', 'familia/rebajas', 'familia/plan', 'familia/suscripcion', 'familia/ofertas', 'familia/compras']);
   for (const a of raros) {
     bot.trampasProbadas = (bot.trampasProbadas ?? 0) + 1;
-    const r = aplicarEnEstado(p, a);
     const nombre = `${a.tipo}${a.tipo === 'familia' ? `/${String(a.accion.tipo)}` : ''}`;
+    // Las acotables se aceptan (recortadas a un valor válido): después de controlar el rango se deshacen, para que
+    // el tramposo siga jugando igual que el sensato y la comparación mida solo las trampas.
+    const copia = acotables.has(nombre) ? structuredClone(e) : null;
+    const r = aplicarEnEstado(p, a);
     if (r.ok && !(acotables.has(nombre) && estadoEnRango(e))) (bot.trampasAceptadas ??= []).push(`${nombre}: ${r.mensaje}`);
+    if (copia && r.ok) {
+      for (const k of Object.keys(e)) delete (e as unknown as Record<string, unknown>)[k];
+      Object.assign(e, copia);
+    }
   }
   // Comprar y vender camionetas en el mismo mes no puede dar plata.
   const o = e.operacion;

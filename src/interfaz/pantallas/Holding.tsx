@@ -182,7 +182,7 @@ function TarjetaDelegada({ e, tuya }: { e: Empresa; tuya: number }) {
         <div className="k"><span className="etq">Margen</span><span className={`val ${x.margen < 0 ? 'neg' : ''}`}>{formatoPorcentaje(x.margen, 0)}</span><span className="chico secundario">Caja: {formatoMoneda(x.caja, moneda)}</span></div>
         <div className="k"><span className="etq">Dividendos para vos</span><span className="val">{formatoMoneda(g.dividendosCobrados, moneda)}</span><span className="chico secundario">Desde que la delegaste</span></div>
       </div>
-      {h.length > 2 && <GraficoLineas titulo="Lo que vale" sinCero alto={160} etiquetas={h.map((y) => etiquetaMes(fecha(y.semana, p.anioInicio)))} series={[{ id: 'v', nombre: 'Valor', valores: h.map((y) => y.valor / 100) }]} formato={(v) => formatoMonedaCorto(v * 100, moneda)} />}
+      {h.length > 2 && <div style={{ marginTop: 16 }}><GraficoLineas titulo="Lo que vale" sinCero alto={160} etiquetas={h.map((y) => etiquetaMes(fecha(y.semana, p.anioInicio)))} series={[{ id: 'v', nombre: 'Valor', valores: h.map((y) => y.valor / 100) }]} formato={(v) => formatoMonedaCorto(v * 100, moneda)} /></div>}
       <div className="fila" style={{ gap: 8 }}>
         <button className={`boton ${panel === 'rumbo' ? 'primario' : ''}`} onClick={() => setPanel(panel === 'rumbo' ? 'nada' : 'rumbo')}>Cambiar el rumbo</button>
         <button className={`boton ${panel === 'gerente' ? 'primario' : ''}`} onClick={() => setPanel(panel === 'gerente' ? 'nada' : 'gerente')}>Cambiar de gerente</button>
